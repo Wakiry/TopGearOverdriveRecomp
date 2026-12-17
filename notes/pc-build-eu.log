@@ -1,0 +1,262 @@
+=== Wed Dec 16 20:48:47     2026 N64Recomp regen (renamed libm) ===
+Function count: 5018
+Working dir: C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp
+Tail call in __divdi3_recomp to 0x8004EC80
+[Info] Indirect tail call in recomp_entrypoint
+Tail call in __moddi3_recomp to 0x8004ECA0
+[Info] Tail call in __udivdi3_recomp to 0x8004EA44
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+=== Wed Dec 16 20:50:51     2026 configure J1/J2 (clang-cl, RT64 OFF) ===
+-- The C compiler identification is Clang 23.1.7 with MSVC-like command-line
+-- The CXX compiler identification is Clang 23.1.7 with MSVC-like command-line
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files/LLVM/bin/clang-cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/LLVM/bin/clang-cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+CMake Warning (deprecated) at external/N64ModernRuntime/thirdparty/miniz/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR - Success
+-- {fmt} version: 12.1.0
+-- Build type: RelWithDebInfo
+-- Performing Test HAS_NULLPTR_WARNING
+-- Performing Test HAS_NULLPTR_WARNING - Success
+-- Configuring done (2.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/user/Downloads/Jeux/Recomp/TopGearOverdriveRecomp/build
+=== Wed Dec 16 20:50:59     2026 build tgo_recomp_eu (clang-cl) ===
+exit=0 duree=2s
+0
+[12/15] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_4.c.obj
+[13/15] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_7.c.obj
+[14/15] Linking CXX static library tgo_recomp_eu.lib
+=== Wed Dec 16 20:51:13     2026 comparaison MSVC cl 19.52 : tgo_recomp_eu ===
+exit=0 duree=5s
+0
+[13/15] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_7.c.obj
+[14/15] Linking CXX static library tgo_recomp_eu.lib
+=== Wed Dec 16 20:51:23     2026 build librecomp + ultramodern (clang-cl) ===
+exit=0 duree=11s
+38
+     36 [-Wmacro-redefined]
+      1 [-Wunused-result]
+      1 [-Wexceptions]
+[30/104] Building CXX object N64ModernRuntime\ultramodern\CMakeFiles\ultramodern.dir\src\error_handling.cpp.obj
+3 warnings generated.
+[103/104] Linking CXX static library N64ModernRuntime\librecomp\librecomp.lib
+=== Wed Dec 16 20:51:57     2026 reconfigure + rebuild J1/J2 (/EHs, sans WIN32_LEAN_AND_MEAN global) ===
+exit=0 duree=11s
+      4 [-Wmacro-redefined]
+      1 [-Wunused-result]
+[30/118] Building CXX object N64ModernRuntime\ultramodern\CMakeFiles\ultramodern.dir\src\error_handling.cpp.obj
+91
+  FLAGS = /DWIN32 /D_WINDOWS /EHs /Zi /O2 /Ob1 /DNDEBUG -std:c++20 -MD
+=== Wed Dec 16 20:53:49     2026 configure avec RT64 ===
+exit=0
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+--
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- {fmt} version: 12.1.0
+--
+CMake Warning (deprecated) at external/RT64/src/contrib/nativefiledialog-extended/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+--
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+nfd Platform: PLATFORM_WIN32
+--
+CMake Warning (deprecated) at external/RT64/src/contrib/zstd/build/cmake/CMakeLists.txt:10 (cmake_minimum_required):
+-- Configuring done (5.0s)
+-- Generating done (0.2s)
+-- Build files have been written to: C:/Users/user/Downloads/Jeux/Recomp/TopGearOverdriveRecomp/build
+=== build rt64 (clang-cl, RT64_STATIC) ===
+rt64 exit=0 duree=40s
+avertissements: 3
+      2 [-Wunused-function]
+      1 [-Wswitch]
+=== Wed Dec 16 20:57:38     2026 configure + build tgo_eu (J3/J4) ===
+cfg=0
+exit=1 duree=3s
+=== Wed Dec 16 20:58:01     2026 build tgo_eu (essai 2) ===
+exit=127 duree=5s
+=== Wed Dec 16 20:58:19     2026 build tgo_eu (essai 3) ===
+exit=0 duree=3s
+=== Wed Dec 16 20:58:31     2026 run J3 : --null-renderer --quit-after 5000 ===
+exit=139
+=== Wed Dec 16 20:58:41     2026 run J3 (stdout non bufferise) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+exit=139
+=== Wed Dec 16 20:59:01     2026 run J3 (fix osTvType) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Arret automatique apres 5000 ms
+exit=139
+=== Wed Dec 16 21:00:56     2026 N64Recomp regen (7 hooks busy-wait) ===
+[Info] Indirect tail call in recomp_entrypoint
+Tail call in __moddi3_recomp to 0x8004ECA0
+[Info] Tail call in __udivdi3_recomp to 0x8004EA44
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+recomp/versions/eu/generated/funcs_0.c:1
+recomp/versions/eu/generated/funcs_5.c:2
+recomp/versions/eu/generated/funcs_7.c:2
+recomp/versions/eu/generated/funcs_8.c:1
+recomp/versions/eu/generated/funcs_9.c:1
+=== Wed Dec 16 21:01:10     2026 run J3 (hooks busy-wait, renderer nul, 6 s) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Arret automatique apres 6000 ms
+[tgo] Renderer nul : 0 display lists, 360 mises a jour ecran
+exit=139
+=== Wed Dec 16 21:02:47     2026 run J3 (start_game apres 2 VI, renderer nul, 8 s) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 8000 ms
+[tgo] Renderer nul : 1 display lists, 479 mises a jour ecran
+exit=139
+=== Wed Dec 16 21:07:03     2026 run J3 (renderer nul, 20 s) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 20000 ms
+[tgo] Renderer nul : 1 display lists, 1200 mises a jour ecran
+exit=139
+=== Wed Dec 16 21:12:06     2026 run J3 (fix thread_queue, renderer nul, 15 s) ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 15000 ms
+[tgo] Renderer nul : 123 display lists, 899 mises a jour ecran
+exit=139
+=== Wed Dec 16 21:12:50     2026 run J4 : RT64 (api auto), 10 s ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 10000 ms
+exit=139
+=== Wed Dec 16 21:14:23     2026 run J4 final : RT64 D3D12, 12 s ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 12000 ms
+[tgo] Audio : 1073827584 echantillons envoyes a SDL (22050 Hz), VI vus : 701
+exit=139
+=== Wed Dec 16 21:16:03     2026 N64Recomp regen (hooks statut AI) ===
+[Info] Tail call in __udivdi3_recomp to 0x8004EA44
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+2
+=== Wed Dec 16 21:16:20     2026 run J4 (statut AI simule) : RT64, 12 s ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 12000 ms
+[tgo] Audio : 2304 echantillons envoyes a SDL (22050 Hz), VI vus : 698
+exit=139
+=== Wed Dec 16 21:17:23     2026 N64Recomp regen (2e test AI) ===
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+=== Wed Dec 16 21:17:26     2026 run J4 (statut AI v2) : RT64, 12 s ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 12000 ms
+[tgo] Audio : 799488 echantillons envoyes a SDL (22050 Hz), VI vus : 699, trames en attente SDL : 144768, driver : wasapi
+exit=139
+=== Wed Dec 16 21:18:04     2026 N64Recomp regen (2e test AI : re-attente) ===
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+=== Wed Dec 16 21:18:07     2026 run J4 (statut AI v3) : RT64, 12 s ===
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Arret automatique apres 12000 ms
+[tgo] Audio : 511488 echantillons envoyes a SDL (22050 Hz), VI vus : 699, trames en attente SDL : 1280, driver : wasapi
+exit=139
+=== Wed Dec 16 21:18:29     2026 build complet tgo_eu --clean-first (clang-cl, RelWithDebInfo, 32 threads) ===
+exit=0 duree=42s etapes=598
+avertissements: 8
+      4 [-Wmacro-redefined]
+      2 [-Wunused-function]
+      1 [-Wunused-result]
+      1 [-Wswitch]
+      1 external\N64ModernRuntime\N64Recomp\lib\fmt\include\fmt\base.h
+      4 external\N64ModernRuntime\N64Recomp\lib\rabbitizer\include\common\Utils.h
+      1 external\RT64\src\contrib\plume\contrib\D3D12MemoryAllocator\src\D3D12MemAlloc.cpp
+      1 external\RT64\src\contrib\zstd\lib\compress\huf_compress.c
+      1 external\RT64\src\contrib\zstd\lib\compress\zstd_lazy.c
+[5/596] Building C object rt64\src\contrib\zstd\build\cmake\lib\CMakeFiles\libzstd_static.dir\__\__\__\lib\common\error_private.c.obj
+[57/596] Building CXX object N64ModernRuntime\ultramodern\CMakeFiles\ultramodern.dir\src\error_handling.cpp.obj
+=== Wed Dec 16 21:19:11     2026 run controle renderer nul 12 s ===
+[tgo] Audio : 527616 echantillons envoyes a SDL (22050 Hz), VI vus : 720, trames en attente SDL : 1664, driver : wasapi
+[tgo] Renderer nul : 714 display lists, 720 mises a jour ecran

@@ -1,0 +1,224 @@
+Wed Dec 16 20:44:04     2026
+== run 1 ==
+Function count: 5018
+Working dir: C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp
+Tail call in __divdi3_recomp to 0x8004EC80
+[Info] Indirect tail call in recomp_entrypoint
+Tail call in __moddi3_recomp to 0x8004ECA0
+[Info] Tail call in __udivdi3_recomp to 0x8004EA44
+[Info] Tail call in __udivdi3_recomp to 0x8004E948
+exit=0
+
+== classification des 176 fonctions nommees (vram taille nom classe [runtime=implementee dans N64ModernRuntime]) ==
+80000400 60 entrypoint recompile 
+80007570 244 rom_dma_copy recompile 
+800093e0 40 assert recompile 
+8003c6d0 28 bit_length recompile 
+8003c6ec 152 huff_build_lut recompile 
+8003c784 48 huff_init_tree recompile 
+8003c7b4 180 huff_heap_siftdown recompile 
+8003c868 1712 huff_build_tree recompile 
+8003cf18 3656 decompress recompile 
+80044b80 152 guMtxF2L recompile 
+80044c18 168 guMtxL2F recompile 
+80044cc0 80 guMtxIdentF recompile 
+80044d10 240 guMtxIdent recompile 
+80044e00 432 guPerspectiveF recompile 
+80044fb0 456 guPerspective recompile 
+80045180 416 sinf RENAMED 
+80045320 12 osGetCount REIMPL [runtime]
+80045330 176 osInvalDCache REIMPL [runtime]
+80045440 116 osWritebackDCache REIMPL [runtime]
+800454c0 40 osWritebackDCacheAll REIMPL [runtime]
+800454f0 36 osCreateMesgQueue REIMPL [runtime]
+80045520 208 osCreateThread REIMPL [runtime]
+800455f0 528 osInitialize REIMPL [runtime]
+80045800 292 osRecvMesg REIMPL [runtime]
+80045930 304 osSendMesg REIMPL [runtime]
+80045a60 92 osSetEventMesg REIMPL [runtime]
+80045ac0 200 osSetThreadPri REIMPL [runtime]
+80045b90 148 osSetTimer REIMPL [runtime]
+80045c30 280 osStartThread REIMPL [runtime]
+80045d50 180 osStopThread REIMPL [runtime]
+80045e10 192 osStopTimer REIMPL [runtime]
+80045ed0 52 __osDequeueThread IGNORED 
+80045f10 84 __osTimerServicesInit IGNORED 
+80045f64 316 __osTimerInterrupt IGNORED 
+800460a0 96 __osSetTimerIntr IGNORED 
+80046100 264 __osInsertTimer IGNORED 
+80046210 16 osAiGetLength REIMPL [runtime]
+80046220 296 osAiSetFrequency REIMPL [runtime]
+80046350 148 osAiSetNextBuffer REIMPL [runtime]
+800463f0 524 osSpTaskLoad REIMPL [runtime]
+800465fc 44 osSpTaskStartGo REIMPL [runtime]
+80046630 88 osViSetEvent REIMPL [runtime]
+80046690 76 osViSetMode REIMPL [runtime]
+800466e0 356 osViSetSpecialFeatures REIMPL [runtime]
+80046850 68 osViSetYScale REIMPL [runtime]
+800468a0 68 osViSwapBuffer REIMPL [runtime]
+800468f0 92 osViBlack REIMPL [runtime]
+80046950 144 __osSiRawReadIo IGNORED 
+800469e0 108 __osSiRawWriteIo IGNORED 
+80046a50 412 osContInit REIMPL [runtime]
+80046bec 180 __osContGetInitData IGNORED 
+80046ca0 188 __osPackRequestData IGNORED 
+80046d60 148 osPiRawReadIo IGNORED 
+80046e00 168 osPiStartDma REIMPL [runtime]
+80046eb0 796 bcopy RENAMED 
+800471d0 160 bzero RENAMED 
+80047270 56 strchr RENAMED 
+800472a8 36 strlen RENAMED 
+800472cc 40 memcpy RENAMED 
+80047300 88 sprintf RENAMED 
+80047358 52 proutSprintf recompile 
+80047390 20 osSyncPrintf recompile 
+800473a4 20 rmonPrintf IGNORED 
+800473c0 116 osEepromProbe REIMPL [runtime]
+80047440 408 osEepromRead REIMPL [runtime]
+800475d8 136 __osPackEepReadData IGNORED 
+80047660 360 osEepromWrite REIMPL [runtime]
+800477c8 168 __osPackEepWriteData IGNORED 
+80047870 412 __osEepStatus IGNORED 
+80047a10 416 osCreatePiManager REIMPL [runtime]
+80047c70 136 osContStartReadData REIMPL [runtime]
+80047cf8 156 osContGetReadData REIMPL [runtime]
+80047d94 184 __osPackReadData IGNORED 
+80047e50 324 __osMotorAccess REIMPL [runtime]
+80047f94 584 osMotorInit REIMPL [runtime]
+800481e0 100 __osPfsSelectBank IGNORED 
+80048250 164 __osSiRawStartDma IGNORED 
+80048300 416 osCreateViManager REIMPL [runtime]
+800484a0 408 viMgrMain IGNORED 
+80048640 776 __osViSwapContext IGNORED 
+80048950 336 cosf RENAMED 
+80048aa0 1396 __osException IGNORED 
+80049014 240 send_mesg IGNORED 
+80049104 264 __osEnqueueAndYield IGNORED 
+8004920c 72 __osEnqueueThread IGNORED 
+80049254 16 __osPopThread IGNORED 
+80049264 380 __osDispatchThread IGNORED 
+800493e0 12 __osCleanupThread IGNORED 
+800493f0 12 __osGetSR IGNORED 
+80049400 116 osInvalICache REIMPL [runtime]
+80049480 32 __osDisableInt REIMPL [runtime]
+800494a0 28 __osRestoreInt REIMPL [runtime]
+800494c0 160 osSetIntMask REIMPL [runtime]
+80049560 12 __osSetCompare IGNORED 
+80049570 16 __osSetFpcCsr REIMPL [runtime]
+80049580 16 __osSetSR IGNORED 
+80049590 88 osMapTLBRdb IGNORED 
+800495f0 204 osDestroyThread REIMPL [runtime]
+800496c0 24 osGetThreadPri REIMPL [runtime]
+800496e0 132 osGetTime REIMPL [runtime]
+80049770 308 osJamMesg REIMPL [runtime]
+800498b0 84 osVirtualToPhysical REIMPL [runtime]
+80049910 20 __osAiDeviceBusy IGNORED 
+80049930 24 __osSpDeviceBusy IGNORED 
+80049950 16 __osSpSetStatus IGNORED 
+80049960 48 __osSpSetPc REIMPL [runtime]
+80049990 248 __osSpRawStartDma IGNORED 
+80049a90 260 __osViInit IGNORED 
+80049ba0 12 __osViGetCurrentContext IGNORED 
+80049bb0 24 __osSiDeviceBusy IGNORED 
+80049bd0 84 __osSiCreateAccessQueue IGNORED 
+80049c24 108 __osSiGetAccess IGNORED 
+80049c90 40 __osSiRelAccess IGNORED 
+80049cc0 208 osPiRawStartDma IGNORED [runtime]
+80049d90 32 osPiGetCmdQueue IGNORED 
+80049db0 460 osEPiRawStartDma REIMPL [runtime]
+80049f80 952 __osDevMgrMain IGNORED 
+8004a340 84 __osPiCreateAccessQueue IGNORED 
+8004a394 108 __osPiGetAccess IGNORED [runtime]
+8004a400 40 __osPiRelAccess IGNORED [runtime]
+8004a430 1392 _Printf recompile 
+8004a9a0 1212 _Putfld recompile 
+8004ae60 1292 __osLeoInterrupt IGNORED 
+8004b36c 208 __osLeoAbnormalResume IGNORED 
+8004b43c 180 __osLeoResume IGNORED 
+8004b4f0 480 __osContRamRead IGNORED 
+8004b6d0 504 __osContRamWrite IGNORED 
+8004b8d0 108 __osContAddressCrc IGNORED 
+8004b93c 124 __osContDataCrc IGNORED 
+8004b9c0 236 __osPfsGetStatus IGNORED 
+8004baac 144 __osPfsRequestOneChannel IGNORED 
+8004bb3c 128 __osPfsGetOneChannelData IGNORED 
+8004bbc0 184 __osProbeTLB IGNORED 
+8004bc80 72 __osResetGlobalIntMask IGNORED 
+8004bcd0 64 __osSetGlobalIntMask IGNORED 
+8004bd10 72 osYieldThread IGNORED [runtime]
+8004bd60 380 osPfsIsPlug IGNORED 
+8004bedc 164 __osPfsRequestData IGNORED 
+8004bf80 180 __osPfsGetInitData IGNORED 
+8004c040 400 osEPiRawReadIo IGNORED 
+8004c1d0 324 osEPiRawWriteIo IGNORED 
+8004c320 580 _Litob recompile 
+8004c570 1088 _Ldtob recompile 
+8004c9b0 152 _Ldunscale recompile 
+8004ca48 1440 _Genld recompile 
+8004cff0 184 osLeoDiskInit IGNORED 
+8004d0b0 52 __osSumcalc recompile 
+8004d0e4 68 __osIdCheckSum recompile 
+8004d128 748 __osRepairPackId IGNORED 
+8004d414 356 __osCheckPackId IGNORED 
+8004d578 460 __osGetId IGNORED 
+8004d744 184 __osCheckId IGNORED 
+8004d7fc 824 __osPfsRWInode IGNORED 
+8004db40 272 bcmp RENAMED 
+8004dc50 132 ldiv RENAMED 
+8004dcd4 308 lldiv RENAMED 
+8004de98 92 fmod RENAMED 
+8004def4 124 ceil RENAMED 
+8004df70 124 floor RENAMED 
+8004dff0 160 memset RENAMED 
+8004e0c0 336 pow recompile 
+8004e430 224 sin recompile 
+8004e510 152 cos recompile 
+8004e5a8 212 tan recompile 
+8004e680 540 sqrt RENAMED 
+8004e914 52 __muldi3 RENAMED 
+8004eb10 176 __divdi3 RENAMED 
+8004ebc0 192 __moddi3 RENAMED 
+8004ec80 24 __udivdi3 RENAMED 
+8004eca0 64 __umoddi3 RENAMED 
+8004f000 388 exp recompile 
+8004f280 232 log recompile 
+8004f368 40 log10 recompile 
+8004f390 8 matherr recompile 
+8004f3a0 164 ldexp recompile 
+8004f450 96 frexp recompile 
+
+== fonctions *_recomp implementees par N64ModernRuntime e4342ae (grep librecomp/src) ==
+__osDisableInt __osInitialize_common __osInitialize_isv __osInitialize_kmc __osInitialize_msp __osMotorAccess __osPiGetAccess __osPiRelAccess __osRdbSend __osRestoreInt __osSetFpcCsr __osSpSetPc osAiGetLength osAiGetStatus osAiSetFrequency osAiSetNextBuffer osCartRomInit osContGetQuery osContGetReadData osContInit osContReset osContSetCh osContStartQuery osContStartReadData osCreateMesgQueue osCreatePiManager osCreateThread osCreateViManager osDestroyThread osDpGetStatus osDpSetNextBuffer osDpSetStatus osDriveRomInit osEPiRawStartDma osEPiReadIo osEPiStartDma osEepromLongRead osEepromLongWrite osEepromProbe osEepromRead osEepromWrite osExQueueDisplaylistEvent osFlashAllEraseThrough osFlashAllErase osFlashChange osFlashCheckEraseEnd osFlashClearStatus osFlashInit osFlashReadArray osFlashReadId osFlashReadStatus osFlashSectorEraseThrough osFlashSectorErase osFlashWriteArray osFlashWriteBuffer osGetCount osGetMemSize osGetThreadId osGetThreadPri osGetTime osInitialize osInvalDCache osInvalICache osJamMesg osMotorInit osMotorStart osMotorStop osPfsAllocateFile osPfsChecker osPfsDeleteFile osPfsFileState osPfsFindFile osPfsFreeBlocks osPfsInitPak osPfsNumFiles osPfsReadWriteFile osPfsRepairId osPiGetStatus osPiRawStartDma osPiStartDma osRecvMesg osSendMesg osSetCount osSetEventMesg osSetIntMask osSetThreadPri osSetTime osSetTimer osSpTaskLoad osSpTaskStartGo osSpTaskYield osSpTaskYielded osStartThread osStopThread osStopTimer osUnmapTLBAll osViBlack osViGetCurrentFramebuffer osViGetNextFramebuffer osViRepeatLine osViSetEvent osViSetMode osViSetSpecialFeatures osViSetXScale osViSetYScale osViSwapBuffer osVirtualToPhysical osVoiceCheckWord osVoiceClearDictionary osVoiceControlGain osVoiceGetReadData osVoiceInit osVoiceMaskDictionary osVoiceSetWord osVoiceStartReadData osVoiceStopReadData osWritebackDCacheAll osWritebackDCache osYieldThread 
+
+== sortie generee ==
+total 7329
+drwxr-xr-x 1 user 197609       0 Dec 16 20:44 .
+drwxr-xr-x 1 user 197609       0 Dec 16 20:44 ..
+-rw-r--r-- 1 user 197609   35123 Dec 16 20:44 funcs.h
+-rw-r--r-- 1 user 197609  724508 Dec 16 20:44 funcs_0.c
+-rw-r--r-- 1 user 197609  616068 Dec 16 20:44 funcs_1.c
+-rw-r--r-- 1 user 197609  554705 Dec 16 20:44 funcs_10.c
+-rw-r--r-- 1 user 197609    2862 Dec 16 20:44 funcs_11.c
+-rw-r--r-- 1 user 197609  618525 Dec 16 20:44 funcs_2.c
+-rw-r--r-- 1 user 197609  713444 Dec 16 20:44 funcs_3.c
+-rw-r--r-- 1 user 197609  871395 Dec 16 20:44 funcs_4.c
+-rw-r--r-- 1 user 197609  582449 Dec 16 20:44 funcs_5.c
+-rw-r--r-- 1 user 197609  535230 Dec 16 20:44 funcs_6.c
+-rw-r--r-- 1 user 197609 1009326 Dec 16 20:44 funcs_7.c
+-rw-r--r-- 1 user 197609  526999 Dec 16 20:44 funcs_8.c
+-rw-r--r-- 1 user 197609  631647 Dec 16 20:44 funcs_9.c
+-rw-r--r-- 1 user 197609     148 Dec 16 20:44 lookup.cpp
+-rw-r--r-- 1 user 197609   47798 Dec 16 20:44 recomp_overlays.inl
+RECOMP_FUNC definies: 551
+declarations funcs.h: 600
+switch(jtbl)=27 LOOKUP_FUNC=75 do_break=21
+
+== OSTask statiques 0x80052208 / 0x80052248 (type=1 M_GFXTASK) ==
+ 80052208 00000001 00000006 00000000 00000000  ................
+ 80052218 00000000 00001000 00000000 00000800  ................
+ 80052228 8011d8c0 00000400 8011dce0 80129860  ...............`
+ 80052238 00000000 00000000 00000000 00000000  ................
+ 80052248 00000001 00000006 00000000 00000000  ................
+ 80052258 00000000 00001000 00000000 00000800  ................
+ 80052268 8011d8c0 00000400 8011dce0 80129860  ...............`
+ 80052278 00000000 00000000 00000000 00000000  ................

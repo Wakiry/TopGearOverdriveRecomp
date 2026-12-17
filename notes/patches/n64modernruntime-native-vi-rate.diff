@@ -1,0 +1,78 @@
+diff --git a/ultramodern/include/ultramodern/ultramodern.hpp b/ultramodern/include/ultramodern/ultramodern.hpp
+index 2c6cb03..9d0c67a 100644
+--- a/ultramodern/include/ultramodern/ultramodern.hpp
++++ b/ultramodern/include/ultramodern/ultramodern.hpp
+@@ -111,6 +111,12 @@ void sleep_milliseconds(uint32_t millis);
+ void sleep_until(const std::chrono::high_resolution_clock::time_point& time_point);
+ 
+ // Graphics
++// Native VI interrupt rate of the emulated console, in VIs per second (before the speed multiplier).
++// Defaults to 60 (NTSC/MPAL). PAL games expect 50: games that derive their timestep from the number
++// of VIs per frame otherwise run 20% too fast. Must be called before the VI thread starts
++// (i.e. before recomp::start / ultramodern::preinit); later changes are ignored by the VI thread.
++void set_native_vi_rate(uint32_t vis_per_second);
++uint32_t get_native_vi_rate();
+ uint32_t get_target_framerate(uint32_t original);
+ uint32_t get_display_refresh_rate();
+ float get_resolution_scale();
+diff --git a/ultramodern/src/audio.cpp b/ultramodern/src/audio.cpp
+index 3198be0..40d5641 100644
+--- a/ultramodern/src/audio.cpp
++++ b/ultramodern/src/audio.cpp
+@@ -56,7 +56,7 @@ uint32_t ultramodern::get_remaining_audio_bytes() {
+     // there are enough samples even if the audio thread experiences a small amount of lag. This prevents
+     // audio popping on games that use the buffered audio byte count to determine how many samples
+     // to generate.
+-    uint32_t samples_per_vi = (sample_rate / 60);
++    uint32_t samples_per_vi = (sample_rate / ultramodern::get_native_vi_rate());
+     if (buffered_byte_count > static_cast<uint32_t>(buffer_offset_frames * sizeof(int16_t) * samples_per_vi)) {
+         buffered_byte_count -= static_cast<uint32_t>(buffer_offset_frames * sizeof(int16_t) * samples_per_vi);
+     }
+diff --git a/ultramodern/src/events.cpp b/ultramodern/src/events.cpp
+index 17d7a47..442b1ff 100644
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -178,6 +178,19 @@ extern "C" void osViSetEvent(RDRAM_ARG PTR(OSMesgQueue) mq_, OSMesg msg, u32 ret
+ 
+ uint64_t total_vis = 0;
+ 
++// VI interrupts per second of the emulated console (60 for NTSC/MPAL, 50 for PAL).
++static std::atomic_uint32_t native_vi_rate = 60;
++
++void ultramodern::set_native_vi_rate(uint32_t vis_per_second) {
++    if (vis_per_second != 0) {
++        native_vi_rate = vis_per_second;
++    }
++}
++
++uint32_t ultramodern::get_native_vi_rate() {
++    return native_vi_rate.load();
++}
++
+ 
+ extern std::atomic_bool exited;
+ extern moodycamel::LightweightSemaphore graphics_shutdown_ready;
+@@ -192,10 +205,12 @@ void vi_thread_func() {
+     using namespace std::chrono_literals;
+ 
+     int remaining_retraces = 1;
++    // Read once: the VI schedule is computed from the start time, so the rate cannot change mid-run.
++    const uint64_t vi_rate = uint64_t{ ultramodern::get_native_vi_rate() } * ultramodern::get_speed_multiplier();
+ 
+     while (!exited) {
+-        // Determine the next VI time (more accurate than adding 16ms each VI interrupt)
+-        auto next = ultramodern::get_start() + (total_vis * 1000000us) / (60 * ultramodern::get_speed_multiplier());
++        // Determine the next VI time (more accurate than adding the VI period each VI interrupt)
++        auto next = ultramodern::get_start() + (total_vis * 1000000us) / vi_rate;
+         //if (next > std::chrono::high_resolution_clock::now()) {
+         //    printf("Sleeping for %" PRIu64 " us to get from %" PRIu64 " us to %" PRIu64 " us \n",
+         //        (next - std::chrono::high_resolution_clock::now()) / 1us,
+@@ -212,7 +227,7 @@ void vi_thread_func() {
+         ultramodern::sleep_until(next);
+         auto time_now = ultramodern::time_since_start();
+         // Calculate how many VIs have passed
+-        uint64_t new_total_vis = (time_now * (60 * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
++        uint64_t new_total_vis = (time_now * vi_rate / 1000ms) + 1;
+         if (new_total_vis > total_vis + 1) {
+             //printf("Skipped % " PRId64 " frames in VI interupt thread!\n", new_total_vis - total_vis - 1);
+         }

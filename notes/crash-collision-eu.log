@@ -1,0 +1,114 @@
+# crash-collision-eu.log - 2026-12-17 19:00
+
+## Minidump C:/Users/user/AppData/Local/CrashDumps/tgo_eu.exe.38808.dmp (parseur Python maison, pas de cdb)
+tid 31392 0xc0000005 0x7ff7fa1da697 ['0x0', '0x6e0']
+rax 0xd9
+rcx 0x0
+rdx 0x3196e409949
+rbx 0xe316cffaa8
+rsp 0xe316cffa80
+rbp 0x1
+rsi 0x21900008d60
+rdi 0x10a8
+r8 0x2e6f
+r9 0x7ffb3054bb50
+r10 0x7ffb30530000
+r11 0xe316cfec80
+r12 0x0
+r13 0x0
+r14 0x21943f7d6c8
+r15 0x8010cf40
+rip 0x7ff7fa1da697
+0x7ff7f9fe0000 0xbf6000 0x6b230c19 C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\build\bin\tgo_eu.exe
+rip rva 0x1fa697
+--- stack scan
+0xe316cffad8 tgo_eu.exe 0x1f844a
+0xe316cffae8 tgo_eu.exe 0xe69ab
+0xe316cffaf8 tgo_eu.exe 0x30c961
+0xe316cffb38 tgo_eu.exe 0x1f4703
+0xe316cffb40 tgo_eu.exe 0xbaa790
+0xe316cffb48 msvcp140.dll 0x18ddf
+0xe316cffb68 tgo_eu.exe 0xbaa790
+0xe316cffb78 tgo_eu.exe 0xec091
+0xe316cffbb0 tgo_eu.exe 0x869968
+0xe316cffce8 tgo_eu.exe 0xf3b6f
+0xe316cffcf8 ucrtbase.dll 0xc490
+0xe316cffd38 ucrtbase.dll 0x2cd30
+0xe316cffd68 kernel32.dll 0x2dda7
+0xe316cffd98 ntdll.dll 0xc9c6c
+0xe316cffdc8 KERNELBASE.dll 0x10f8d0
+
+## Symbolisation (llvm-symbolizer, PDB du build 0x6B230C19)
+rva 0x1FA697 -> RT64::Interpreter::processDisplayLists  external/RT64/src/hle/rt64_interpreter.cpp:179 (func = hleGBI->map[opCode], hleGBI = nullptr)
+rva 0x1F844A -> RT64::Application::processDisplayLists  rt64_application.cpp:529
+rva 0x1F4703 -> RT64::RSP::setClipRatioAll (residu de pile)
+rva 0x0EC091 -> tgo::renderer::Rt64RendererContext::send_dl  src/renderer_rt64.cpp:183
+rva 0x0E69AB -> ultramodern::enqueue_external_message_src (residu)
+(apres) gfx_thread_func  ultramodern/src/events.cpp:378
+OSTask copie sur la pile @0xE316CFFC30 : type=1 flags=6 boot=0x8004F4B0/0xD0 ucode=0x8004F580/0x1000 ucode_data=0x8005F280/0x800 dram_stack=0x8011D8C0 output_buff=0x8011DCE0..0x80129860 data_ptr=0x8010CF40 data_size=0x1150
+RDRAM hote = 0x21943E70000 ; dl fautif r14=0x21943F7D6C8 -> RDRAM 0x10D6C8 (offset +0x788 dans la DL), opcode 0xD9
+
+## Hash XXH3 des microcodes (ROM, octets permutes ^3 comme la RDRAM hote)
+F3DEX2_text rom 0x50180 len 0x1390: swapped 0B8FE363267ADCB4  raw ADCC0A48AEFEE5E8
+F3DEX2_data rom 0x5FE80 len 0x420: swapped D4619CEDD1213E15  raw 9C821B345791C33B
+L3DEX2_text rom 0x51510 len 0x1190: swapped A2F9906594260FD4  raw 959471931C3BEC35
+L3DEX2_data rom 0x602A0 len 0x3F0: swapped 56A837AB6D5BB446  raw FB6103C8DBA1D8DB
+Base RT64 : F3DEX2 fifo 2.06 text 0x0B8FE363267ADCB4 / data 0xD4619CEDD1213E15 (OK) ; L3DEX2 fifo 2.05 text 0xA2F9906594260FD4 (OK) data 0x58F659DEBA493C69 (!= 0x56A837AB6D5BB446)
+
+## Build
+[0/2] Re-checking globbed directories...
+[1/4] Building CXX object CMakeFiles\tgo_host.dir\src\renderer_rt64.cpp.obj
+[2/4] Linking CXX static library tgo_host.lib
+[3/4] Linking CXX executable bin\tgo_eu.exe
+
+## Run A (correctif, 150 s)
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Manette : Xbox Series X Controller
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] RT64 : bascule vers L3DEX2 fifo 2.06 (texte 0x050910, data 0x05F6A0) prise en charge
+[tgo] Arret automatique apres 150000 ms
+[tgo] Audio : 6597504 echantillons envoyes a SDL (22050 Hz), VI vus : 8979, trames en attente SDL : 1472, driver : wasapi
+[tgo] Fin
+rc=0
+
+## Run B (contre-epreuve, hook desactive temporairement)
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Manette : Xbox Series X Controller
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+Unable to find a matching GBI in the current database. This game is not supported in HLE.
+Detected name in data: RSP Gfx ucode L3DEX       fifo 2.06  Yoshitaka Yasumoto 1998 Nintendo.
+rc=139 (Segmentation fault) a 54 s
+
+## Run C (correctif restaure, 120 s)
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Manette : Xbox Series X Controller
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Demarrage du jeu
+[tgo] Audio : 48000 Hz stereo s16
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] RT64 : bascule vers L3DEX2 fifo 2.06 (texte 0x050910, data 0x05F6A0) prise en charge
+[tgo] Arret automatique apres 120000 ms
+[tgo] Audio : 5273856 echantillons envoyes a SDL (22050 Hz), VI vus : 7179, trames en attente SDL : 640, driver : wasapi
+[tgo] Fin
+rc=0

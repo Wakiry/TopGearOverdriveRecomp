@@ -1,0 +1,408 @@
+#include "platform_sdl.hpp"
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <vector>
+
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+#include <SDL_syswm.h>
+
+namespace tgo::platform {
+
+namespace {
+
+WindowOptions g_window_options{};
+SDL_Window* g_window = nullptr;
+void (*g_start_hook)() = nullptr;
+uint32_t g_start_min_vis = 2;
+bool g_start_done = false;
+std::atomic<uint32_t> g_vi_count{0};
+uint32_t g_auto_quit_ms = 0;
+std::chrono::steady_clock::time_point g_start_time{};
+bool g_quit_requested = false;
+
+// --- Sonde de cadence (--timing-log) ------------------------------------------
+// Une ligne par seconde reelle, ecrite depuis le thread VI : VI, display lists,
+// echantillons audio et chronos de course lus en RDRAM (unite 1/30 s).
+std::atomic<uint8_t*> g_probe_rdram{nullptr};
+bool g_probe_enabled = false;
+std::atomic<uint64_t> g_dl_count{0};
+std::chrono::steady_clock::time_point g_probe_t0{};
+std::chrono::steady_clock::time_point g_probe_next{};
+
+// --- Entrees -----------------------------------------------------------------
+// Boutons N64 (masques de OSContPad.button).
+enum : uint16_t {
+    N64_A = 0x8000, N64_B = 0x4000, N64_Z = 0x2000, N64_START = 0x1000,
+    N64_DU = 0x0800, N64_DD = 0x0400, N64_DL = 0x0200, N64_DR = 0x0100,
+    N64_L = 0x0020, N64_R = 0x0010,
+    N64_CU = 0x0008, N64_CD = 0x0004, N64_CL = 0x0002, N64_CR = 0x0001,
+};
+
+struct PadState {
+    uint16_t buttons = 0;
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+// Ecrit par le thread principal (update_gfx), lu par le thread du jeu (osContGetReadData).
+std::mutex g_pad_mutex;
+PadState g_pad{};
+SDL_GameController* g_controller = nullptr;
+
+float axis_to_float(Sint16 v) {
+    const float f = (v < 0) ? (v / 32768.0f) : (v / 32767.0f);
+    return (f > -0.15f && f < 0.15f) ? 0.0f : f; // zone morte
+}
+
+void open_first_controller() {
+    if (g_controller != nullptr) {
+        return;
+    }
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (SDL_IsGameController(i)) {
+            g_controller = SDL_GameControllerOpen(i);
+            if (g_controller != nullptr) {
+                std::printf("[tgo] Manette : %s\n", SDL_GameControllerName(g_controller));
+                return;
+            }
+        }
+    }
+}
+
+void sample_inputs() {
+    PadState s{};
+    const Uint8* k = SDL_GetKeyboardState(nullptr);
+    // Clavier (provisoire, a remplacer par une configuration) :
+    // fleches = stick, X = A, C = B, Z = Z, Entree = Start, A/S = L/R,
+    // IJKL = boutons C, TFGH = croix.
+    if (k[SDL_SCANCODE_LEFT])   s.x -= 1.0f;
+    if (k[SDL_SCANCODE_RIGHT])  s.x += 1.0f;
+    if (k[SDL_SCANCODE_UP])     s.y += 1.0f;
+    if (k[SDL_SCANCODE_DOWN])   s.y -= 1.0f;
+    if (k[SDL_SCANCODE_X])      s.buttons |= N64_A;
+    if (k[SDL_SCANCODE_C])      s.buttons |= N64_B;
+    if (k[SDL_SCANCODE_Z])      s.buttons |= N64_Z;
+    if (k[SDL_SCANCODE_RETURN]) s.buttons |= N64_START;
+    if (k[SDL_SCANCODE_A])      s.buttons |= N64_L;
+    if (k[SDL_SCANCODE_S])      s.buttons |= N64_R;
+    if (k[SDL_SCANCODE_I])      s.buttons |= N64_CU;
+    if (k[SDL_SCANCODE_K])      s.buttons |= N64_CD;
+    if (k[SDL_SCANCODE_J])      s.buttons |= N64_CL;
+    if (k[SDL_SCANCODE_L])      s.buttons |= N64_CR;
+    if (k[SDL_SCANCODE_T])      s.buttons |= N64_DU;
+    if (k[SDL_SCANCODE_G])      s.buttons |= N64_DD;
+    if (k[SDL_SCANCODE_F])      s.buttons |= N64_DL;
+    if (k[SDL_SCANCODE_H])      s.buttons |= N64_DR;
+
+    if (g_controller != nullptr) {
+        auto btn = [](SDL_GameControllerButton b) { return SDL_GameControllerGetButton(g_controller, b) != 0; };
+        auto axis = [](SDL_GameControllerAxis a) { return SDL_GameControllerGetAxis(g_controller, a); };
+        if (btn(SDL_CONTROLLER_BUTTON_A))             s.buttons |= N64_A;
+        if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) s.buttons |= N64_B;
+        if (btn(SDL_CONTROLLER_BUTTON_START))         s.buttons |= N64_START;
+        if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER))  s.buttons |= N64_L;
+        if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) s.buttons |= N64_R;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP))       s.buttons |= N64_DU;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN))     s.buttons |= N64_DD;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT))     s.buttons |= N64_DL;
+        if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT))    s.buttons |= N64_DR;
+        if (axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16384)  s.buttons |= N64_Z;
+        if (axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16384) s.buttons |= N64_R;
+        const float rx = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTX));
+        const float ry = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTY));
+        if (rx < -0.5f) s.buttons |= N64_CL;
+        if (rx > 0.5f)  s.buttons |= N64_CR;
+        if (ry < -0.5f) s.buttons |= N64_CU;
+        if (ry > 0.5f)  s.buttons |= N64_CD;
+        const float lx = axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTX));
+        const float ly = -axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTY)); // SDL : bas positif
+        if (lx != 0.0f || ly != 0.0f) {
+            s.x = lx;
+            s.y = ly;
+        }
+    }
+
+    std::lock_guard lock{ g_pad_mutex };
+    g_pad = s;
+}
+
+void poll_input() {
+    // L'etat est echantillonne par le thread principal a chaque iteration de update_gfx.
+}
+
+bool get_input(int controller_num, uint16_t* buttons, float* x, float* y) {
+    if (controller_num != 0) {
+        return false;
+    }
+    std::lock_guard lock{ g_pad_mutex };
+    *buttons = g_pad.buttons;
+    *x = g_pad.x;
+    *y = g_pad.y;
+    return true;
+}
+
+void set_rumble(int controller_num, bool rumble) {
+    if (controller_num == 0 && g_controller != nullptr) {
+        SDL_GameControllerRumble(g_controller, rumble ? 0xC000 : 0, rumble ? 0xC000 : 0, rumble ? 1000 : 0);
+    }
+}
+
+ultramodern::input::connected_device_info_t get_connected_device_info(int controller_num) {
+    if (controller_num == 0) {
+        return { ultramodern::input::Device::Controller, ultramodern::input::Pak::RumblePak };
+    }
+    return { ultramodern::input::Device::None, ultramodern::input::Pak::None };
+}
+
+// --- Audio -------------------------------------------------------------------
+SDL_AudioDeviceID g_audio_device = 0;
+uint32_t g_audio_frequency = 0;
+std::mutex g_audio_mutex;
+std::vector<int16_t> g_audio_swap;
+uint64_t g_audio_samples_queued = 0;
+
+void set_frequency(uint32_t freq) {
+    std::lock_guard lock{ g_audio_mutex };
+    if (freq == 0 || freq == g_audio_frequency) {
+        return;
+    }
+    if (g_audio_device != 0) {
+        SDL_CloseAudioDevice(g_audio_device);
+        g_audio_device = 0;
+    }
+    SDL_AudioSpec want{};
+    want.freq = static_cast<int>(freq);
+    want.format = AUDIO_S16SYS;
+    want.channels = 2;
+    want.samples = 512;
+    want.callback = nullptr; // file d'attente SDL_QueueAudio
+    g_audio_device = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
+    if (g_audio_device == 0) {
+        std::fprintf(stderr, "[tgo] SDL_OpenAudioDevice(%u Hz) : %s\n", freq, SDL_GetError());
+        return;
+    }
+    g_audio_frequency = freq;
+    SDL_PauseAudioDevice(g_audio_device, 0);
+    std::printf("[tgo] Audio : %u Hz stereo s16\n", freq);
+}
+
+void queue_samples(int16_t* samples, size_t sample_count) {
+    std::lock_guard lock{ g_audio_mutex };
+    if (g_audio_device == 0) {
+        return;
+    }
+    // La RDRAM recompilee stocke chaque mot de 32 bits en ordre hote : la paire
+    // (G, D) big-endian se lit (D, G) en int16. On remet l'ordre gauche/droite.
+    g_audio_swap.resize(sample_count);
+    for (size_t i = 0; i + 1 < sample_count; i += 2) {
+        g_audio_swap[i] = samples[i + 1];
+        g_audio_swap[i + 1] = samples[i];
+    }
+    SDL_QueueAudio(g_audio_device, g_audio_swap.data(), static_cast<Uint32>(sample_count * sizeof(int16_t)));
+    g_audio_samples_queued += sample_count;
+}
+
+size_t get_frames_remaining() {
+    std::lock_guard lock{ g_audio_mutex };
+    if (g_audio_device == 0) {
+        return 0;
+    }
+    return SDL_GetQueuedAudioSize(g_audio_device) / (2 * sizeof(int16_t));
+}
+
+// Seuil de FIFO pleine : 2 tampons du jeu (1152 echantillons = 576 trames
+// stereo), comme la FIFO AI a deux entrees de la console.
+constexpr size_t kAiFifoFullFrames = 2 * 576;
+
+// --- Fenetre / boucle principale ---------------------------------------------
+ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
+        std::fprintf(stderr, "[tgo] SDL_Init : %s\n", SDL_GetError());
+        return nullptr;
+    }
+    open_first_controller();
+    g_start_time = std::chrono::steady_clock::now();
+    return nullptr;
+}
+
+ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::gfx_data_t) {
+    g_window = SDL_CreateWindow(g_window_options.title,
+        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        g_window_options.width, g_window_options.height,
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    if (g_window == nullptr) {
+        std::fprintf(stderr, "[tgo] SDL_CreateWindow : %s\n", SDL_GetError());
+        return {};
+    }
+#if defined(_WIN32)
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (!SDL_GetWindowWMInfo(g_window, &info)) {
+        std::fprintf(stderr, "[tgo] SDL_GetWindowWMInfo : %s\n", SDL_GetError());
+        return {};
+    }
+    return ultramodern::renderer::WindowHandle{ info.info.win.window, GetCurrentThreadId() };
+#else
+    return g_window;
+#endif
+}
+
+void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
+    if (!g_start_done && g_vi_count.load() >= g_start_min_vis) {
+        g_start_done = true;
+        if (g_start_hook != nullptr) {
+            g_start_hook();
+        }
+    }
+
+    SDL_Event ev;
+    while (SDL_PollEvent(&ev)) {
+        switch (ev.type) {
+            case SDL_QUIT:
+                g_quit_requested = true;
+                break;
+            case SDL_CONTROLLERDEVICEADDED:
+                open_first_controller();
+                break;
+            case SDL_CONTROLLERDEVICEREMOVED:
+                if (g_controller != nullptr &&
+                    ev.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller))) {
+                    SDL_GameControllerClose(g_controller);
+                    g_controller = nullptr;
+                    open_first_controller();
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    sample_inputs();
+
+    if (g_auto_quit_ms != 0 && !g_quit_requested) {
+        const auto elapsed = std::chrono::steady_clock::now() - g_start_time;
+        if (elapsed >= std::chrono::milliseconds(g_auto_quit_ms)) {
+            std::printf("[tgo] Arret automatique apres %u ms\n", g_auto_quit_ms);
+            g_quit_requested = true;
+        }
+    }
+
+    if (g_quit_requested) {
+        {
+            // Affiche ici (et pas seulement dans shutdown) : la fermeture
+            // d'ultramodern peut planter avant le retour de recomp::start.
+            std::lock_guard lock{ g_audio_mutex };
+            std::printf("[tgo] Audio : %llu echantillons envoyes a SDL (%u Hz), VI vus : %u, trames en attente SDL : %u, driver : %s\n",
+                static_cast<unsigned long long>(g_audio_samples_queued), g_audio_frequency, g_vi_count.load(),
+                g_audio_device ? SDL_GetQueuedAudioSize(g_audio_device) / 4u : 0u, SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "aucun");
+        }
+        g_quit_requested = false;
+        g_auto_quit_ms = 0;
+        ultramodern::quit();
+    }
+}
+
+} // namespace
+
+size_t get_frames_remaining_for_ai() { return get_frames_remaining(); }
+size_t ai_fifo_full_frames() { return kAiFifoFullFrames; }
+
+void set_window_options(const WindowOptions& options) { g_window_options = options; }
+void set_start_hook(void (*hook)(), uint32_t min_vis) { g_start_hook = hook; g_start_min_vis = min_vis; }
+void on_vi() {
+    const uint32_t vis = g_vi_count.fetch_add(1) + 1;
+    if (!g_probe_enabled) {
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (g_probe_t0 == std::chrono::steady_clock::time_point{}) {
+        g_probe_t0 = now;
+        g_probe_next = now + std::chrono::seconds(1);
+        return;
+    }
+    if (now < g_probe_next) {
+        return;
+    }
+    g_probe_next += std::chrono::seconds(1);
+    uint8_t* rdram = g_probe_rdram.load();
+    // Lecture d'un mot aligne : la RDRAM recompilee stocke les mots en ordre hote.
+    auto rd_u32 = [rdram](uint32_t vaddr) -> uint32_t {
+        return rdram ? *reinterpret_cast<const uint32_t*>(rdram + (vaddr - 0x80000000u)) : 0u;
+    };
+    auto rd_f32 = [&](uint32_t vaddr) -> float {
+        const uint32_t w = rd_u32(vaddr);
+        float f;
+        std::memcpy(&f, &w, sizeof(f));
+        return f;
+    };
+    uint64_t samples;
+    {
+        std::lock_guard lock{ g_audio_mutex };
+        samples = g_audio_samples_queued;
+    }
+    const double t = std::chrono::duration<double>(now - g_probe_t0).count();
+    // D_8011D7E4 / D_80118490 : chronos de course (+= D_801021D0 par trame, unite 1/30 s).
+    // D_800F8EA4 : VI comptes pour la derniere trame. D_801021D0 : pas de temps.
+    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f\n",
+        t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
+        rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u));
+}
+void enable_timing_probe(bool enabled) { g_probe_enabled = enabled; }
+void set_probe_rdram(uint8_t* rdram) { g_probe_rdram.store(rdram); }
+void count_display_list() { g_dl_count.fetch_add(1, std::memory_order_relaxed); }
+void set_auto_quit_ms(uint32_t ms) { g_auto_quit_ms = ms; }
+
+ultramodern::gfx_callbacks_t gfx_callbacks() {
+    return { .create_gfx = create_gfx, .create_window = create_window, .update_gfx = update_gfx };
+}
+
+ultramodern::input::callbacks_t input_callbacks() {
+    return {
+        .poll_input = poll_input,
+        .get_input = get_input,
+        .set_rumble = set_rumble,
+        .get_connected_device_info = get_connected_device_info,
+    };
+}
+
+ultramodern::audio_callbacks_t audio_callbacks() {
+    return {
+        .queue_samples = queue_samples,
+        .get_frames_remaining = get_frames_remaining,
+        .set_frequency = set_frequency,
+    };
+}
+
+void shutdown() {
+    {
+        std::lock_guard lock{ g_audio_mutex };
+        if (g_audio_device != 0) {
+            SDL_CloseAudioDevice(g_audio_device);
+            g_audio_device = 0;
+        }
+    }
+    if (g_controller != nullptr) {
+        SDL_GameControllerClose(g_controller);
+        g_controller = nullptr;
+    }
+    if (g_window != nullptr) {
+        SDL_DestroyWindow(g_window);
+        g_window = nullptr;
+    }
+    SDL_Quit();
+}
+
+} // namespace tgo::platform
+
+// Statut AI simule, appele par les hooks N64Recomp de func_8003FABC
+// (cf. recomp/versions/eu/tgo_eu.toml). Bit 31 = AI_STATUS_FIFO_FULL.
+extern "C" uint32_t tgo_ai_status(void) {
+    const size_t queued = tgo::platform::get_frames_remaining_for_ai();
+    return queued >= tgo::platform::ai_fifo_full_frames() ? 0x80000000u : 0u;
+}

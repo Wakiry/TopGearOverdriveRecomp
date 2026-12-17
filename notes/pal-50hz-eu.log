@@ -1,0 +1,280 @@
+# pal-50hz-eu : mesures de cadence (tgo_eu.exe --no-dialogs --timing-log --quit-after 120000, RT64 D3D12, aucune entree)
+# Colonnes [timing] : t (s reelles), vi (total), dl (display lists), samples (int16 envoyes a SDL), race_a/race_b (D_8011D7E4/D_80118490 en s = valeur/30), vis_per_frame (D_800F8EA4), dt (D_801021D0)
+
+########## AVANT : ultramodern 60 VI/s (code en dur) ##########
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Manette : Xbox Series X Controller
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[timing] t=1.015 vi=62 dl=55 samples=42624 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=2.016 vi=122 dl=115 samples=86400 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=3.016 vi=182 dl=175 samples=131328 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=4.016 vi=242 dl=235 samples=175104 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=5.015 vi=302 dl=295 samples=218880 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=6.015 vi=362 dl=355 samples=262656 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=7.015 vi=422 dl=415 samples=307584 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=8.015 vi=482 dl=475 samples=352512 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=9.015 vi=542 dl=535 samples=395136 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=10.015 vi=602 dl=595 samples=440064 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=11.016 vi=662 dl=655 samples=483840 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=12.016 vi=722 dl=715 samples=527616 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=13.016 vi=782 dl=775 samples=572544 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=14.015 vi=842 dl=835 samples=616320 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=15.015 vi=902 dl=895 samples=660096 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=16.016 vi=962 dl=955 samples=703872 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=17.015 vi=1022 dl=1015 samples=748800 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=18.015 vi=1082 dl=1075 samples=792576 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=19.015 vi=1142 dl=1135 samples=836352 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=20.015 vi=1202 dl=1195 samples=880128 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=21.015 vi=1262 dl=1255 samples=925056 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=22.015 vi=1322 dl=1315 samples=968832 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=23.014 vi=1382 dl=1375 samples=1012608 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=24.015 vi=1442 dl=1435 samples=1057536 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=25.015 vi=1502 dl=1495 samples=1101312 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=26.015 vi=1562 dl=1555 samples=1145088 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=27.016 vi=1622 dl=1615 samples=1188864 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=28.016 vi=1682 dl=1673 samples=1233792 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=29.014 vi=1742 dl=1733 samples=1277568 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=30.015 vi=1802 dl=1793 samples=1321344 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=31.016 vi=1862 dl=1853 samples=1366272 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=32.015 vi=1922 dl=1913 samples=1410048 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=33.015 vi=1982 dl=1973 samples=1453824 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=34.016 vi=2042 dl=2033 samples=1497600 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=35.000 vi=2101 dl=2092 samples=1541376 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=36.015 vi=2162 dl=2130 samples=1586304 race_a=0.000 race_b=0.000 vis_per_frame=2 dt=1.200
+[timing] t=37.015 vi=2222 dl=2160 samples=1631232 race_a=0.000 race_b=0.800 vis_per_frame=2 dt=1.200
+[timing] t=38.016 vi=2282 dl=2190 samples=1673856 race_a=0.000 race_b=2.000 vis_per_frame=2 dt=1.200
+[timing] t=39.015 vi=2342 dl=2220 samples=1718784 race_a=0.000 race_b=3.200 vis_per_frame=2 dt=1.200
+[timing] t=40.016 vi=2402 dl=2250 samples=1762560 race_a=0.000 race_b=4.400 vis_per_frame=2 dt=1.200
+[timing] t=41.015 vi=2462 dl=2280 samples=1806336 race_a=0.000 race_b=5.600 vis_per_frame=2 dt=1.200
+[timing] t=42.016 vi=2522 dl=2310 samples=1851264 race_a=0.000 race_b=6.800 vis_per_frame=2 dt=1.200
+[timing] t=43.015 vi=2582 dl=2340 samples=1895040 race_a=0.000 race_b=8.000 vis_per_frame=2 dt=1.200
+[timing] t=44.015 vi=2642 dl=2370 samples=1938816 race_a=0.000 race_b=9.200 vis_per_frame=2 dt=1.200
+[timing] t=45.015 vi=2702 dl=2400 samples=1983744 race_a=0.000 race_b=10.400 vis_per_frame=2 dt=1.200
+[timing] t=46.015 vi=2762 dl=2430 samples=2027520 race_a=0.000 race_b=11.600 vis_per_frame=2 dt=1.200
+[timing] t=47.015 vi=2822 dl=2460 samples=2071296 race_a=0.000 race_b=12.800 vis_per_frame=2 dt=1.200
+[timing] t=48.015 vi=2882 dl=2490 samples=2115072 race_a=0.000 race_b=14.000 vis_per_frame=2 dt=1.200
+[timing] t=49.015 vi=2942 dl=2520 samples=2158848 race_a=0.000 race_b=15.200 vis_per_frame=2 dt=1.200
+[timing] t=50.016 vi=3002 dl=2550 samples=2203776 race_a=0.000 race_b=16.400 vis_per_frame=2 dt=1.200
+[timing] t=51.015 vi=3062 dl=2580 samples=2247552 race_a=0.000 race_b=17.600 vis_per_frame=2 dt=1.200
+[timing] t=52.016 vi=3122 dl=2610 samples=2291328 race_a=0.000 race_b=18.800 vis_per_frame=2 dt=1.200
+[timing] t=53.015 vi=3182 dl=2640 samples=2336256 race_a=0.000 race_b=20.000 vis_per_frame=2 dt=1.200
+[tgo] RT64 : bascule vers L3DEX2 fifo 2.06 (texte 0x050910, data 0x05F6A0) prise en charge
+[timing] t=54.016 vi=3242 dl=2670 samples=2380032 race_a=0.000 race_b=21.200 vis_per_frame=2 dt=1.200
+[timing] t=55.015 vi=3302 dl=2700 samples=2423808 race_a=0.000 race_b=22.400 vis_per_frame=2 dt=1.200
+[timing] t=56.015 vi=3362 dl=2730 samples=2468736 race_a=0.000 race_b=23.600 vis_per_frame=2 dt=1.200
+[timing] t=57.015 vi=3422 dl=2760 samples=2512512 race_a=0.000 race_b=24.800 vis_per_frame=2 dt=1.200
+[timing] t=58.015 vi=3482 dl=2790 samples=2556288 race_a=0.000 race_b=26.000 vis_per_frame=2 dt=1.200
+[timing] t=59.014 vi=3542 dl=2820 samples=2601216 race_a=0.000 race_b=27.200 vis_per_frame=2 dt=1.200
+[timing] t=60.015 vi=3602 dl=2850 samples=2644992 race_a=0.000 race_b=28.400 vis_per_frame=2 dt=1.200
+[timing] t=61.015 vi=3662 dl=2880 samples=2688768 race_a=0.000 race_b=29.600 vis_per_frame=2 dt=1.200
+[timing] t=62.015 vi=3722 dl=2910 samples=2732544 race_a=0.000 race_b=30.800 vis_per_frame=2 dt=1.200
+[timing] t=63.015 vi=3782 dl=2940 samples=2776320 race_a=0.000 race_b=32.000 vis_per_frame=2 dt=1.200
+[timing] t=64.016 vi=3842 dl=2970 samples=2821248 race_a=0.000 race_b=33.200 vis_per_frame=2 dt=1.200
+[timing] t=65.015 vi=3902 dl=3000 samples=2865024 race_a=0.000 race_b=34.400 vis_per_frame=2 dt=1.200
+[timing] t=66.015 vi=3962 dl=3030 samples=2908800 race_a=0.000 race_b=35.600 vis_per_frame=2 dt=1.200
+[timing] t=67.015 vi=4022 dl=3060 samples=2952576 race_a=0.000 race_b=36.800 vis_per_frame=2 dt=1.200
+[timing] t=68.000 vi=4081 dl=3089 samples=2997504 race_a=0.000 race_b=37.960 vis_per_frame=2 dt=1.200
+[timing] t=69.015 vi=4142 dl=3120 samples=3041280 race_a=0.000 race_b=39.200 vis_per_frame=2 dt=1.200
+[timing] t=70.015 vi=4202 dl=3150 samples=3086208 race_a=0.000 race_b=40.400 vis_per_frame=2 dt=1.200
+[timing] t=71.015 vi=4262 dl=3180 samples=3128832 race_a=0.000 race_b=41.600 vis_per_frame=2 dt=1.200
+[timing] t=72.015 vi=4322 dl=3210 samples=3173760 race_a=0.000 race_b=42.800 vis_per_frame=2 dt=1.200
+[timing] t=73.015 vi=4382 dl=3240 samples=3218688 race_a=0.000 race_b=44.000 vis_per_frame=2 dt=1.200
+[timing] t=74.015 vi=4442 dl=3270 samples=3262464 race_a=0.000 race_b=45.200 vis_per_frame=2 dt=1.200
+[timing] t=75.015 vi=4502 dl=3300 samples=3306240 race_a=0.000 race_b=46.400 vis_per_frame=2 dt=1.200
+[timing] t=76.015 vi=4562 dl=3330 samples=3350016 race_a=0.000 race_b=47.600 vis_per_frame=2 dt=1.200
+[timing] t=77.016 vi=4622 dl=3360 samples=3393792 race_a=0.000 race_b=48.800 vis_per_frame=2 dt=1.200
+[timing] t=78.015 vi=4682 dl=3390 samples=3438720 race_a=0.000 race_b=50.000 vis_per_frame=2 dt=1.200
+[timing] t=79.015 vi=4742 dl=3420 samples=3482496 race_a=0.000 race_b=51.200 vis_per_frame=2 dt=1.200
+[timing] t=80.015 vi=4802 dl=3450 samples=3526272 race_a=0.000 race_b=52.400 vis_per_frame=2 dt=1.200
+[timing] t=81.015 vi=4862 dl=3480 samples=3570048 race_a=0.000 race_b=53.599 vis_per_frame=2 dt=1.200
+[timing] t=82.015 vi=4922 dl=3510 samples=3614976 race_a=0.000 race_b=54.799 vis_per_frame=2 dt=1.200
+[timing] t=83.014 vi=4982 dl=3540 samples=3658752 race_a=0.000 race_b=55.999 vis_per_frame=2 dt=1.200
+[timing] t=84.015 vi=5042 dl=3570 samples=3703680 race_a=0.000 race_b=57.199 vis_per_frame=2 dt=1.200
+[timing] t=85.015 vi=5102 dl=3600 samples=3746304 race_a=0.000 race_b=58.399 vis_per_frame=2 dt=1.200
+[timing] t=86.016 vi=5162 dl=3630 samples=3791232 race_a=0.000 race_b=59.599 vis_per_frame=2 dt=1.200
+[timing] t=87.015 vi=5222 dl=3660 samples=3836160 race_a=0.000 race_b=60.799 vis_per_frame=2 dt=1.200
+[timing] t=88.016 vi=5282 dl=3690 samples=3879936 race_a=0.000 race_b=61.999 vis_per_frame=2 dt=1.200
+[timing] t=89.015 vi=5342 dl=3720 samples=3923712 race_a=0.000 race_b=63.199 vis_per_frame=2 dt=1.200
+[timing] t=90.015 vi=5402 dl=3750 samples=3967488 race_a=0.000 race_b=64.399 vis_per_frame=2 dt=1.200
+[timing] t=91.015 vi=5462 dl=3780 samples=4011264 race_a=0.000 race_b=65.599 vis_per_frame=2 dt=1.200
+[timing] t=92.014 vi=5522 dl=3810 samples=4056192 race_a=0.000 race_b=66.799 vis_per_frame=2 dt=1.200
+[timing] t=93.015 vi=5582 dl=3840 samples=4099968 race_a=0.000 race_b=67.999 vis_per_frame=2 dt=1.200
+[timing] t=94.016 vi=5642 dl=3870 samples=4143744 race_a=0.000 race_b=69.199 vis_per_frame=2 dt=1.200
+[timing] t=95.015 vi=5702 dl=3900 samples=4188672 race_a=0.000 race_b=70.399 vis_per_frame=2 dt=1.200
+[timing] t=96.015 vi=5762 dl=3930 samples=4232448 race_a=0.000 race_b=71.599 vis_per_frame=2 dt=1.200
+[timing] t=97.015 vi=5822 dl=3960 samples=4276224 race_a=0.000 race_b=72.799 vis_per_frame=2 dt=1.200
+[timing] t=98.015 vi=5882 dl=3990 samples=4320000 race_a=0.000 race_b=73.999 vis_per_frame=2 dt=1.200
+[timing] t=99.015 vi=5942 dl=4020 samples=4363776 race_a=0.000 race_b=75.199 vis_per_frame=2 dt=1.200
+[timing] t=100.016 vi=6002 dl=4050 samples=4408704 race_a=0.000 race_b=76.399 vis_per_frame=2 dt=1.200
+[timing] t=101.015 vi=6062 dl=4080 samples=4453632 race_a=0.000 race_b=77.598 vis_per_frame=2 dt=1.200
+[timing] t=102.015 vi=6122 dl=4110 samples=4497408 race_a=0.000 race_b=78.798 vis_per_frame=2 dt=1.200
+[timing] t=103.016 vi=6182 dl=4140 samples=4541184 race_a=0.000 race_b=79.998 vis_per_frame=2 dt=1.200
+[timing] t=104.014 vi=6242 dl=4170 samples=4584960 race_a=0.000 race_b=81.198 vis_per_frame=2 dt=1.200
+[timing] t=105.015 vi=6302 dl=4200 samples=4628736 race_a=0.000 race_b=82.398 vis_per_frame=2 dt=1.200
+[timing] t=106.015 vi=6362 dl=4230 samples=4673664 race_a=0.000 race_b=83.598 vis_per_frame=2 dt=1.200
+[timing] t=107.015 vi=6422 dl=4260 samples=4717440 race_a=0.000 race_b=84.798 vis_per_frame=2 dt=1.200
+[timing] t=108.016 vi=6482 dl=4290 samples=4761216 race_a=0.000 race_b=85.998 vis_per_frame=2 dt=1.200
+[timing] t=109.016 vi=6542 dl=4320 samples=4804992 race_a=0.000 race_b=87.198 vis_per_frame=2 dt=1.200
+[timing] t=110.015 vi=6602 dl=4350 samples=4849920 race_a=0.000 race_b=88.398 vis_per_frame=2 dt=1.200
+[timing] t=111.015 vi=6662 dl=4380 samples=4893696 race_a=0.000 race_b=89.598 vis_per_frame=2 dt=1.200
+[timing] t=112.014 vi=6722 dl=4426 samples=4937472 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=113.015 vi=6782 dl=4486 samples=4981248 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=114.016 vi=6842 dl=4546 samples=5026176 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=115.015 vi=6902 dl=4606 samples=5071104 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=116.016 vi=6962 dl=4666 samples=5114880 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=117.015 vi=7022 dl=4726 samples=5158656 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=118.014 vi=7082 dl=4786 samples=5202432 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[timing] t=119.015 vi=7142 dl=4846 samples=5246208 race_a=0.000 race_b=90.038 vis_per_frame=1 dt=0.600
+[tgo] Arret automatique apres 120000 ms
+[tgo] Audio : 5273856 echantillons envoyes a SDL (22050 Hz), VI vus : 7178, trames en attente SDL : 1664, driver : wasapi
+[tgo] Fin
+exit=0
+
+########## APRES : set_native_vi_rate(50) ##########
+[tgo] Top Gear Overdrive (Europe) (NRCP rev 0)
+[tgo] ROM : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\baserom\Top Gear Overdrive (Europe).z64 (SHA-1 OK)
+[tgo] Cadence VI : 50 Hz
+[tgo] Manette : Xbox Series X Controller
+Device Name: NVIDIA GeForce RTX 4080
+Device Vendor: 0x10DE
+Driver Version: 0x20000000100835
+[tgo] RT64 initialise (API D3D12)
+[tgo] Audio : 48000 Hz stereo s16
+[tgo] Demarrage du jeu
+Initializing recomp heap at offset 0x01000000 with size 0x1F000000
+[tgo] Audio : 22050 Hz stereo s16
+[timing] t=1.020 vi=52 dl=46 samples=41472 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=2.020 vi=102 dl=96 samples=86400 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=3.019 vi=152 dl=146 samples=131328 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=4.020 vi=202 dl=196 samples=175104 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=5.021 vi=252 dl=246 samples=218880 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=6.020 vi=302 dl=296 samples=262656 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=7.019 vi=352 dl=346 samples=306432 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=8.020 vi=402 dl=396 samples=351360 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=9.019 vi=452 dl=446 samples=395136 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=10.000 vi=501 dl=495 samples=437760 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=11.020 vi=552 dl=546 samples=482688 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=12.020 vi=602 dl=596 samples=527616 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=13.019 vi=652 dl=646 samples=571392 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=14.019 vi=702 dl=696 samples=615168 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=15.000 vi=751 dl=745 samples=657792 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=16.020 vi=802 dl=796 samples=703872 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=17.019 vi=852 dl=846 samples=748800 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=18.020 vi=902 dl=896 samples=791424 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=19.019 vi=952 dl=946 samples=836352 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=20.019 vi=1002 dl=996 samples=880128 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=21.019 vi=1052 dl=1046 samples=923904 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=22.019 vi=1102 dl=1096 samples=968832 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=23.000 vi=1151 dl=1145 samples=1011456 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=24.020 vi=1202 dl=1196 samples=1056384 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=25.019 vi=1252 dl=1246 samples=1100160 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=26.020 vi=1302 dl=1296 samples=1145088 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=27.019 vi=1352 dl=1346 samples=1188864 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=28.020 vi=1402 dl=1396 samples=1232640 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=29.019 vi=1452 dl=1446 samples=1276416 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=30.019 vi=1502 dl=1496 samples=1321344 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=31.020 vi=1552 dl=1546 samples=1366272 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=32.019 vi=1602 dl=1596 samples=1408896 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=33.000 vi=1651 dl=1643 samples=1452672 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=34.019 vi=1702 dl=1694 samples=1497600 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=35.019 vi=1752 dl=1744 samples=1541376 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=36.020 vi=1802 dl=1794 samples=1586304 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=37.019 vi=1852 dl=1844 samples=1630080 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=38.019 vi=1902 dl=1894 samples=1673856 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=39.020 vi=1952 dl=1944 samples=1717632 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=40.020 vi=2002 dl=1994 samples=1762560 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=41.019 vi=2052 dl=2044 samples=1806336 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=42.020 vi=2102 dl=2094 samples=1850112 race_a=0.000 race_b=0.000 vis_per_frame=1 dt=0.600
+[timing] t=43.020 vi=2152 dl=2125 samples=1893888 race_a=0.000 race_b=0.000 vis_per_frame=2 dt=1.200
+[timing] t=44.019 vi=2202 dl=2150 samples=1938816 race_a=0.000 race_b=0.400 vis_per_frame=2 dt=1.200
+[timing] t=45.019 vi=2252 dl=2175 samples=1982592 race_a=0.000 race_b=1.400 vis_per_frame=2 dt=1.200
+[timing] t=46.019 vi=2302 dl=2200 samples=2026368 race_a=0.000 race_b=2.400 vis_per_frame=2 dt=1.200
+[timing] t=47.019 vi=2352 dl=2225 samples=2071296 race_a=0.000 race_b=3.400 vis_per_frame=2 dt=1.200
+[timing] t=48.019 vi=2402 dl=2250 samples=2115072 race_a=0.000 race_b=4.400 vis_per_frame=2 dt=1.200
+[timing] t=49.019 vi=2452 dl=2275 samples=2158848 race_a=0.000 race_b=5.400 vis_per_frame=2 dt=1.200
+[timing] t=50.021 vi=2502 dl=2300 samples=2203776 race_a=0.000 race_b=6.400 vis_per_frame=2 dt=1.200
+[timing] t=51.000 vi=2551 dl=2325 samples=2246400 race_a=0.000 race_b=7.400 vis_per_frame=2 dt=1.200
+[timing] t=52.000 vi=2601 dl=2350 samples=2290176 race_a=0.000 race_b=8.400 vis_per_frame=2 dt=1.200
+[timing] t=53.019 vi=2652 dl=2375 samples=2335104 race_a=0.000 race_b=9.400 vis_per_frame=2 dt=1.200
+[timing] t=54.019 vi=2702 dl=2400 samples=2380032 race_a=0.000 race_b=10.400 vis_per_frame=2 dt=1.200
+[timing] t=55.000 vi=2751 dl=2425 samples=2422656 race_a=0.000 race_b=11.400 vis_per_frame=2 dt=1.200
+[timing] t=56.019 vi=2802 dl=2450 samples=2467584 race_a=0.000 race_b=12.400 vis_per_frame=2 dt=1.200
+[timing] t=57.020 vi=2852 dl=2475 samples=2511360 race_a=0.000 race_b=13.400 vis_per_frame=2 dt=1.200
+[timing] t=58.019 vi=2902 dl=2500 samples=2555136 race_a=0.000 race_b=14.400 vis_per_frame=2 dt=1.200
+[timing] t=59.019 vi=2952 dl=2525 samples=2600064 race_a=0.000 race_b=15.400 vis_per_frame=2 dt=1.200
+[timing] t=60.019 vi=3002 dl=2550 samples=2643840 race_a=0.000 race_b=16.400 vis_per_frame=2 dt=1.200
+[timing] t=61.019 vi=3052 dl=2575 samples=2688768 race_a=0.000 race_b=17.400 vis_per_frame=2 dt=1.200
+[timing] t=62.019 vi=3102 dl=2600 samples=2732544 race_a=0.000 race_b=18.400 vis_per_frame=2 dt=1.200
+[timing] t=63.019 vi=3152 dl=2625 samples=2776320 race_a=0.000 race_b=19.400 vis_per_frame=2 dt=1.200
+[timing] t=64.000 vi=3201 dl=2650 samples=2820096 race_a=0.000 race_b=20.400 vis_per_frame=2 dt=1.200
+[tgo] RT64 : bascule vers L3DEX2 fifo 2.06 (texte 0x050910, data 0x05F6A0) prise en charge
+[timing] t=65.000 vi=3251 dl=2675 samples=2863872 race_a=0.000 race_b=21.400 vis_per_frame=2 dt=1.200
+[timing] t=66.019 vi=3302 dl=2700 samples=2908800 race_a=0.000 race_b=22.400 vis_per_frame=2 dt=1.200
+[timing] t=67.020 vi=3352 dl=2725 samples=2952576 race_a=0.000 race_b=23.400 vis_per_frame=2 dt=1.200
+[timing] t=68.019 vi=3402 dl=2750 samples=2997504 race_a=0.000 race_b=24.400 vis_per_frame=2 dt=1.200
+[timing] t=69.020 vi=3452 dl=2775 samples=3041280 race_a=0.000 race_b=25.400 vis_per_frame=2 dt=1.200
+[timing] t=70.020 vi=3502 dl=2800 samples=3085056 race_a=0.000 race_b=26.400 vis_per_frame=2 dt=1.200
+[timing] t=71.019 vi=3552 dl=2825 samples=3128832 race_a=0.000 race_b=27.400 vis_per_frame=2 dt=1.200
+[timing] t=72.000 vi=3601 dl=2850 samples=3172608 race_a=0.000 race_b=28.400 vis_per_frame=2 dt=1.200
+[timing] t=73.019 vi=3652 dl=2875 samples=3217536 race_a=0.000 race_b=29.400 vis_per_frame=2 dt=1.200
+[timing] t=74.020 vi=3702 dl=2900 samples=3261312 race_a=0.000 race_b=30.400 vis_per_frame=2 dt=1.200
+[timing] t=75.000 vi=3751 dl=2925 samples=3305088 race_a=0.000 race_b=31.400 vis_per_frame=2 dt=1.200
+[timing] t=76.019 vi=3802 dl=2950 samples=3348864 race_a=0.000 race_b=32.400 vis_per_frame=2 dt=1.200
+[timing] t=77.019 vi=3852 dl=2975 samples=3393792 race_a=0.000 race_b=33.400 vis_per_frame=2 dt=1.200
+[timing] t=78.019 vi=3902 dl=3000 samples=3438720 race_a=0.000 race_b=34.400 vis_per_frame=2 dt=1.200
+[timing] t=79.019 vi=3952 dl=3025 samples=3482496 race_a=0.000 race_b=35.400 vis_per_frame=2 dt=1.200
+[timing] t=80.000 vi=4001 dl=3050 samples=3525120 race_a=0.000 race_b=36.400 vis_per_frame=2 dt=1.200
+[timing] t=81.020 vi=4052 dl=3075 samples=3570048 race_a=0.000 race_b=37.400 vis_per_frame=2 dt=1.200
+[timing] t=82.019 vi=4102 dl=3100 samples=3614976 race_a=0.000 race_b=38.400 vis_per_frame=2 dt=1.200
+[timing] t=83.020 vi=4152 dl=3125 samples=3658752 race_a=0.000 race_b=39.400 vis_per_frame=2 dt=1.200
+[timing] t=84.019 vi=4202 dl=3150 samples=3702528 race_a=0.000 race_b=40.400 vis_per_frame=2 dt=1.200
+[timing] t=85.019 vi=4252 dl=3175 samples=3746304 race_a=0.000 race_b=41.400 vis_per_frame=2 dt=1.200
+[timing] t=86.019 vi=4302 dl=3200 samples=3790080 race_a=0.000 race_b=42.400 vis_per_frame=2 dt=1.200
+[timing] t=87.020 vi=4352 dl=3225 samples=3835008 race_a=0.000 race_b=43.400 vis_per_frame=2 dt=1.200
+[timing] t=88.019 vi=4402 dl=3250 samples=3878784 race_a=0.000 race_b=44.400 vis_per_frame=2 dt=1.200
+[timing] t=89.001 vi=4451 dl=3275 samples=3921408 race_a=0.000 race_b=45.400 vis_per_frame=2 dt=1.200
+[timing] t=90.020 vi=4502 dl=3300 samples=3966336 race_a=0.000 race_b=46.400 vis_per_frame=2 dt=1.200
+[timing] t=91.000 vi=4551 dl=3325 samples=4011264 race_a=0.000 race_b=47.400 vis_per_frame=2 dt=1.200
+[timing] t=92.019 vi=4602 dl=3350 samples=4056192 race_a=0.000 race_b=48.400 vis_per_frame=2 dt=1.200
+[timing] t=93.020 vi=4652 dl=3375 samples=4098816 race_a=0.000 race_b=49.400 vis_per_frame=2 dt=1.200
+[timing] t=94.020 vi=4702 dl=3400 samples=4143744 race_a=0.000 race_b=50.400 vis_per_frame=2 dt=1.200
+[timing] t=95.019 vi=4752 dl=3425 samples=4187520 race_a=0.000 race_b=51.400 vis_per_frame=2 dt=1.200
+[timing] t=96.019 vi=4802 dl=3450 samples=4232448 race_a=0.000 race_b=52.400 vis_per_frame=2 dt=1.200
+[timing] t=97.020 vi=4852 dl=3475 samples=4276224 race_a=0.000 race_b=53.399 vis_per_frame=2 dt=1.200
+[timing] t=98.019 vi=4902 dl=3500 samples=4320000 race_a=0.000 race_b=54.399 vis_per_frame=2 dt=1.200
+[timing] t=99.000 vi=4951 dl=3525 samples=4362624 race_a=0.000 race_b=55.399 vis_per_frame=2 dt=1.200
+[timing] t=100.020 vi=5002 dl=3550 samples=4407552 race_a=0.000 race_b=56.399 vis_per_frame=2 dt=1.200
+[timing] t=101.019 vi=5052 dl=3575 samples=4452480 race_a=0.000 race_b=57.399 vis_per_frame=2 dt=1.200
+[timing] t=102.019 vi=5102 dl=3600 samples=4496256 race_a=0.000 race_b=58.399 vis_per_frame=2 dt=1.200
+[timing] t=103.020 vi=5152 dl=3625 samples=4540032 race_a=0.000 race_b=59.399 vis_per_frame=2 dt=1.200
+[timing] t=104.019 vi=5202 dl=3650 samples=4583808 race_a=0.000 race_b=60.399 vis_per_frame=2 dt=1.200
+[timing] t=105.000 vi=5251 dl=3675 samples=4628736 race_a=0.000 race_b=61.399 vis_per_frame=2 dt=1.200
+[timing] t=106.019 vi=5302 dl=3700 samples=4673664 race_a=0.000 race_b=62.399 vis_per_frame=2 dt=1.200
+[timing] t=107.019 vi=5352 dl=3725 samples=4716288 race_a=0.000 race_b=63.399 vis_per_frame=2 dt=1.200
+[timing] t=108.019 vi=5402 dl=3750 samples=4761216 race_a=0.000 race_b=64.399 vis_per_frame=2 dt=1.200
+[timing] t=109.019 vi=5452 dl=3775 samples=4804992 race_a=0.000 race_b=65.399 vis_per_frame=2 dt=1.200
+[timing] t=110.020 vi=5502 dl=3800 samples=4849920 race_a=0.000 race_b=66.399 vis_per_frame=2 dt=1.200
+[timing] t=111.020 vi=5552 dl=3825 samples=4893696 race_a=0.000 race_b=67.399 vis_per_frame=2 dt=1.200
+[timing] t=112.020 vi=5602 dl=3850 samples=4937472 race_a=0.000 race_b=68.399 vis_per_frame=2 dt=1.200
+[timing] t=113.020 vi=5652 dl=3875 samples=4981248 race_a=0.000 race_b=69.399 vis_per_frame=2 dt=1.200
+[timing] t=114.019 vi=5702 dl=3900 samples=5025024 race_a=0.000 race_b=70.399 vis_per_frame=2 dt=1.200
+[timing] t=115.019 vi=5752 dl=3925 samples=5069952 race_a=0.000 race_b=71.399 vis_per_frame=2 dt=1.200
+[timing] t=116.019 vi=5802 dl=3950 samples=5113728 race_a=0.000 race_b=72.399 vis_per_frame=2 dt=1.200
+[timing] t=117.021 vi=5852 dl=3975 samples=5157504 race_a=0.000 race_b=73.399 vis_per_frame=2 dt=1.200
+[timing] t=118.000 vi=5901 dl=4000 samples=5200128 race_a=0.000 race_b=74.399 vis_per_frame=2 dt=1.200
+[timing] t=119.020 vi=5952 dl=4025 samples=5246208 race_a=0.000 race_b=75.399 vis_per_frame=2 dt=1.200
+[tgo] Arret automatique apres 120000 ms
+[tgo] Audio : 5272704 echantillons envoyes a SDL (22050 Hz), VI vus : 5981, trames en attente SDL : 1600, driver : wasapi
+[tgo] Fin
+exit=0
+
+########## Build (cmake --build build --target tgo_eu) ##########
+Avertissements : 4 x -Wmacro-redefined (CONST/UNUSED) dans N64Recomp/lib/rabbitizer/include/common/Utils.h (sous-module, preexistants, non desactives). Aucune erreur.

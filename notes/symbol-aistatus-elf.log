@@ -1,0 +1,183 @@
+[toolchain] gnu: as=C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin\mips64-elf-as.EXE -EB -march=vr4300 -mtune=vr4300 -mabi=32 -G0 -no-pad-sections -Iinclude ld=C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin\mips64-elf-ld.EXE objcopy=C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin\mips64-elf-objcopy.EXE nm=C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin\mips64-elf-nm.EXE
+[splat] split
+splat 0.50.1 (powered by spimdisasm 1.43.0)
+
+  0%|          | 0/187 [00:00<?, ?it/s]
+Loading symbols (symbol_addrs):   0%|          | 0/187 [00:00<?, ?it/s]
+Loading symbols (symbol_addrs): 100%|##########| 187/187 [00:00<00:00, 247893.44it/s]
+
+  0%|          | 0/14 [00:00<?, ?it/s]
+Scanning header:   0%|          | 0/14 [00:00<?, ?it/s]
+Scanning ipl3:   0%|          | 0/14 [00:00<?, ?it/s]  
+Scanning entry:   0%|          | 0/14 [00:00<?, ?it/s]
+Scanning main:   0%|          | 0/14 [00:00<?, ?it/s] 
+Rodata segment 'game' may belong to the text segment 'game/main'
+    Based on the usage from the function func_800007F8 to the symbol jtbl_8005FA90
+
+Rodata segment 'game' may belong to the text segment 'game/pad'
+    Based on the usage from the function func_800083F8 to the symbol D_8005FE60
+
+Rodata segment 'game' may belong to the text segment 'game/ren_n64'
+    Based on the usage from the function func_80009180 to the symbol D_8005FE90
+
+Rodata segment 'game' may belong to the text segment 'game/game'
+    Based on the usage from the function func_80012050 to the symbol D_80060010
+
+Rodata segment 'game' may belong to the text segment 'game/camera'
+    Based on the usage from the function func_800140D4 to the symbol D_80060020
+
+Rodata segment 'game' may belong to the text segment 'game/displayobj'
+    Based on the usage from the function func_80017E98 to the symbol D_80060238
+
+Rodata segment 'game' may belong to the text segment 'game/logos'
+    Based on the usage from the function func_80018110 to the symbol D_80060260
+
+Rodata segment 'game' may belong to the text segment 'game/menu'
+    Based on the usage from the function func_8001A2C8 to the symbol D_800602F0
+
+Rodata segment 'game' may belong to the text segment 'game/shop'
+    Based on the usage from the function func_8001FFDC to the symbol D_80060440
+
+Rodata segment 'game' may belong to the text segment 'game/game_80022C10'
+    Based on the usage from the function func_80022D24 to the symbol D_80060B24
+
+Rodata segment 'game' may belong to the text segment 'game/vehicle'
+    Based on the usage from the function func_80026D88 to the symbol D_80060B68
+
+Rodata segment 'game' may belong to the text segment 'game/ai'
+    Based on the usage from the function func_8002B1EC to the symbol D_80060BA0
+
+Rodata segment 'game' may belong to the text segment 'game/race_main'
+    Based on the usage from the function func_8002CB44 to the symbol jtbl_80060BE0
+
+Rodata segment 'game' may belong to the text segment 'game/track'
+    Based on the usage from the function func_80035D7C to the symbol D_80060E08
+
+Rodata segment 'game' may belong to the text segment 'game/math3d'
+    Based on the usage from the function func_8003AB70 to the symbol D_80060E38
+
+Rodata segment 'game' may belong to the text segment 'game/particle'
+    Based on the usage from the function func_8003E0DC to the symbol D_80060F08
+
+Rodata segment 'game' may belong to the text segment 'game/smallmp3'
+    Based on the usage from the function func_8003FC94 to the symbol jtbl_80060F98
+
+Rodata segment 'game' may belong to the text segment 'game/sndmix'
+    Based on the usage from the function func_80044574 to the symbol D_80061100
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/perspective'
+    Based on the usage from the function guPerspectiveF to the symbol D_80061110
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/sinf'
+    Based on the usage from the function sinf to the symbol D_80061158
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/aisetfreq'
+    Based on the usage from the function osAiSetFrequency to the symbol D_800611B0
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/sirawread'
+    Based on the usage from the function __osSiRawReadIo to the symbol D_800611C0
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/sirawwrite'
+    Based on the usage from the function __osSiRawWriteIo to the symbol D_800611D0
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/pirawread'
+    Based on the usage from the function osPiRawReadIo to the symbol D_800611E4
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/viswapcontext'
+    Based on the usage from the function __osViSwapContext to the symbol D_80061200
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/cosf'
+    Based on the usage from the function cosf to the symbol D_80061228
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/exceptasm'
+    Based on the usage from the function __osException to the symbol jtbl_800612A0
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/sprawdma'
+    Based on the usage from the function __osSpRawStartDma to the symbol D_80061350
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/devmgr'
+    Based on the usage from the function __osDevMgrMain to the symbol jtbl_80061360
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/xprintf'
+    Based on the usage from the function _Printf to the symbol D_80061380
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/epirawread'
+    Based on the usage from the function osEPiRawReadIo to the symbol D_800614F8
+
+Rodata segment 'libultra' may belong to the text segment 'libultra/xldtob'
+    Based on the usage from the function _Ldtob to the symbol D_80061510
+
+Rodata segment 'libm' may belong to the text segment 'libm/fmod'
+    Based on the usage from the function ceil to the symbol D_80061580
+
+Rodata segment 'libm' may belong to the text segment 'libm/pow'
+    Based on the usage from the function pow to the symbol D_80061590
+
+Rodata segment 'libm' may belong to the text segment 'libm/sqrt'
+    Based on the usage from the function sqrt to the symbol D_80061640
+
+Rodata segment 'libm' may belong to the text segment 'libm/exp'
+    Based on the usage from the function func_8004EF00 to the symbol D_80061660
+
+Rodata segment 'libm' may belong to the text segment 'libm/log'
+    Based on the usage from the function func_8004F190 to the symbol D_800616B0
+
+Scanning main:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning filetable0:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning filetable1:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning filetable2:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning filetable3:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning res_bank0:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s] 
+Scanning res_bank1:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning res_bank2:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning res_bank3:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning res_bank4:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]
+Scanning padding:  29%|##8       | 4/14 [00:00<00:02,  4.09it/s]  
+Scanning padding: 100%|##########| 14/14 [00:00<00:00, 14.30it/s]
+
+  0%|          | 0/14 [00:00<?, ?it/s]
+Splitting header:   0%|          | 0/14 [00:00<?, ?it/s]
+Splitting ipl3:   0%|          | 0/14 [00:00<?, ?it/s]  
+Splitting entry:   0%|          | 0/14 [00:00<?, ?it/s]
+Splitting main:   0%|          | 0/14 [00:00<?, ?it/s] 
+Splitting main:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting filetable0:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting filetable1:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting filetable2:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting filetable3:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting res_bank0:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s] 
+Splitting res_bank1:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting res_bank2:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting res_bank3:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting res_bank4:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]
+Splitting padding:  29%|##8       | 4/14 [00:00<00:01,  6.95it/s]  
+Splitting padding: 100%|##########| 14/14 [00:00<00:00, 23.99it/s]
+
+  0%|          | 0/14 [00:00<?, ?it/s]
+Linker script header:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script ipl3:   0%|          | 0/14 [00:00<?, ?it/s]  
+Linker script entry:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script main:   0%|          | 0/14 [00:00<?, ?it/s] 
+Linker script filetable0:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script filetable1:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script filetable2:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script filetable3:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script res_bank0:   0%|          | 0/14 [00:00<?, ?it/s] 
+Linker script res_bank1:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script res_bank2:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script res_bank3:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script res_bank4:   0%|          | 0/14 [00:00<?, ?it/s]
+Linker script padding:   0%|          | 0/14 [00:00<?, ?it/s]  
+Linker script padding: 100%|##########| 14/14 [00:00<00:00, 220.09it/s]
+Split 12 MB (99.50%) in defined segments
+              header:     64 B (0.00%) 1 split, 0 cached
+                 bin:    12 MB (96.93%) 16 split, 0 cached
+                hasm:     80 B (0.00%) 1 split, 0 cached
+                 asm:   323 KB (2.57%) 131 split, 0 cached
+             unknown:      0 B (0.00%) from unknown bin files
+[as] 156 objets
+[ld] --no-check-sections --accept-unknown-input-arch -EB -nostdlib -T build/tgo_eu.ld -T build/undefined_syms_auto.txt -T build/undefined_funcs_auto.txt -Map build/tgo_eu.map -o build/tgo_eu.elf
+[objcopy] ELF -> ROM
+[nm] 5105 symboles dans l'ELF dont 2949 en .text (T/t)
+[sha1] bad781b7a3fe73a0127223cd807fafbc4007dccf  versions\eu\build\tgo_eu.z64
+[OK] ROM reconstruite identique a la ROM de base

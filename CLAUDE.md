@@ -1,0 +1,101 @@
+# CLAUDE.md
+
+## Contexte
+- Tu es un ingénieur en rétro-ingénierie.
+- Projet : recompilation statique de **Top Gear Overdrive** (Nintendo 64) vers PC, avec N64Recomp.
+- Réponds en français. Sois précis et technique, sans pédagogie superflue.
+
+## Règles de sécurité et de dépôt
+- La ROM appartient à l'utilisateur. Ne la télécharge jamais, ne la publie jamais, ne la commite jamais.
+- Les dossiers `baserom/`, `assets/`, `asm/` (sorties de splat) et `build/` doivent figurer dans `.gitignore`.
+- Ne modifie pas les sous-modules (`external/N64Recomp`, `external/N64ModernRuntime`, `external/RT64`). Signale-moi s'il faut en changer.
+  - **Exception validée** : `external/N64ModernRuntime` est forké localement, branche `tgo-fixes` (base e4342ae), pour corriger les bugs d'ultramodern. Modifications autorisées sur cette branche uniquement ; commits seulement sur ma demande. Le fork GitHub et l'URL dans `.gitmodules` seront faits quand le dépôt sera publié.
+- Ne fais aucun commit ni push sans ma demande explicite.
+- Tous les messages de commit, les releases et le changelog sont rédigés **en anglais**.
+- Ne supprime aucun fichier sans ma confirmation.
+
+## Pipeline du projet
+1. **Split de la ROM** : splat (`splat64[mips]`, Python) à partir d'un fichier YAML de configuration. Sorties : `asm/` et `assets/`.
+2. **Symboles** : produire un ELF avec symboles, indispensable à N64Recomp. Source : notre décompilation (`decomp/`, splat + `symbol_addrs.txt`), assemblée et linkée par `decomp/build.py`.
+3. **Recompilation** : N64Recomp prend en premier argument un fichier TOML qui indique les chemins d'entrée et de sortie, et permet de stubber ou d'ignorer certaines fonctions.
+4. **Build PC** : CMake (C++20) compile le C généré, lié au runtime (N64ModernRuntime : `ultramodern` + `librecomp`) et au renderer (RT64).
+5. **Test** : lancement du binaire, comparaison du comportement avec la ROM d'origine.
+
+## Organisation du dépôt (un seul dépôt, décompilation isolée)
+- Objectif : supporter **toutes les versions de la ROM** (EU, puis US, JP, révisions éventuelles).
+- `decomp/` : autonome, sans dépendance vers le reste. Entrée `baserom/`, sortie ELF + symboles dans `build/`. Doit pouvoir être extrait en dépôt séparé (`git subtree split`).
+  - `decomp/versions/<ver>/` : YAML splat et `symbols/` propres à chaque version (`eu`, `us`, `jp`…).
+  - `decomp/tools/` : scripts communs (vérification des SHA-1, portage des symboles entre versions).
+- `recomp/versions/<ver>/` : TOML N64Recomp par version ; `recomp/patches/` : patches écrits par **nom de symbole**, jamais par adresse.
+- `src/` : code PC (runtime, intégration RT64). `notes/` : logs et rapports des sous-agents.
+- Dépôt **local uniquement** : aucun remote GitHub tant que je ne le demande pas.
+
+## Versions de ROM connues
+| Version | Code | Rév. | SHA-1 | Fichier |
+|---|---|---|---|---|
+| Europe | NRCP | 0 | `bad781b7a3fe73a0127223cd807fafbc4007dccf` | `baserom/Top Gear Overdrive (Europe).z64` |
+
+## Sous-agents
+- Délégation par défaut aux sous-agents de `.claude/agents/` (splat-config, re-analyst, recomp-toml, build-engineer) ; les petites tâches restent dans la conversation principale.
+- Modèles actuels : build-engineer, re-analyst, splat-config → `opus` ; recomp-toml → `sonnet`.
+- Alerte-moi dès qu'un sous-agent devrait changer de modèle (tâche devenue plus simple ou plus complexe, résultats insuffisants, coût disproportionné), avec le modèle recommandé et la raison. Ne modifie pas son modèle sans mon accord.
+- Chaque sous-agent doit rendre un **résumé court (10 lignes maximum)** : ce qui a été fait, les fichiers modifiés, les points bloquants, la prochaine étape.
+- Le détail (logs, sorties brutes) va dans un fichier sous `notes/`, dont le chemin est donné dans le résumé.
+- Ne jamais coller une sortie brute longue dans la conversation principale.
+
+## Commandes utiles (Windows)
+- Python : `py -m pip install splat64[mips]`
+- Configuration CMake : `cmake -S . -B build -G Ninja`
+- Build : `cmake --build build`
+- ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
+- Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
+- Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
+- Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
+- Lancer le jeu : `build\bin\tgo_eu.exe` (ROM lue dans `baserom/`, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
+
+## Règles techniques acquises
+- splat : toute frontière de subsegment .text doit être alignée sur 16 octets (sinon `as` insère du padding et la ROM ne matche plus).
+- N64Recomp : `stubs`/`ignored` du TOML restent vides pour libultra, triée par les listes internes de N64Recomp (y répéter ces noms provoque l'erreur « does not exist »).
+- N64ModernRuntime embarque son propre N64Recomp : garder le même commit que `external/N64Recomp`.
+- Pas de microcode audio (MP3 décodé sur CPU, `osAiSetNextBuffer`) → RSPRecomp inutile. F3DEX2 fifo 2.06 géré par RT64. **L3DEX2 fifo 2.06 non reconnu par RT64** (segment data absent de sa base) : pris en charge par un hook G_LOAD_UCODE dans `src/renderer_rt64.cpp` ; RT64 ne dessine pas les lignes L3DEX2 (`line3D` = `assert(false)`, donc pas de build Debug sur ce chemin).
+- Aucun overlay de code : tout le code est dans le segment `main`.
+
+## Avancement
+Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
+
+### Terminé
+1. **Mise en place du dépôt** : git local (branche `main`, aucun remote, aucun commit dans le dépôt principal), `.gitignore`, arborescence multi-versions, sous-modules `external/N64Recomp` (598ce20), `external/N64ModernRuntime`, `external/RT64` (d9817c6). Identité git locale au projet : `Wakiry <17006868+Wakiry@users.noreply.github.com>` (config globale vide, ne pas la modifier).
+2. **Split splat EU** : `decomp/versions/eu/splat.yaml`. Code principal ROM 0x1050-0x622E0, VRAM 0x80000450, bss 0x800616E0 (0xC82D0). Rapport `notes/splat-eu-pass1.md`.
+3. **Séparation libultra / jeu** : jeu 0x80000450-0x80044B80 (492 fonctions), libultra 2.0I 0x80044B80-0x8004DE10, libm/libc/libgcc 0x8004DE10-0x8004F4B0 ; 131 subsegments .text ; 176 fonctions nommées dans `decomp/versions/eu/symbols/symbol_addrs.txt`. Compilateur GCC (provisoire). Rapport `notes/libultra-split-eu.md`.
+4. **Compression** : LZ77 + 2 arbres de Huffman (`decompress` 0x8003CF18, c/compress.c). Outil `decomp/tools/tgo_decompress.py`, 53/53 ressources validées. MP3 brut 0x70AF20-0xBC8330, banque SFX 0xBC8330. Rapport `notes/decompress-eu.md`.
+5. **ELF + ROM identique** : `decomp/build.py` → `decomp/versions/eu/build/tgo_eu.elf` (5105 symboles), SHA-1 de la ROM reconstruite identique. Toolchain binutils 2.45 `mips64-elf-*` (libdragon, hors dépôt). Rapport `notes/elf-build-eu.md`.
+6. **Recompilation** : `recomp/versions/eu/tgo_eu.toml` → `recomp/versions/eu/generated/` (551 fonctions, 0 erreur ; renommages anti-conflit libc, 7 hooks d'attente active, 2 hooks AI). Rapport `notes/recomp-eu-pass1.md`.
+7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/tgo_eu.exe` (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
+8. **Fork N64ModernRuntime** : branche locale `tgo-fixes`, commit c4dab91 (`thread_queue_remove` + arrêt/join du thread timer avant libération de la RDRAM ; 13/13 arrêts en code 0). Diff `notes/patches/n64modernruntime-tgo-fixes.diff`, rapport `notes/ultramodern-fixes.md`. Option `TGO_ULTRAMODERN_THREADQUEUE_FIX` à OFF (fichier `src/runtime_fixes/thread_queue.cpp` conservé, inutilisé).
+9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Les 2 hooks AI restent nécessaires (`osAiGetStatus_recomp` de librecomp renvoie toujours 0).
+10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.
+11. **Cadence PAL 50 Hz** : le jeu calcule son pas de temps à partir des VI (`func_800018D4`) ; ultramodern envoyait 60 VI/s en dur → jeu 1,2× trop rapide (mesuré par l'utilisateur : 55 s réelles ≈ 66 s jeu). Fork `tgo-fixes` : API `ultramodern::set_native_vi_rate()` (défaut 60), commit 0eab2e2 (diff `notes/patches/n64modernruntime-native-vi-rate.diff`). Hôte : `vi_rate_hz` par version (EU 50, US/JP 60). Mesuré : 50,00 VI/s, temps jeu / temps réel = 1,000, audio temps réel. Rapport `notes/pal-50hz-eu.md`. ✅ Validé en course par l'utilisateur le 17/12/2026 avec `--timing-log` : `race_b` avance de 88 s en 88 s réelles. Sens exact de `race_a`/`race_b` (D_80118490 / D_8011D7E4 : temps total ou temps du tour ?) à confirmer.
+
+### En cours
+- **Test en jeu (EU)** : entrées clavier/manette, menus, course complète, sauvegardes, vitesse de jeu (PAL).
+  - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans bug constaté (après correctif L3DEX2).
+  - Restent : course au clavier, sauvegarde/rechargement, plusieurs courses d'affilée. Vitesse PAL validée.
+
+### À faire plus tard
+- **Correctifs connus**
+  - Implémenter correctement `osAiGetStatus_recomp` dans le fork (`librecomp/src/ai.cpp`, renvoie toujours 0 aujourd'hui) pour pouvoir retirer les 2 hooks AI du TOML (`func_8003FABC`).
+  - RT64 (sous-module, accord requis) : ajouter L3DEX2 fifo 2.06 à sa base de microcodes et implémenter `line3D`, puis retirer le hook de `src/renderer_rt64.cpp` ; effets en lignes L3DEX2 invisibles en attendant.
+  - Risque théorique : les threads de jeu ne sont pas joints avant la libération de la RDRAM (à discuter avec l'amont).
+- **Décompilation / symboles**
+  - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
+  - Revoir 3 frontières jeu incertaines (game, displayobj, list) et séparer les fichiers sans assert (entre shop et vehicle).
+  - Nommer les fonctions du jeu ; identifier le contenu des ressources (véhicules, pistes, textures).
+- **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
+- **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
+  - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
+  - **Rendu haute résolution** (suréchantillonnage, MSAA) : options RT64, utilisables sans patch.
+  - **Écran large / ultrawide** : support RT64 limité selon les jeux → patches du jeu par nom de symbole (commandes GBI étendues RT64).
+  - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
+  - **Réduction de la latence d'entrée** : options RT64.
+  - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
+- **Publication** : premier commit du dépôt principal ; création du dépôt GitHub ; fork GitHub de N64ModernRuntime et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

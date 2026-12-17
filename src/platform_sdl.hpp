@@ -1,0 +1,47 @@
+// Fenetre, entrees et audio via SDL2 (fourni par external/RT64/src/contrib/mupen64plus-win32-deps).
+#pragma once
+
+#include <ultramodern/ultramodern.hpp>
+#include <ultramodern/input.hpp>
+
+namespace tgo::platform {
+
+struct WindowOptions {
+    const char* title = "Top Gear Overdrive";
+    int width = 1280;
+    int height = 720;
+};
+
+void set_window_options(const WindowOptions& options);
+
+// Callbacks gfx (create_gfx / create_window / update_gfx) appeles par recomp::start
+// sur le thread principal. update_gfx pompe les evenements SDL.
+ultramodern::gfx_callbacks_t gfx_callbacks();
+ultramodern::input::callbacks_t input_callbacks();
+ultramodern::audio_callbacks_t audio_callbacks();
+
+// Fonction appelee une fois depuis le thread principal (boucle de recomp::start)
+// quand au moins min_vis interruptions VI ont eu lieu. Sert a lancer le jeu :
+// ultramodern ne pose son mode VI factice (necessaire pour que update_vi()
+// prenne en compte osViSetEvent) que tant que le jeu n'est pas demarre.
+void set_start_hook(void (*hook)(), uint32_t min_vis);
+
+// A brancher sur ultramodern::events::callbacks_t::vi_callback (thread VI).
+void on_vi();
+
+// Sonde de cadence (option --timing-log) : une ligne [timing] par seconde reelle.
+// set_probe_rdram est appele a l'init du jeu ; count_display_list par les renderers.
+void enable_timing_probe(bool enabled);
+void set_probe_rdram(uint8_t* rdram);
+void count_display_list();
+
+// Arret automatique apres N millisecondes (0 = desactive). Pour les tests courts.
+void set_auto_quit_ms(uint32_t ms);
+
+void shutdown();
+
+// Pour tgo_ai_status (statut AI simule) : trames en attente cote SDL et seuil.
+size_t get_frames_remaining_for_ai();
+size_t ai_fifo_full_frames();
+
+} // namespace tgo::platform

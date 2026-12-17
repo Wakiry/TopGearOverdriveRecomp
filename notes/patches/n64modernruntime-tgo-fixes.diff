@@ -1,0 +1,145 @@
+diff --git a/librecomp/src/recomp.cpp b/librecomp/src/recomp.cpp
+index 850689d..b7bc4e9 100644
+--- a/librecomp/src/recomp.cpp
++++ b/librecomp/src/recomp.cpp
+@@ -995,6 +995,7 @@ void recomp::start(const recomp::Configuration& cfg) {
+     ultramodern::join_event_threads();
+     ultramodern::join_thread_cleaner_thread();
+     ultramodern::join_saving_thread();
++    ultramodern::join_timer_thread();
+     
+     // Free rdram.
+     bool free_failed;
+diff --git a/ultramodern/include/ultramodern/ultramodern.hpp b/ultramodern/include/ultramodern/ultramodern.hpp
+index 46aea61..2c6cb03 100644
+--- a/ultramodern/include/ultramodern/ultramodern.hpp
++++ b/ultramodern/include/ultramodern/ultramodern.hpp
+@@ -148,6 +148,7 @@ void quit();
+ void join_event_threads();
+ void join_thread_cleaner_thread();
+ void join_saving_thread();
++void join_timer_thread();
+ 
+ void set_audio_callbacks(const audio_callbacks_t& callbacks);
+ 
+diff --git a/ultramodern/src/threadqueue.cpp b/ultramodern/src/threadqueue.cpp
+index f9c0fa1..ff787ca 100644
+--- a/ultramodern/src/threadqueue.cpp
++++ b/ultramodern/src/threadqueue.cpp
+@@ -43,14 +43,18 @@ PTR(OSThread) ultramodern::thread_queue_pop(RDRAM_ARG PTR(PTR(OSThread)) queue_)
+ bool ultramodern::thread_queue_remove(RDRAM_ARG PTR(PTR(OSThread)) queue_, PTR(OSThread) t_) {
+     debug_printf("[Thread Queue] Removing thread %d from queue 0x%08X\n", TO_PTR(OSThread, t_)->id, (uintptr_t)queue_);
+ 
+-    PTR(PTR(OSThread)) cur = queue_;
+-    while (cur != NULLPTR) {
+-        PTR(OSThread)* cur_ptr = queue_to_ptr(PASS_RDRAM queue_);
++    if (queue_ == NULLPTR) {
++        return false;
++    }
++
++    // Walk the list through the link pointers so that any thread in the queue can be removed, not just the head.
++    PTR(OSThread)* cur_ptr = queue_to_ptr(PASS_RDRAM queue_);
++    while (*cur_ptr != NULLPTR) {
+         if (*cur_ptr == t_) {
+-            *cur_ptr = TO_PTR(OSThread, *cur_ptr)->next;
++            *cur_ptr = TO_PTR(OSThread, t_)->next;
+             return true;
+         }
+-        cur = TO_PTR(OSThread, *cur_ptr)->next;
++        cur_ptr = &TO_PTR(OSThread, *cur_ptr)->next;
+     }
+ 
+     return false;
+diff --git a/ultramodern/src/threads.cpp b/ultramodern/src/threads.cpp
+index 6e3ed18..23b0071 100644
+--- a/ultramodern/src/threads.cpp
++++ b/ultramodern/src/threads.cpp
+@@ -315,8 +315,11 @@ extern "C" void osSetThreadPri(RDRAM_ARG PTR(OSThread) t_, OSPri pri) {
+         t->priority = pri;
+ 
+         if (t_ != ultramodern::this_thread() && t->state != OSThreadState::STOPPED) {
+-            ultramodern::thread_queue_remove(PASS_RDRAM t->queue, t_);
+-            ultramodern::thread_queue_insert(PASS_RDRAM t->queue, t_);
++            // Reinsert the thread so its queue stays sorted by priority. Only do so if the thread was actually
++            // in its queue, otherwise it would be inserted twice (making the queue cyclic) or into a null queue.
++            if (ultramodern::thread_queue_remove(PASS_RDRAM t->queue, t_)) {
++                ultramodern::thread_queue_insert(PASS_RDRAM t->queue, t_);
++            }
+         }
+ 
+         ultramodern::check_running_queue(PASS_RDRAM1);
+diff --git a/ultramodern/src/timer.cpp b/ultramodern/src/timer.cpp
+index ee26c45..e27e33a 100644
+--- a/ultramodern/src/timer.cpp
++++ b/ultramodern/src/timer.cpp
+@@ -37,7 +37,11 @@ struct RemoveTimerAction {
+     PTR(OSTimer) timer;
+ };
+ 
+-using Action = std::variant<AddTimerAction, RemoveTimerAction>;
++// Sent on shutdown to make the timer thread exit so it can be joined before RDRAM is freed.
++struct StopTimerThreadAction {
++};
++
++using Action = std::variant<AddTimerAction, RemoveTimerAction, StopTimerThreadAction>;
+ 
+ struct {
+     std::thread thread;
+@@ -87,6 +91,9 @@ void timer_thread(RDRAM_ARG1) {
+     // Ordered set of timers that are currently active
+     std::set<PTR(OSTimer), decltype(timer_sort)> active_timers{timer_sort};
+     
++    // Set to false when a stop action is received.
++    bool running = true;
++
+     // Lambda to process a timer action to handle adding and removing timers
+     auto process_timer_action = [&](const Action& action) {
+         // Determine the action type and act on it
+@@ -94,22 +101,28 @@ void timer_thread(RDRAM_ARG1) {
+             active_timers.insert(add_action->timer);
+         } else if (const auto* remove_action = std::get_if<RemoveTimerAction>(&action)) {
+             active_timers.erase(remove_action->timer);
++        } else if (std::holds_alternative<StopTimerThreadAction>(action)) {
++            running = false;
+         }
+     };
+ 
+-    while (true) {
++    while (running) {
+         // Empty the action queue
+         Action cur_action;
+-        while (timer_context.action_queue.try_dequeue(cur_action)) {
++        while (running && timer_context.action_queue.try_dequeue(cur_action)) {
+             process_timer_action(cur_action);
+         }
+ 
+         // If there's no timer to act on, wait for one to come in from the action queue
+-        while (active_timers.empty()) {
++        while (running && active_timers.empty()) {
+             timer_context.action_queue.wait_dequeue(cur_action);
+             process_timer_action(cur_action);
+         }
+ 
++        if (!running) {
++            break;
++        }
++
+         // Get the timer that's closest to running out
+         PTR(OSTimer) cur_timer_ = *active_timers.begin();
+         OSTimer* cur_timer = TO_PTR(OSTimer, cur_timer_);
+@@ -142,7 +155,14 @@ void timer_thread(RDRAM_ARG1) {
+ 
+ void ultramodern::init_timers(RDRAM_ARG1) {
+     timer_context.thread = std::thread{ timer_thread, PASS_RDRAM1 };
+-    timer_context.thread.detach();
++}
++
++void ultramodern::join_timer_thread() {
++    // The timer thread reads timers from RDRAM, so it must be stopped before RDRAM is freed.
++    if (timer_context.thread.joinable()) {
++        timer_context.action_queue.enqueue(StopTimerThreadAction{});
++        timer_context.thread.join();
++    }
+ }
+ 
+ uint32_t ultramodern::get_speed_multiplier() {

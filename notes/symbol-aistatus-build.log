@@ -1,0 +1,17 @@
+[0/2] Re-checking globbed directories...
+[1/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_11.c.obj
+[2/17] Building CXX object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\lookup.cpp.obj
+[3/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_10.c.obj
+[4/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_2.c.obj
+[5/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_1.c.obj
+[6/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_9.c.obj
+[7/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_8.c.obj
+[8/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_6.c.obj
+[9/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_5.c.obj
+[10/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_0.c.obj
+[11/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_3.c.obj
+[12/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_4.c.obj
+[13/17] Building C object CMakeFiles\tgo_recomp_eu.dir\recomp\versions\eu\generated\funcs_7.c.obj
+[14/17] Linking CXX static library tgo_recomp_eu.lib
+[15/17] Building CXX object CMakeFiles\tgo_eu.dir\src\versions\eu\version_eu.cpp.obj
+[16/17] Linking CXX executable bin\tgo_eu.exe

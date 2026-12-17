@@ -1,0 +1,7 @@
+Function count: 5018
+Working dir: C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp
+Tail call in __divdi3_recomp to 0x8004EC80
+[Info] Indirect tail call in recomp_entrypoint
+Tail call in __moddi3_recomp to 0x8004ECA0
+[Info] Tail call in __udivdi3_recomp to 0x8004EA44
+[Info] Tail call in __udivdi3_recomp to 0x8004E948

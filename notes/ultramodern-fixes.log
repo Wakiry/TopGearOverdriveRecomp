@@ -1,0 +1,91 @@
+=== ultramodern-fixes : 2026-12-16 21:33 ===
+--- sous-module : branche tgo-fixes, HEAD e4342ae, aucun commit
+ librecomp/src/recomp.cpp                        |  1 +
+ ultramodern/include/ultramodern/ultramodern.hpp |  1 +
+ ultramodern/src/threadqueue.cpp                 | 14 +++++++-----
+ ultramodern/src/threads.cpp                     |  7 ++++--
+ ultramodern/src/timer.cpp                       | 30 ++++++++++++++++++++-----
+ 5 files changed, 41 insertions(+), 12 deletions(-)
+
+--- configuration : TGO_ULTRAMODERN_THREADQUEUE_FIX=OFF
+43:option(TGO_ULTRAMODERN_THREADQUEUE_FIX "Remplacer les files de threads d'ultramodern (inutile avec la branche tgo-fixes)" OFF)
+157:    if (TGO_ULTRAMODERN_THREADQUEUE_FIX)
+
+--- build complet (--clean-first, clang-cl, RelWithDebInfo, RT64) : exit 0, 44 s
+[592/595] Linking CXX static library rt64\rt64.lib
+[593/595] Linking CXX static library tgo_host.lib
+[594/595] Linking CXX executable bin\tgo_eu.exe
+warnings (8, tous dans des sous-modules, aucun desactive) :
+  external\RT64\src\contrib\zstd\lib\compress\huf_compress.c | unused function 'HUF_isSorted' [-Wunused-function]
+  external\RT64\src\contrib\plume\contrib\D3D12MemoryAllocator\src\D3D12MemAlloc.cpp | enumeration value 'TYPE_COUNT' not handled in switch [-Wswitch]
+  external\RT64\src\contrib\zstd\lib\compress\zstd_lazy.c | unused function 'ZSTD_isAligned' [-Wunused-function]
+  external\N64ModernRuntime\N64Recomp\lib\fmt\include\fmt\base.h | ignoring return value of function declared with 'nodiscard' attribute [-Wunused-
+  external\N64ModernRuntime\N64Recomp\lib\rabbitizer\include\common\Utils.h | 'CONST' macro redefined [-Wmacro-redefined]
+  external\N64ModernRuntime\N64Recomp\lib\rabbitizer\include\common\Utils.h | 'UNUSED' macro redefined [-Wmacro-redefined]
+  external\N64ModernRuntime\N64Recomp\lib\rabbitizer\include\common\Utils.h | 'CONST' macro redefined [-Wmacro-redefined]
+  external\N64ModernRuntime\N64Recomp\lib\rabbitizer\include\common\Utils.h | 'UNUSED' macro redefined [-Wmacro-redefined]
+thread_queue.cpp compile : 0 occurrence(s)
+
+--- null renderer, --quit-after 15000, run 1 : exit 0
+[tgo] Arret automatique apres 15000 ms
+[tgo] Audio : 658944 echantillons envoyes a SDL (22050 Hz), VI vus : 900, trames en attente SDL : 768, driver : wasapi
+[tgo] Renderer nul : 895 display lists, 900 mises a jour ecran
+[tgo] Fin
+
+--- null renderer, --quit-after 15000, run 2 : exit 0
+[tgo] Arret automatique apres 15000 ms
+[tgo] Audio : 658944 echantillons envoyes a SDL (22050 Hz), VI vus : 900, trames en attente SDL : 1280, driver : wasapi
+[tgo] Renderer nul : 894 display lists, 900 mises a jour ecran
+[tgo] Fin
+
+--- null renderer, --quit-after 15000, run 3 : exit 0
+[tgo] Arret automatique apres 15000 ms
+[tgo] Audio : 657792 echantillons envoyes a SDL (22050 Hz), VI vus : 900, trames en attente SDL : 704, driver : wasapi
+[tgo] Renderer nul : 894 display lists, 900 mises a jour ecran
+[tgo] Fin
+
+--- RT64 (D3D12), fermeture fenetre WM_CLOSE a ~13 s, run 1
+run 1 exit=0
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Audio : 601344 echantillons envoyes a SDL (22050 Hz), VI vus : 821, trames en attente SDL : 1664, driver : wasapi
+[tgo] Fin
+
+--- RT64 (D3D12), fermeture fenetre WM_CLOSE a ~13 s, run 2
+run 2 exit=0
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Audio : 601344 echantillons envoyes a SDL (22050 Hz), VI vus : 821, trames en attente SDL : 1664, driver : wasapi
+[tgo] Fin
+
+--- RT64 (D3D12), fermeture fenetre WM_CLOSE a ~13 s, run 3
+run 3 exit=0
+[tgo] Audio : 22050 Hz stereo s16
+[tgo] Audio : 600192 echantillons envoyes a SDL (22050 Hz), VI vus : 819, trames en attente SDL : 1088, driver : wasapi
+[tgo] Fin
+
+--- null, --quit-after 500 : exit 0
+[tgo] Renderer nul : 24 display lists, 29 mises a jour ecran
+[tgo] Fin
+
+--- null, --quit-after 1500 : exit 0
+[tgo] Renderer nul : 83 display lists, 89 mises a jour ecran
+[tgo] Fin
+
+--- null, --quit-after 3000 : exit 0
+[tgo] Renderer nul : 174 display lists, 179 mises a jour ecran
+[tgo] Fin
+
+--- null, --quit-after 4700 : exit 0
+[tgo] Renderer nul : 275 display lists, 281 mises a jour ecran
+[tgo] Fin
+
+--- null, --quit-after 7300 : exit 0
+[tgo] Renderer nul : 431 display lists, 437 mises a jour ecran
+[tgo] Fin
+
+--- null, --quit-after 9900 : exit 0
+[tgo] Renderer nul : 587 display lists, 593 mises a jour ecran
+[tgo] Fin
+
+--- RT64, --quit-after 15000 : exit 0
+[tgo] Audio : 645120 echantillons envoyes a SDL (22050 Hz), VI vus : 880, trames en attente SDL : 1024, driver : wasapi
+[tgo] Fin

@@ -1,0 +1,326 @@
+// Top Gear Overdrive - point d'entree PC (librecomp + ultramodern).
+//
+// Usage : tgo_<ver> [rom] [--null-renderer] [--api auto|d3d12|vulkan]
+//                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
+//
+// Sans chemin de ROM, cherche une ROM dont le SHA-1 correspond dans baserom/
+// (dossier courant puis dossiers parents de l'executable).
+
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+
+#include "recomp.h"
+#include <librecomp/game.hpp>
+#include <librecomp/rsp.hpp>
+#include <ultramodern/ultramodern.hpp>
+#include <ultramodern/renderer_context.hpp>
+#include <ultramodern/error_handling.hpp>
+#include <ultramodern/events.hpp>
+#include <ultramodern/threads.hpp>
+#include <ultramodern/config.hpp>
+
+#include "game_version.hpp"
+#include "platform_sdl.hpp"
+#include "renderer.hpp"
+#include "rom_id.hpp"
+
+#if defined(_WIN32)
+#   include <Windows.h>
+#endif
+
+namespace fs = std::filesystem;
+
+namespace {
+
+struct Options {
+    std::optional<fs::path> rom_path;
+    std::optional<fs::path> userdata_dir;
+    bool null_renderer = false;
+    bool dialogs = true;
+    bool timing_log = false;
+    uint32_t quit_after_ms = 0;
+    ultramodern::renderer::GraphicsApi api = ultramodern::renderer::GraphicsApi::Auto;
+};
+
+Options g_options{};
+
+void print_usage(const char* argv0) {
+    std::printf("Usage : %s [rom] [--null-renderer] [--api auto|d3d12|vulkan] [--quit-after <ms>] "
+                "[--userdata <dossier>] [--no-dialogs] [--timing-log]\n", argv0);
+}
+
+bool parse_args(int argc, char** argv, Options& out) {
+    for (int i = 1; i < argc; i++) {
+        const char* a = argv[i];
+        auto need_value = [&](const char* name) -> const char* {
+            if (i + 1 >= argc) {
+                std::fprintf(stderr, "Valeur manquante pour %s\n", name);
+                return nullptr;
+            }
+            return argv[++i];
+        };
+        if (std::strcmp(a, "--null-renderer") == 0) {
+            out.null_renderer = true;
+        }
+        else if (std::strcmp(a, "--timing-log") == 0) {
+            out.timing_log = true;
+        }
+        else if (std::strcmp(a, "--no-dialogs") == 0) {
+            out.dialogs = false;
+        }
+        else if (std::strcmp(a, "--quit-after") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.quit_after_ms = static_cast<uint32_t>(std::strtoul(v, nullptr, 10));
+        }
+        else if (std::strcmp(a, "--userdata") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.userdata_dir = fs::path(v);
+        }
+        else if (std::strcmp(a, "--api") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            if (std::strcmp(v, "d3d12") == 0)       out.api = ultramodern::renderer::GraphicsApi::D3D12;
+            else if (std::strcmp(v, "vulkan") == 0) out.api = ultramodern::renderer::GraphicsApi::Vulkan;
+            else if (std::strcmp(v, "auto") == 0)   out.api = ultramodern::renderer::GraphicsApi::Auto;
+            else { std::fprintf(stderr, "API inconnue : %s\n", v); return false; }
+        }
+        else if (std::strcmp(a, "--help") == 0 || std::strcmp(a, "-h") == 0) {
+            print_usage(argv[0]);
+            std::exit(0);
+        }
+        else if (a[0] == '-' && a[1] == '-') {
+            std::fprintf(stderr, "Option inconnue : %s\n", a);
+            return false;
+        }
+        else {
+            out.rom_path = fs::path(a);
+        }
+    }
+    return true;
+}
+
+fs::path executable_dir() {
+#if defined(_WIN32)
+    std::wstring buf(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+        if (n < buf.size()) {
+            buf.resize(n);
+            break;
+        }
+        buf.resize(buf.size() * 2);
+    }
+    return fs::path(buf).parent_path();
+#else
+    return fs::current_path();
+#endif
+}
+
+// --- Identification de la ROM ----------------------------------------------
+bool rom_matches(const fs::path& path, const tgo::GameVersion& v, bool verbose) {
+    std::vector<uint8_t> rom = tgo::read_whole_file(path);
+    if (rom.empty()) {
+        if (verbose) std::fprintf(stderr, "[tgo] Lecture impossible : %s\n", path.string().c_str());
+        return false;
+    }
+    if (!tgo::normalize_to_z64(rom)) {
+        if (verbose) std::fprintf(stderr, "[tgo] Pas une ROM N64 : %s\n", path.string().c_str());
+        return false;
+    }
+    const auto sha1 = tgo::sha1_hex(rom);
+    if (!sha1) {
+        std::fprintf(stderr, "[tgo] Calcul SHA-1 impossible\n");
+        return false;
+    }
+    if (*sha1 != v.sha1_z64) {
+        if (verbose) {
+            std::fprintf(stderr, "[tgo] ROM non reconnue : %s\n  SHA-1 (z64) %s\n  attendu     %s (%s %s)\n",
+                path.string().c_str(), sha1->c_str(), v.sha1_z64.c_str(), v.display_name.c_str(), v.rom_code.c_str());
+        }
+        return false;
+    }
+    return true;
+}
+
+std::optional<fs::path> find_rom(const tgo::GameVersion& v) {
+    std::vector<fs::path> dirs;
+    dirs.push_back(fs::current_path() / "baserom");
+    for (fs::path d = executable_dir(); !d.empty(); d = d.parent_path()) {
+        dirs.push_back(d / "baserom");
+        if (d == d.root_path()) break;
+    }
+    for (const auto& dir : dirs) {
+        std::error_code ec;
+        if (!fs::is_directory(dir, ec)) continue;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (!entry.is_regular_file()) continue;
+            auto ext = entry.path().extension().string();
+            for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (ext != ".z64" && ext != ".n64" && ext != ".v64") continue;
+            if (rom_matches(entry.path(), v, false)) {
+                return entry.path();
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// --- Callbacks ---------------------------------------------------------------
+void message_box(const char* msg) {
+    std::fprintf(stderr, "[tgo] %s\n", msg);
+    if (g_options.dialogs && g_options.quit_after_ms == 0) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Top Gear Overdrive", msg, nullptr);
+    }
+}
+
+RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
+    // Le jeu n'envoie que des taches graphiques (M_GFXTASK, F3DEX2/L3DEX2),
+    // traitees par le renderer. Aucun microcode audio : mixage MP3 sur CPU.
+    std::fprintf(stderr, "[tgo] Tache RSP inattendue (type %u)\n", static_cast<unsigned>(task->t.type));
+    return nullptr;
+}
+
+std::unique_ptr<ultramodern::renderer::RendererContext> create_render_context(
+    uint8_t* rdram, ultramodern::renderer::WindowHandle window_handle, bool developer_mode) {
+#if TGO_HAS_RT64
+    if (!g_options.null_renderer) {
+        return tgo::renderer::create_rt64_context(rdram, window_handle, developer_mode);
+    }
+#endif
+    return tgo::renderer::create_null_context(rdram, window_handle, developer_mode);
+}
+
+// Appele par librecomp juste avant l'entrypoint du jeu (apres l'emulation d'IPL3).
+void on_game_init(uint8_t* rdram, recomp_context* ctx) {
+    (void)ctx;
+    // librecomp initialise osTvType a NTSC (1) ; la version PAL attend 0.
+    // Adresse en int32_t : MEM_W attend une adresse KSEG0 etendue en signe.
+    constexpr int32_t osTvType = static_cast<int32_t>(0x80000300u);
+    MEM_W(osTvType, 0) = static_cast<int32_t>(tgo::game_version().tv_type);
+    tgo::platform::set_probe_rdram(rdram);
+}
+
+void start_game_when_vi_ready() {
+    std::printf("[tgo] Demarrage du jeu\n");
+    recomp::start_game(tgo::game_version().game_id, std::string{});
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
+
+    if (!parse_args(argc, argv, g_options)) {
+        print_usage(argv[0]);
+        return 2;
+    }
+
+    const tgo::GameVersion& version = tgo::game_version();
+    std::printf("[tgo] %s (%s)\n", version.display_name.c_str(), version.rom_code.c_str());
+
+    // 1. ROM
+    fs::path rom_path;
+    if (g_options.rom_path) {
+        rom_path = *g_options.rom_path;
+        if (!rom_matches(rom_path, version, true)) {
+            return 1;
+        }
+    }
+    else {
+        auto found = find_rom(version);
+        if (!found) {
+            std::fprintf(stderr, "[tgo] Aucune ROM %s (SHA-1 %s) trouvee dans baserom/. "
+                                 "Passer le chemin de la ROM en argument.\n",
+                version.display_name.c_str(), version.sha1_z64.c_str());
+            return 1;
+        }
+        rom_path = *found;
+    }
+    std::printf("[tgo] ROM : %s (SHA-1 OK)\n", rom_path.string().c_str());
+
+    // 2. Dossier des donnees utilisateur (copie de la ROM, sauvegardes, mods).
+    const fs::path userdata = g_options.userdata_dir.value_or(executable_dir() / "userdata");
+    std::error_code ec;
+    fs::create_directories(userdata, ec);
+    recomp::register_config_path(userdata);
+
+    // 3. Enregistrement du jeu aupres de librecomp.
+    recomp::GameEntry entry{};
+    entry.rom_hash = version.xxh3_z64;
+    entry.internal_name = "TOP GEAR OVERDRIVE";
+    entry.display_name = version.display_name;
+    entry.game_id = version.game_id;
+    entry.mod_game_id = ""; // mods desactives
+    entry.save_type = version.save_type;
+    entry.is_enabled = true;
+    entry.has_compressed_code = false;
+    entry.entrypoint_address = version.entrypoint_address;
+    entry.entrypoint = version.entrypoint;
+    entry.on_init_callback = on_game_init;
+    recomp::register_game(entry);
+    version.register_overlays();
+
+    const auto rom_status = recomp::select_rom(rom_path, version.game_id);
+    if (rom_status != recomp::RomValidationError::Good) {
+        std::fprintf(stderr, "[tgo] librecomp a refuse la ROM (code %d)\n", static_cast<int>(rom_status));
+        return 1;
+    }
+
+    // 4. Configuration graphique initiale.
+    ultramodern::renderer::GraphicsConfig gfx{};
+    gfx.developer_mode = false;
+    gfx.res_option = ultramodern::renderer::Resolution::Auto;
+    gfx.wm_option = ultramodern::renderer::WindowMode::Windowed;
+    gfx.hr_option = ultramodern::renderer::HUDRatioMode::Original;
+    gfx.api_option = g_options.api;
+    gfx.ar_option = ultramodern::renderer::AspectRatio::Original;
+    gfx.msaa_option = ultramodern::renderer::Antialiasing::None;
+    gfx.rr_option = ultramodern::renderer::RefreshRate::Original;
+    gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
+    gfx.rr_manual_value = 60;
+    gfx.ds_option = 1;
+    ultramodern::renderer::set_graphics_config(gfx);
+
+    // 5. Cadence VI de la version (PAL 50 Hz, NTSC 60 Hz), avant le demarrage du thread VI.
+    ultramodern::set_native_vi_rate(version.vi_rate_hz);
+    std::printf("[tgo] Cadence VI : %u Hz\n", ultramodern::get_native_vi_rate());
+
+    // 6. Callbacks et lancement.
+    tgo::platform::set_window_options({ .title = "Top Gear Overdrive (Europe) - Recomp" });
+    tgo::platform::set_auto_quit_ms(g_options.quit_after_ms);
+    tgo::platform::enable_timing_probe(g_options.timing_log);
+    tgo::platform::set_start_hook(start_game_when_vi_ready, 2);
+
+    recomp::Configuration cfg{};
+    cfg.argc = 0; // les options de librecomp (--game) ne sont pas exposees
+    cfg.argv = nullptr;
+    cfg.project_version = recomp::Version{ 0, 1, 0, "-dev" };
+    cfg.window_handle = {};
+    cfg.rsp_callbacks = { .get_rsp_microcode = get_rsp_microcode };
+    cfg.renderer_callbacks = { .create_render_context = create_render_context };
+    cfg.audio_callbacks = tgo::platform::audio_callbacks();
+    cfg.input_callbacks = tgo::platform::input_callbacks();
+    cfg.gfx_callbacks = tgo::platform::gfx_callbacks();
+    cfg.events_callbacks = { .vi_callback = tgo::platform::on_vi, .gfx_init_callback = nullptr };
+    cfg.error_handling_callbacks = { .message_box = message_box };
+    cfg.threads_callbacks = { .get_game_thread_name = nullptr };
+    cfg.message_queue_control = {};
+
+    recomp::start(cfg); // bloquant jusqu'a ultramodern::quit()
+
+    tgo::platform::shutdown();
+    std::printf("[tgo] Fin\n");
+    return 0;
+}

@@ -1,0 +1,124 @@
+=== Detection toolchain MIPS (2026-12-16) ===
+mips-linux-gnu-as: absent
+mips64-elf-as: absent
+mips-n64-as: absent
+mips64-linux-gnu-as: absent
+wsl: non installe (wsl.exe -l : 'Le Sous-systeme Windows pour Linux n'est pas installe')
+C:/msys64, C:/devkitPro : absents
+--- llvm-objdump --version (LLVM 23.1.7, C:/Program Files/LLVM) ---
+  Registered Targets:
+    aarch64    - AArch64 (little endian)
+    aarch64_32 - AArch64 (little endian ILP32)
+    aarch64_be - AArch64 (big endian)
+    arm        - ARM
+    arm64      - ARM64 (little endian)
+    arm64_32   - ARM64 (little endian ILP32)
+    armeb      - ARM (big endian)
+    bpf        - BPF (host endian)
+    bpfeb      - BPF (big endian)
+    bpfel      - BPF (little endian)
+    nvptx      - NVIDIA PTX 32-bit
+    nvptx64    - NVIDIA PTX 64-bit
+    riscv32    - 32-bit RISC-V
+    riscv32be  - 32-bit big endian RISC-V
+    riscv64    - 64-bit RISC-V
+    riscv64be  - 64-bit big endian RISC-V
+    thumb      - Thumb
+    thumbeb    - Thumb (big endian)
+    wasm32     - WebAssembly 32-bit
+    wasm64     - WebAssembly 64-bit
+    x86        - 32-bit X86: Pentium-Pro and above
+    x86-64     - 64-bit X86: EM64T and AMD64
+--- clang --target=mips-unknown-none-elf -c t.s ---
+clang -cc1as: error: unknown target triple 'mips-unknown-none-elf'
+
+=== py decomp/build.py --skip-split ===
+ERREUR : aucune toolchain MIPS trouvee (binutils GNU mips-* dans le PATH, ou LLVM avec backend MIPS). Voir notes/elf-build-eu.md.
+
+=== decomp/tools/build_n64recomp.bat (MSVC 19.52 + Ninja) ===
+'vswhere.exe' n'est pas reconnu en tant que commande interne
+ou externe, un programme ex‚cutable ou un fichier de commandes.
+-- The C compiler identification is MSVC 19.52.37029.0
+-- The CXX compiler identification is MSVC 19.52.37029.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- {fmt} version: 12.1.0
+-- Build type: Release
+-- Configuring done (2.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/user/Downloads/Jeux/Recomp/TopGearOverdriveRecomp/build/tools/N64Recomp
+[1/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\common\RabbitizerVersion.c.obj
+[2/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstrIdType.c.obj
+[3/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR3000GTE\RabbitizerInstructionR3000GTE.c.obj
+[4/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstrId.c.obj
+[5/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR5900\RabbitizerInstructionR5900.c.obj
+[6/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\analysis\LoPairingInfo.cpp.obj
+[7/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\analysis\RabbitizerLoPairingInfo.c.obj
+[8/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionRsp\RabbitizerInstructionRsp.c.obj
+[9/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstrSuffix.c.obj
+[10/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstrCategory.c.obj
+[11/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\common\RabbitizerConfig.c.obj
+[12/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\common\Utils.c.obj
+[13/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\analysis\RabbitizerTrackedRegisterState.c.obj
+[14/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionRsp\RabbitizerInstructionRsp_OperandType.c.obj
+[15/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR3000GTE\RabbitizerInstructionR3000GTE_OperandType.c.obj
+[16/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\analysis\RabbitizerRegistersTracker.c.obj
+[17/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR5900\RabbitizerInstructionR5900_OperandType.c.obj
+[18/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR3000GTE\RabbitizerInstructionR3000GTE_ProcessUniqueId.c.obj
+[19/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionRsp\RabbitizerInstructionRsp_ProcessUniqueId.c.obj
+[20/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstruction\RabbitizerInstruction.c.obj
+[21/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstrDescriptor.c.obj
+[22/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionR5900\RabbitizerInstructionR5900_ProcessUniqueId.c.obj
+[23/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstruction\RabbitizerInstruction_Operand.c.obj
+[24/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerRegisterDescriptor.c.obj
+[25/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstructionCpu\RabbitizerInstructionCpu_OperandType.c.obj
+[26/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerRegister.c.obj
+[27/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstruction\RabbitizerInstruction_Examination.c.obj
+[28/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstruction\RabbitizerInstruction_Disassemble.c.obj
+[29/58] Building C object CMakeFiles\rabbitizer.dir\lib\rabbitizer\src\instructions\RabbitizerInstruction\RabbitizerInstruction_ProcessUniqueId.c.obj
+[30/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstructionR3000GTE.cpp.obj
+[31/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\analysis\RegistersTracker.cpp.obj
+[32/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstrId.cpp.obj
+[33/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstructionRsp.cpp.obj
+[34/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstructionCpu.cpp.obj
+[35/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstructionR5900.cpp.obj
+[36/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstrIdType.cpp.obj
+[37/58] Building CXX object CMakeFiles\rabbitizer.dir\lib\rabbitizer\cplusplus\src\instructions\InstructionBase.cpp.obj
+[38/58] Linking CXX static library rabbitizer.lib
+[39/58] Building CXX object lib\fmt\CMakeFiles\fmt.dir\src\os.cc.obj
+[40/58] Building CXX object CMakeFiles\N64Recomp.dir\src\operations.cpp.obj
+[41/58] Building CXX object lib\fmt\CMakeFiles\fmt.dir\src\format.cc.obj
+C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\external\N64Recomp\lib\fmt\include\fmt\base.h(930): warning C4834: abandon de la valeur de retour de la fonction avec l'attribut [[nodiscard]]
+C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\external\N64Recomp\lib\fmt\include\fmt\base.h(930): note: le contexte d'instanciation du modŠle (le plus ancien) est
+C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\external\N64Recomp\lib\fmt\src\format.cc(13): note: voir la r‚f‚rence … l'instanciation de la fonction modŠle ®ÿfmt::v12::locale_ref::locale_ref<std::locale,0>(const std::locale &)ÿ¯ ou la sp‚cialisation en cours de compilation
+[42/58] Linking CXX static library lib\fmt\fmt.lib
+[43/58] Building CXX object CMakeFiles\N64Recomp.dir\src\analysis.cpp.obj
+[44/58] Building CXX object CMakeFiles\SymbolLists.dir\src\symbol_lists.cpp.obj
+[45/58] Linking CXX static library SymbolLists.lib
+[46/58] Building CXX object CMakeFiles\N64RecompElf.dir\src\symbol_lists.cpp.obj
+[47/58] Building CXX object CMakeFiles\N64Recomp.dir\src\mod_symbols.cpp.obj
+[48/58] Building CXX object CMakeFiles\N64Recomp.dir\src\cgenerator.cpp.obj
+[49/58] Building CXX object CMakeFiles\N64Recomp.dir\src\recompilation.cpp.obj
+[50/58] Linking CXX static library N64Recomp.lib
+[51/58] Building CXX object CMakeFiles\N64RecompElf.dir\src\elf.cpp.obj
+[52/58] Building CXX object CMakeFiles\N64RecompElf.dir\src\mdebug.cpp.obj
+[53/58] Linking CXX static library N64RecompElf.lib
+[54/58] Building CXX object CMakeFiles\RSPRecomp.dir\RSPRecomp\src\rsp_recomp.cpp.obj
+[55/58] Linking CXX executable RSPRecomp.exe
+[56/58] Building CXX object CMakeFiles\N64RecompCLI.dir\src\config.cpp.obj
+[57/58] Building CXX object CMakeFiles\N64RecompCLI.dir\src\main.cpp.obj
+[58/58] Linking CXX executable N64Recomp.exe
+OK : C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\decomp\tools\..\..\build\tools\N64Recomp\N64Recomp.exe
+
+=== N64Recomp.exe sans argument ===
+Usage: C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\build\tools\N64Recomp\N64Recomp.exe <config file> [--dump-context]
+=== RSPRecomp.exe sans argument ===
+Usage: C:\Users\user\Downloads\Jeux\Recomp\TopGearOverdriveRecomp\build\tools\N64Recomp\RSPRecomp.exe [config file]

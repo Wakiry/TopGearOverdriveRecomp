@@ -1,0 +1,175 @@
+# Top Gear Overdrive (Europe, NRCP, rev 0) - configuration N64Recomp
+#
+# Usage (depuis la racine du depot) :
+#   build/tools/N64Recomp/N64Recomp.exe recomp/versions/eu/tgo_eu.toml
+#
+# Les chemins sont relatifs au dossier de ce fichier (N64Recomp les concatene
+# au parent_path du TOML, cf. external/N64Recomp/src/config.cpp).
+#
+# Rien de ce qui est produit ici ne doit etre versionne : generated/ est
+# couvert par la regle .gitignore "recomp/versions/*/generated/".
+
+[input]
+# ELF avec symboles produit par decomp/build.py (ROM reconstruite identique,
+# SHA-1 verifie). Regenerer avec :
+#   TGO_MIPS_PREFIX=".../mips64-elf-" py decomp/build.py
+elf_path = "../../../decomp/versions/eu/build/tgo_eu.elf"
+
+# Sortie : funcs.h, funcs_N.c, lookup.cpp, recomp_overlays.inl.
+output_func_path = "generated"
+
+# Code d'entree (ROM 0x1000, segment hasm "entry", symbole "entrypoint",
+# 0x3C octets : clear BSS, init $sp, saut vers 0x80000450). N64Recomp le
+# renomme en recomp_entrypoint ; necessaire pour generer lookup.cpp et
+# get_entrypoint_address().
+entrypoint = 0x80000400
+
+# Valeurs par defaut explicitees :
+# - KMC GCC / libgultra, mode FPU MIPS2 standard (FR=0) -> pas de mips3 float.
+uses_mips3_float_mode = false
+# - Sections bss nommees "<section>_bss" par le linker script splat
+#   (.main_bss, .entry_bss) : on garde le suffixe ".bss" par defaut car le jeu
+#   n'a aucun overlay ni section relocatable (cf. notes/decompress-eu.md).
+functions_per_output_file = 50
+
+# ---------------------------------------------------------------------------
+# Fonctions libultra / libc
+# ---------------------------------------------------------------------------
+# N64Recomp classe AUTOMATIQUEMENT les symboles selon ses listes internes
+# (external/N64Recomp/src/symbol_lists.cpp) :
+#   - reimplemented_funcs : non recompilees, appels rediriges vers
+#     <nom>_recomp fourni par N64ModernRuntime (librecomp/ultramodern).
+#     Ici 49 fonctions : threads, messages, timers, VI, AI, SP, PI/DMA,
+#     contrôleurs, EEPROM, rumble, interruptions, cache, osVirtualToPhysical,
+#     osInitialize, osGetCount, __osSetFpcCsr, __osSpSetPc...
+#   - ignored_funcs : internes libultra non recompilees (exceptions,
+#     ordonnanceur, devmgr, VI manager, SI/PI raw, pack/EEPROM internes,
+#     TLB, 64DD/Leo, rmonPrintf...). 71 fonctions ici. Aucune n'est appelee
+#     par le code du jeu : seules les reimplemented le sont (37 cibles de jal,
+#     toutes presentes dans librecomp).
+#   - renamed_funcs : recompilees mais suffixees _recomp pour eviter les
+#     collisions avec la libc hote (memcpy, memset, bcopy, bzero, bcmp,
+#     strlen, strchr, sprintf, sinf, cosf, sqrt, ceil, floor, fmod, ldiv,
+#     lldiv, __muldi3, __divdi3, __moddi3, __udivdi3, __umoddi3). 21 ici.
+# Le reste (guMtx*, guPerspective*, _Printf/_Putfld/_Litob/_Ldtob/_Genld,
+# proutSprintf, osSyncPrintf, __osSumcalc, __osIdCheckSum, pow, sin, cos,
+# tan, exp, log, log10, ldexp, frexp, matherr) est du calcul pur et est
+# recompile normalement.
+#
+# NE PAS repeter ici un nom deja traite par ces listes : N64Recomp le renomme
+# en <nom>_recomp avant d'appliquer [patches], et echouerait avec
+# "Function X ... does not exist!".
+
+[patches]
+# Fonctions stubbees (corps remplace par un retour immediat).
+# Aucune pour cette passe : le code du jeu n'accede pas directement au
+# materiel (pas de lui 0xA4xx/0xA5xx/0xBxxx hors constantes flottantes), et
+# n'utilise ni mtc0/mfc0, ni cache, ni eret, ni tlb*. Toute addition future
+# doit etre accompagnee d'un commentaire "# adresse - raison".
+stubs = []
+
+# Fonctions ignorees en plus des listes internes : aucune.
+ignored = []
+
+# Fonctions recompilees mais suffixees _recomp (en plus de la liste interne
+# renamed_funcs). Ces noms de libm/libc du jeu entrent en collision avec
+# l'hote : recomp.h inclut <math.h> et <assert.h>, d'ou "conflicting types
+# for 'sin'..." et l'expansion de la macro assert() dans funcs.h (constate au
+# premier build PC, cf. notes/pc-build-eu.md). Les appels internes (jal) sont
+# renommes en meme temps ; aucun impact sur le comportement.
+renamed = [
+    "sin", "cos", "tan", "pow", "exp", "log", "log10",
+    "ldexp", "frexp", "matherr", "assert",
+]
+
+# ---------------------------------------------------------------------------
+# Attentes actives (busy-wait)
+# ---------------------------------------------------------------------------
+# Sur N64, un thread qui boucle sur une variable est preempte par les
+# interruptions (VI...), et le thread de plus haute priorite qui met la
+# variable a jour peut tourner. ultramodern ordonnance les threads du jeu de
+# facon cooperative : un thread ne rend la main que dans un appel libultra.
+# Ces boucles (aucun appel, aucune ecriture, une seule lecture a adresse fixe)
+# bloquent donc tout le jeu (constate au premier lancement PC : blocage dans
+# func_80006AC0 sur 0x800525C0, cf. notes/pc-build-eu.md).
+# Correctif : au debut de chaque iteration, on rend la main a ultramodern
+# (yield_self_1ms : traite les messages externes VI/SP/DP/AI puis laisse
+# tourner un thread plus prioritaire, au plus 1 ms d'attente).
+# Liste obtenue par analyse du C genere (boucles arriere de 9 a 15 lignes,
+# une lecture sur adresse absolue) ; les boucles plus longues detectees par le
+# meme scan sont des parcours de tables indexees, non concernees.
+# Adresse - variable attendue - fonction
+[[patches.hook]]
+# 0x80000A14 - attend *(s32*)0x8006B34C != 0
+func = "func_800009CC"
+before_vram = 0x80000A14
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x8000099C - attend *(s8*)0x800525C0 >= 15 (compteur incremente par func_800016BC)
+func = "func_800007F8"
+before_vram = 0x8000099C
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80006198 - attend *(s32*)0x800F8334 == 0
+func = "func_8000615C"
+before_vram = 0x80006198
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80006608 - attend *(s32*)0x800F8334 == 0
+func = "func_800065CC"
+before_vram = 0x80006608
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80007240 - attend *(s32*)0x800F8334 == 0
+func = "func_80006AC0"
+before_vram = 0x80007240
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80007280 - attend *(s8*)0x800525C0 >= 2 (compteur incremente par func_800016BC)
+func = "func_80006AC0"
+before_vram = 0x80007280
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x800091B0 - attend *(s32*)0x800F8334 == 0
+func = "func_80009180"
+before_vram = 0x800091B0
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+# ---------------------------------------------------------------------------
+# Statut AI (FIFO audio)
+# ---------------------------------------------------------------------------
+# osAiGetStatus (0x80046210) lit AI_STATUS_REG (lui/ori 0xA450000C). Le symbole
+# a longtemps ete nomme osAiGetLength par erreur ; corrige dans symbol_addrs.txt
+# et splat.yaml (subsegment libultra/aigetstat). Le jeu teste le bit 31
+# (AI_STATUS_FIFO_FULL) apres chaque osAiSetNextBuffer pour savoir s'il doit
+# attendre l'evenement AI. Or osAiGetStatus_recomp (librecomp/src/ai.cpp)
+# renvoie toujours 0 (« jamais pleine ») : sans correctif, le thread audio
+# remplit sans fin (~186 000 tampons/s constates). Ces deux hooks restent donc
+# necessaires : la valeur de retour est remplacee par un statut simule par
+# l'hote (tgo_ai_status, src/platform_sdl.cpp). Ils pourront etre retires si
+# osAiGetStatus_recomp est implemente correctement (fork tgo-fixes).
+[[patches.hook]]
+# 0x8003FB5C - bgez $v0 apres osAiGetStatus
+func = "func_8003FABC"
+before_vram = 0x8003FB5C
+text = "{ extern uint32_t tgo_ai_status(void); ctx->r2 = (int32_t)tgo_ai_status(); }"
+
+[[patches.hook]]
+# 0x8003FB78 - and $v0, $v0, $s0(0x80000000) apres le second appel, qui suit
+# l'attente d'une interruption AI. Sur console, l'interruption AI signale la
+# fin d'un tampon : la FIFO n'est alors plus pleine. Ici les messages AI suivent
+# le VI (ultramodern, 60/s) et non la fin d'un tampon de 26 ms : tant que la
+# file audio de l'hote est pleine, on re-attend un message AI (osRecvMesg
+# bloquant sur $s1 = file AI, les autres threads tournent), puis on renvoie
+# "non plein". Evite le chemin d'erreur func_800093E0(..., 0xB9) et cale la
+# production audio sur la lecture reelle. a0-a2/v0 sont deja ecrases par le
+# jal precedent (ABI), le code suivant les recharge.
+func = "func_8003FABC"
+before_vram = 0x8003FB78
+text = "{ extern uint32_t tgo_ai_status(void); while (tgo_ai_status() & 0x80000000u) { ctx->r4 = ctx->r17; ctx->r5 = 0; ctx->r6 = 1; osRecvMesg_recomp(rdram, ctx); } ctx->r2 = 0; }"

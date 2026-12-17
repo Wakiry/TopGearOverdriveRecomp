@@ -1,0 +1,40 @@
+# --- Données issues de la ROM : ne jamais versionner ---
+baserom/
+*.z64
+*.n64
+*.v64
+*.rom
+
+# Sorties de splat (code et données extraits de la ROM)
+asm/
+assets/
+decomp/versions/*/asm/
+decomp/versions/*/assets/
+decomp/versions/*/build/
+*.ld
+undefined_funcs_auto.txt
+undefined_syms_auto.txt
+
+# Code généré par N64Recomp (dérivé de la ROM)
+recomp/versions/*/generated/
+RecompiledFuncs/
+
+# Build
+build/
+out/
+*.elf
+*.o
+*.obj
+
+# Outils / IDE
+__pycache__/
+*.pyc
+.venv/
+.vs/
+.vscode/
+*.user
+.DS_Store
+Thumbs.db
+
+# Claude Code (réglages locaux)
+.claude/settings.local.json
