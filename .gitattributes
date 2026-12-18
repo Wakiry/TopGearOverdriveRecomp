@@ -1,0 +1,36 @@
+# Line endings: normalise text files to LF in the repository and in the
+# working tree, whatever core.autocrlf is set to on the machine.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
+# Shell scripts must stay LF.
+*.sh    text eol=lf
+
+# Patches: keep exact bytes (whitespace matters for git apply).
+*.diff  text eol=lf -whitespace
+*.patch text eol=lf -whitespace
+
+# Binary files: never convert or diff as text.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.dds   binary
+*.rtz   binary
+*.ico   binary
+*.mp3   binary
+*.mp4   binary
+*.zip   binary
+*.exe   binary
+*.dll   binary
+*.lib   binary
+*.elf   binary
+*.o     binary
+*.bin   binary
+# ROM images (never committed, see .gitignore)
+*.z64   binary
+*.n64   binary
+*.v64   binary
