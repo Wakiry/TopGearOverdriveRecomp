@@ -38,3 +38,10 @@ Thumbs.db
 
 # Claude Code (réglages locaux)
 .claude/settings.local.json
+
+# Captures et vidéos de test (lourdes, locales)
+notes/screens/
+*.mp4
+
+# Logs bruts volumineux
+notes/vi-scale-run.log

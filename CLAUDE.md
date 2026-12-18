@@ -64,7 +64,7 @@
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
 
 ### Terminé
-1. **Mise en place du dépôt** : git local (branche `main`, aucun remote, aucun commit dans le dépôt principal), `.gitignore`, arborescence multi-versions, sous-modules `external/N64Recomp` (598ce20), `external/N64ModernRuntime`, `external/RT64` (d9817c6). Identité git locale au projet : `Wakiry <17006868+Wakiry@users.noreply.github.com>` (config globale vide, ne pas la modifier).
+1. **Mise en place du dépôt** : git local (branche `main`, aucun remote ; premier commit 42418f8 le 17/12/2026), `.gitignore`, arborescence multi-versions, sous-modules `external/N64Recomp` (598ce20), `external/N64ModernRuntime`, `external/RT64` (d9817c6). Identité git locale au projet : `Wakiry <17006868+Wakiry@users.noreply.github.com>` (config globale vide, ne pas la modifier).
 2. **Split splat EU** : `decomp/versions/eu/splat.yaml`. Code principal ROM 0x1050-0x622E0, VRAM 0x80000450, bss 0x800616E0 (0xC82D0). Rapport `notes/splat-eu-pass1.md`.
 3. **Séparation libultra / jeu** : jeu 0x80000450-0x80044B80 (492 fonctions), libultra 2.0I 0x80044B80-0x8004DE10, libm/libc/libgcc 0x8004DE10-0x8004F4B0 ; 131 subsegments .text ; 176 fonctions nommées dans `decomp/versions/eu/symbols/symbol_addrs.txt`. Compilateur GCC (provisoire). Rapport `notes/libultra-split-eu.md`.
 4. **Compression** : LZ77 + 2 arbres de Huffman (`decompress` 0x8003CF18, c/compress.c). Outil `decomp/tools/tgo_decompress.py`, 53/53 ressources validées. MP3 brut 0x70AF20-0xBC8330, banque SFX 0xBC8330. Rapport `notes/decompress-eu.md`.
@@ -76,10 +76,13 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.
 11. **Cadence PAL 50 Hz** : le jeu calcule son pas de temps à partir des VI (`func_800018D4`) ; ultramodern envoyait 60 VI/s en dur → jeu 1,2× trop rapide (mesuré par l'utilisateur : 55 s réelles ≈ 66 s jeu). Fork `tgo-fixes` : API `ultramodern::set_native_vi_rate()` (défaut 60), commit 0eab2e2 (diff `notes/patches/n64modernruntime-native-vi-rate.diff`). Hôte : `vi_rate_hz` par version (EU 50, US/JP 60). Mesuré : 50,00 VI/s, temps jeu / temps réel = 1,000, audio temps réel. Rapport `notes/pal-50hz-eu.md`. ✅ Validé en course par l'utilisateur le 17/12/2026 avec `--timing-log` : `race_b` avance de 88 s en 88 s réelles. Sens exact de `race_a`/`race_b` (D_80118490 / D_8011D7E4 : temps total ou temps du tour ?) à confirmer.
 
+12. **Échelle VI (osViSetYScale)** : en course, le jeu affiche du 320x240 en mode PAL LAN1 (285 lignes) étiré par `osViSetYScale(0.8333)` (`func_80006AC0`) ; ultramodern l'ignorait → RT64 lisait 320x288 : 3 images de RDRAM parasite au départ de course et image non étirée (bande noire en bas). Fork `tgo-fixes` (commit 3be4c6d, diff `notes/patches/n64modernruntime-vi-scale.diff`) : `osViSetX/YScale` comme libultra 2.0I (yScale 0x355 en course), `osViSetMode` remet l'état VI, `update_vi` sous `message_mutex`. Journal `[vi]` sous `--timing-log` (`src/platform_sdl.*`, `src/renderer_rt64.cpp`). ✅ Validé par l'utilisateur le 18/12/2026 (départs de course et menus). Rapports `notes/vi-race-transition-eu.md`, `notes/vi-runtime-eu.md`, `notes/vi-scale-fix-eu.md`.
 ### En cours
 - **Test en jeu (EU)** : entrées clavier/manette, menus, course complète, sauvegardes, vitesse de jeu (PAL).
   - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans bug constaté (après correctif L3DEX2).
-  - Restent : course au clavier, sauvegarde/rechargement, plusieurs courses d'affilée. Vitesse PAL validée.
+  - ✅ 18/12/2026 : course au clavier OK ; sauvegarde du championnat conservée.
+  - ✅ 18/12/2026 : lancement des courses (Track Select) et menus 640x480 OK après le correctif VI (étape 12).
+  - Restent : plusieurs courses d'affilée. Vitesse PAL validée.
 
 ### À faire plus tard
 - **Correctifs connus**
@@ -98,4 +101,4 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
-- **Publication** : premier commit du dépôt principal ; création du dépôt GitHub ; fork GitHub de N64ModernRuntime et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).
+- **Publication** : création du dépôt GitHub ; fork GitHub de N64ModernRuntime et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

@@ -356,6 +356,26 @@ void on_vi() {
 void enable_timing_probe(bool enabled) { g_probe_enabled = enabled; }
 void set_probe_rdram(uint8_t* rdram) { g_probe_rdram.store(rdram); }
 void count_display_list() { g_dl_count.fetch_add(1, std::memory_order_relaxed); }
+
+void log_vi_regs_if_changed() {
+    if (!g_probe_enabled) {
+        return;
+    }
+    // Appele depuis un seul thread (thread graphique) : etat statique sans verrou.
+    static ultramodern::renderer::ViRegs last{};
+    static bool has_last = false;
+    const ultramodern::renderer::ViRegs* r = ultramodern::renderer::get_vi_regs();
+    if (r == nullptr || (has_last && std::memcmp(&last, r, sizeof(last)) == 0)) {
+        return;
+    }
+    last = *r;
+    has_last = true;
+    const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_start_time).count();
+    std::printf("[vi] t=%8.3f origin=%08X width=%u xScale=%03X yScale=%03X hStart=%08X vStart=%08X status=%08X\n",
+        t, r->VI_ORIGIN_REG, r->VI_WIDTH_REG, r->VI_X_SCALE_REG, r->VI_Y_SCALE_REG,
+        r->VI_H_START_REG, r->VI_V_START_REG, r->VI_STATUS_REG);
+    std::fflush(stdout);
+}
 void set_auto_quit_ms(uint32_t ms) { g_auto_quit_ms = ms; }
 
 ultramodern::gfx_callbacks_t gfx_callbacks() {

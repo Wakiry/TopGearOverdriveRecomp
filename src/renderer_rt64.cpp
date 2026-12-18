@@ -298,7 +298,10 @@ public:
         // Pas de workload factice : RT64 n'en a pas besoin pour ce jeu a ce stade.
     }
 
-    void update_screen() override { app_->updateScreen(); }
+    void update_screen() override {
+        tgo::platform::log_vi_regs_if_changed();
+        app_->updateScreen();
+    }
 
     void shutdown() override {
         if (app_ != nullptr) {

@@ -34,6 +34,9 @@ void on_vi();
 void enable_timing_probe(bool enabled);
 void set_probe_rdram(uint8_t* rdram);
 void count_display_list();
+// Sous --timing-log : journalise les registres VI transmis au renderer quand ils changent
+// (appele par le renderer avant chaque presentation).
+void log_vi_regs_if_changed();
 
 // Arret automatique apres N millisecondes (0 = desactive). Pour les tests courts.
 void set_auto_quit_ms(uint32_t ms);
