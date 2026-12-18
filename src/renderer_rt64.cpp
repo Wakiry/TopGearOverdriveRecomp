@@ -5,7 +5,6 @@
 #include "hle/rt64_application.h"
 #include "hle/rt64_interpreter.h"
 #include "gbi/rt64_gbi_rdp.h"
-#include "gbi/rt64_gbi_l3dex2.h"
 
 #include "renderer.hpp"
 #include "platform_sdl.hpp"
@@ -35,89 +34,56 @@ struct FakeHardware {
 
 void check_interrupts_noop() {}
 
-// --- Microcode L3DEX2 fifo 2.06 (notes/crash-collision-eu.md) ---------------------
-// Le jeu bascule en cours de display list vers L3DEX2 (gSPLoadUcode, func_8000E638
-// de ren_n64) puis revient a F3DEX2 (func_8000ECA8). La base de microcodes de RT64
-// connait le texte de ce L3DEX2 (meme hash que "L3DEX2.fifo 2.05") mais pas son
-// segment data 2.06 : getGBIForUCode renvoie nullptr et Interpreter::processDisplayLists
-// dereference hleGBI nul a la commande suivante (crash 0xC0000005, 1re collision).
-// Sans toucher au sous-module RT64, on remplace le handler G_LOAD_UCODE des GBI
-// actifs : le L3DEX2 2.06 est reconnu par hash et route vers le GBI L3DEX2 de RT64 ;
-// tout autre microcode inconnu est ignore (on garde le GBI courant) au lieu de crasher.
-constexpr uint8_t kLoadUcodeOp = 0xDD;            // F3DEX2_G_LOAD_UCODE
+// --- Bascules de microcode en cours de liste (notes/crash-collision-eu.md) -------------
+// Le jeu bascule vers L3DEX2 fifo 2.06 (func_8000E638 de ren_n64) puis revient a F3DEX2
+// (func_8000ECA8). Ce microcode et G_LINE3D sont desormais geres nativement par notre
+// fork RT64 (branche tgo-fixes, notes/rt64-line3d-impl.md). Il reste un garde-fou : pour
+// un microcode absent de la base, Interpreter::loadUCodeGBI laisse hleGBI nul et
+// Interpreter::processDisplayLists le dereference a la commande suivante (crash). On
+// conserve alors le GBI courant.
+constexpr uint8_t kLoadUcodeOp = 0xDD;   // F3DEX2_G_LOAD_UCODE
+constexpr uint8_t kLine3dOp = 0x08;      // L3DEX2_G_LINE3D
 constexpr uint32_t kUcodeAddressMask = 0xFFFFF8;  // identique a Interpreter::loadUCodeGBI
-constexpr uint32_t kRdramSize = 0x800000;
-constexpr uint32_t kL3dex2TextSize = 0x1190;
-constexpr uint32_t kL3dex2DataSize = 0x3F0;
-constexpr uint64_t kL3dex2TextHash = 0xA2F9906594260FD4ULL;     // = L3DEX2.fifo 2.05 (base RT64)
-constexpr uint64_t kL3dex2Fifo206DataHash = 0x56A837AB6D5BB446ULL; // absent de la base RT64
 
 std::atomic<bool> g_unknown_ucode_logged{false};
 
-bool is_l3dex2_fifo_206(const uint8_t* rdram, uint32_t text, uint32_t data) {
-    if (text + kL3dex2TextSize > kRdramSize || data + kL3dex2DataSize > kRdramSize) {
-        return false;
-    }
-    // Meme convention que GBIManager::getGBIForUCode : hash des octets bruts de la RDRAM hote.
-    return XXH3_64bits(rdram + data, kL3dex2DataSize) == kL3dex2Fifo206DataHash &&
-           XXH3_64bits(rdram + text, kL3dex2TextSize) == kL3dex2TextHash;
+void load_ucode_guard(RT64::State* state, RT64::DisplayList** dl);
+void line3d_counter(RT64::State* state, RT64::DisplayList** dl);
+RT64::GBIFunction g_rt64_line3d = nullptr;
+
+// Sonde --timing-log : lignes G_LINE3D recues et lignes effectivement dessinees (2 triangles
+// ajoutes au workload, soit 6 index ; une ligne rejetee par le clipping n'en ajoute aucun).
+void line3d_counter(RT64::State* state, RT64::DisplayList** dl) {
+    const auto& workload = state->ext.workloadQueue->workloads[state->ext.workloadQueue->writeCursor];
+    const size_t before = workload.drawData.faceIndices.size();
+    g_rt64_line3d(state, dl);
+    const size_t after = workload.drawData.faceIndices.size();
+    tgo::platform::count_l3d_line(after >= before + 6);
 }
 
-void load_ucode_hook(RT64::State* state, RT64::DisplayList** dl);
-
-void install_load_ucode_hook(RT64::GBI* gbi) {
-    if (gbi != nullptr && gbi->map[kLoadUcodeOp] != &load_ucode_hook) {
-        gbi->map[kLoadUcodeOp] = &load_ucode_hook;
+void install_hooks(RT64::Interpreter* interp, RT64::GBI* gbi) {
+    if (gbi != nullptr && gbi->map[kLoadUcodeOp] != &load_ucode_guard) {
+        gbi->map[kLoadUcodeOp] = &load_ucode_guard;
+    }
+    // Compteur de lignes : uniquement sur le GBI L3DEX2 (cree par RT64 a la premiere bascule).
+    RT64::GBI& l3dex2 = interp->gbiManager.gbiCache[static_cast<uint32_t>(RT64::GBIUCode::L3DEX2)];
+    if (l3dex2.ucode == RT64::GBIUCode::L3DEX2 && l3dex2.map[kLine3dOp] != &line3d_counter) {
+        g_rt64_line3d = l3dex2.map[kLine3dOp];
+        l3dex2.map[kLine3dOp] = &line3d_counter;
     }
 }
 
-RT64::GBI* get_l3dex2_gbi(RT64::Interpreter* interp) {
-    // Meme construction que GBIManager::getGBIForUCode pour GBIUCode::L3DEX2.
-    RT64::GBI& gbi = interp->gbiManager.gbiCache[static_cast<uint32_t>(RT64::GBIUCode::L3DEX2)];
-    if (gbi.ucode == RT64::GBIUCode::Unknown) {
-        gbi.ucode = RT64::GBIUCode::L3DEX2;
-        RT64::GBI_RDP::setup(&gbi, true);
-        RT64::GBI_L3DEX2::setup(&gbi);
-    }
-    gbi.flags = RT64::GBIFlags{};
-    install_load_ucode_hook(&gbi);
-    return &gbi;
-}
-
-void load_ucode_hook(RT64::State* state, RT64::DisplayList** dl) {
+void load_ucode_guard(RT64::State* state, RT64::DisplayList** dl) {
     RT64::Interpreter* interp = state->ext.interpreter;
     const uint32_t text_raw = (*dl)->w1;
     const uint32_t data_raw = state->microcode.half1;
-    const uint32_t text = text_raw & kUcodeAddressMask;
-    const uint32_t data = data_raw & kUcodeAddressMask;
-
-    if (is_l3dex2_fifo_206(state->RDRAM, text, data)) {
-        // Equivalent de Interpreter::loadUCodeGBI(text, data, false) avec le GBI L3DEX2.
-        static std::atomic<bool> logged{false};
-        if (!logged.exchange(true)) {
-            std::printf("[tgo] RT64 : bascule vers L3DEX2 fifo 2.06 (texte 0x%06X, data 0x%06X) prise en charge\n",
-                text, data);
-        }
-        state->flush();
-        RT64::GBI* gbi = get_l3dex2_gbi(interp);
-        interp->hleGBI = gbi;
-        state->rsp->setGBI(gbi);
-        interp->UCode.textAddress = text;
-        interp->UCode.dataAddress = data;
-        if (gbi->resetFromLoad != nullptr) {
-            gbi->resetFromLoad(state);
-        }
-        return;
-    }
-
     RT64::GBI* prev_gbi = interp->hleGBI;
     const auto prev_ucode = interp->UCode;
     interp->loadUCodeGBI(text_raw, data_raw, false);
     if (interp->hleGBI == nullptr) {
-        // Garde-fou : microcode inconnu, on conserve le GBI courant plutot que de crasher.
         if (!g_unknown_ucode_logged.exchange(true)) {
             std::fprintf(stderr, "[tgo] RT64 : microcode inconnu (texte 0x%06X, data 0x%06X), GBI courant conserve\n",
-                text, data);
+                text_raw & kUcodeAddressMask, data_raw & kUcodeAddressMask);
         }
         interp->hleGBI = prev_gbi;
         interp->UCode = prev_ucode;
@@ -126,7 +92,7 @@ void load_ucode_hook(RT64::State* state, RT64::DisplayList** dl) {
         }
         return;
     }
-    install_load_ucode_hook(interp->hleGBI);
+    install_hooks(interp, interp->hleGBI);
 }
 
 RT64::UserConfiguration::GraphicsAPI to_rt64_api(UmApi api) {
@@ -289,8 +255,8 @@ public:
             }
             return;
         }
-        // Bascules de microcode en cours de liste (L3DEX2 fifo 2.06) : voir load_ucode_hook.
-        install_load_ucode_hook(gbi);
+        // Bascules de microcode en cours de liste (L3DEX2 fifo 2.06) : voir load_ucode_guard.
+        install_hooks(app_->interpreter.get(), gbi);
         app_->processDisplayLists(app_->core.RDRAM, dl, 0, true);
     }
 

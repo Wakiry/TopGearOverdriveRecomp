@@ -1,0 +1,317 @@
+diff --git a/src/gbi/rt64_gbi.cpp b/src/gbi/rt64_gbi.cpp
+index 7006549..f38a19c 100644
+--- a/src/gbi/rt64_gbi.cpp
++++ b/src/gbi/rt64_gbi.cpp
+@@ -150,6 +150,7 @@ namespace RT64 {
+     const GBIInstance   L3DEX_1_23                = { "L3DEX 1.23",                                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX_1_23_A              = { "L3DEX 1.23 (Variant)",                      GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_2_05          = { "L3DEX2.fifo 2.05",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   L3DEX2_FIFO_2_06          = { "L3DEX2.fifo 2.06",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Top Gear Overdrive.
+     const GBIInstance   L3DEX2_FIFO_ACCLAIM       = { "L3DEX2.fifo 2.05 (Acclaim)",                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_2_08          = { "L3DEX2.fifo 2.08",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   ZSORTP_0_33               = { "ZSortp 0.33",                               GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+@@ -251,13 +252,13 @@ namespace RT64 {
+             GBISegment{ 0xF68,      0x75A9F04BCF222D6AULL,  { &L3DEX_1_00 } }, // Needs confirmation.
+             GBISegment{ 0xFF0,      0xCFAEE316F8AF900CULL,  { &L3DEX_1_21, &L3DEX_1_23_A } }, // Needs confirmation.
+             GBISegment{ 0xFF0,      0xC8D5E51F62D4F740ULL,  { &L3DEX_1_23 } }, // Needs confirmation.
+-            GBISegment{ 0x1190,     0xA2F9906594260FD4ULL,  { &L3DEX2_FIFO_2_05 } }, // Needs confirmation.
++            GBISegment{ 0x1190,     0xA2F9906594260FD4ULL,  { &L3DEX2_FIFO_2_05, &L3DEX2_FIFO_2_06 } }, // Needs confirmation.
+             GBISegment{ 0x1190,     0x019210E4F59B27C1ULL,  { &L3DEX2_FIFO_ACCLAIM } }, // Needs confirmation.
+             GBISegment{ 0x1190,     0x60B6BA671EE6F1F6ULL,  { &L3DEX2_FIFO_2_08 } }, // Needs confirmation.
+             GBISegment{ 0x10B0,     0xE8028E4BC6529E6EULL,  { &ZSORTP_0_33 } }, // Needs confirmation.
+     };
+ 
+-    static std::array<GBISegment, 105> dataSegments = {
++    static std::array<GBISegment, 106> dataSegments = {
+             GBISegment{ 0x800,      0xEEB10D73400213B3ULL,  { &F3D_SDK_E } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x49651E384B48F694ULL,  { &F3D_SDK_F } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x1A736198F90E81C5ULL,  { &F3D_SDK_UNKNOWN_G } }, // Needs confirmation.
+@@ -360,6 +361,7 @@ namespace RT64 {
+             GBISegment{ 0x800,      0x880EF9B9011CB11EULL,  { &L3DEX_1_23 } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x67315143B3DE852EULL,  { &L3DEX_1_23_A } }, // Needs confirmation.
+             GBISegment{ 0x3F0,      0x58F659DEBA493C69ULL,  { &L3DEX2_FIFO_2_05 } }, // Needs confirmation.
++            GBISegment{ 0x3F0,      0x56A837AB6D5BB446ULL,  { &L3DEX2_FIFO_2_06 } }, // Top Gear Overdrive.
+             GBISegment{ 0x3F0,      0x772E4F4BD7F82DEFULL,  { &L3DEX2_FIFO_ACCLAIM } }, // Needs confirmation.
+             GBISegment{ 0x3F0,      0xE261C98A63863DB4ULL,  { &L3DEX2_FIFO_2_08 } }, // Needs confirmation.
+             GBISegment{ 0x400,      0x8F5D64011662220CULL,  { &ZSORTP_0_33 } }, // Needs confirmation.
+diff --git a/src/gbi/rt64_gbi_l3dex2.cpp b/src/gbi/rt64_gbi_l3dex2.cpp
+index 9938e75..d21dd5f 100644
+--- a/src/gbi/rt64_gbi_l3dex2.cpp
++++ b/src/gbi/rt64_gbi_l3dex2.cpp
+@@ -6,10 +6,13 @@
+ 
+ #include "rt64_gbi_f3dex2.h"
+ 
++#include "hle/rt64_state.h"
++
+ namespace RT64 {
+     namespace GBI_L3DEX2 {
+         void line3D(State *state, DisplayList **dl) {
+-            assert(false);
++            // The flag parameter only changes the order of the vertices, which is irrelevant for a line.
++            state->rsp->drawLine((*dl)->p0(17, 7), (*dl)->p0(9, 7), (*dl)->p0(0, 8));
+         }
+ 
+         void setup(GBI *gbi) {
+diff --git a/src/hle/rt64_rsp.cpp b/src/hle/rt64_rsp.cpp
+index 1da2550..109bdc3 100644
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -4,7 +4,9 @@
+ 
+ #include "rt64_rsp.h"
+ 
++#include <algorithm>
+ #include <cassert>
++#include <cmath>
+ 
+ #include "../include/rt64_extended_gbi.h"
+ #include "common/rt64_common.h"
+@@ -745,7 +747,6 @@ namespace RT64 {
+         Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
+         auto &normColBytes = workload.drawData.normColBytes;
+         auto &tcFloats = workload.drawData.tcFloats;
+-        auto &tcVelFloats = workload.drawData.tcVelFloats;
+         auto &fogIndices = workload.drawData.fogIndices;
+         auto &lightIndices = workload.drawData.lightIndices;
+         auto &lightCounts = workload.drawData.lightCounts;
+@@ -754,35 +755,7 @@ namespace RT64 {
+         auto &posScreen = workload.drawData.posScreen;
+         uint32_t globalIndex = indices[dstIndex];
+         if (used[dstIndex]) {
+-            auto &posFloats = workload.drawData.posFloats;
+-            auto &velFloats = workload.drawData.velFloats;
+-            auto &viewProjIndices = workload.drawData.viewProjIndices;
+-            auto &worldIndices = workload.drawData.worldIndices;
+-            auto &posTransformed = workload.drawData.posTransformed;
+-            const uint32_t newIndex = workload.drawData.vertexCount();
+-            posFloats.emplace_back(posFloats[globalIndex * 3 + 0]);
+-            posFloats.emplace_back(posFloats[globalIndex * 3 + 1]);
+-            posFloats.emplace_back(posFloats[globalIndex * 3 + 2]);
+-            velFloats.emplace_back(velFloats[globalIndex * 3 + 0]);
+-            velFloats.emplace_back(velFloats[globalIndex * 3 + 1]);
+-            velFloats.emplace_back(velFloats[globalIndex * 3 + 2]);
+-            normColBytes.emplace_back(normColBytes[globalIndex * 4 + 0]);
+-            normColBytes.emplace_back(normColBytes[globalIndex * 4 + 1]);
+-            normColBytes.emplace_back(normColBytes[globalIndex * 4 + 2]);
+-            normColBytes.emplace_back(normColBytes[globalIndex * 4 + 3]);
+-            tcFloats.emplace_back(tcFloats[globalIndex * 2 + 0]);
+-            tcFloats.emplace_back(tcFloats[globalIndex * 2 + 1]);
+-            tcVelFloats.emplace_back(tcVelFloats[globalIndex * 2 + 0]);
+-            tcVelFloats.emplace_back(tcVelFloats[globalIndex * 2 + 1]);
+-            viewProjIndices.emplace_back(viewProjIndices[globalIndex]);
+-            worldIndices.emplace_back(worldIndices[globalIndex]);
+-            fogIndices.emplace_back(fogIndices[globalIndex]);
+-            lightIndices.emplace_back(lightIndices[globalIndex]);
+-            lightCounts.emplace_back(lightCounts[globalIndex]);
+-            lookAtIndices.emplace_back(lookAtIndices[globalIndex]);
+-            posTransformed.emplace_back(posTransformed[globalIndex]);
+-            posScreen.emplace_back(posScreen[globalIndex]);
+-            indices[dstIndex] = newIndex;
++            indices[dstIndex] = copyVertex(globalIndex);
+             used[dstIndex] = false;
+             globalIndex = indices[dstIndex];
+         }
+@@ -834,6 +807,93 @@ namespace RT64 {
+         }
+     }
+     
++    uint32_t RSP::copyVertex(uint32_t globalIndex) {
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        DrawData &drawData = workload.drawData;
++        const uint32_t newIndex = drawData.vertexCount();
++        drawData.posFloats.emplace_back(drawData.posFloats[globalIndex * 3 + 0]);
++        drawData.posFloats.emplace_back(drawData.posFloats[globalIndex * 3 + 1]);
++        drawData.posFloats.emplace_back(drawData.posFloats[globalIndex * 3 + 2]);
++        drawData.velFloats.emplace_back(drawData.velFloats[globalIndex * 3 + 0]);
++        drawData.velFloats.emplace_back(drawData.velFloats[globalIndex * 3 + 1]);
++        drawData.velFloats.emplace_back(drawData.velFloats[globalIndex * 3 + 2]);
++        drawData.normColBytes.emplace_back(drawData.normColBytes[globalIndex * 4 + 0]);
++        drawData.normColBytes.emplace_back(drawData.normColBytes[globalIndex * 4 + 1]);
++        drawData.normColBytes.emplace_back(drawData.normColBytes[globalIndex * 4 + 2]);
++        drawData.normColBytes.emplace_back(drawData.normColBytes[globalIndex * 4 + 3]);
++        drawData.tcFloats.emplace_back(drawData.tcFloats[globalIndex * 2 + 0]);
++        drawData.tcFloats.emplace_back(drawData.tcFloats[globalIndex * 2 + 1]);
++        drawData.tcVelFloats.emplace_back(drawData.tcVelFloats[globalIndex * 2 + 0]);
++        drawData.tcVelFloats.emplace_back(drawData.tcVelFloats[globalIndex * 2 + 1]);
++        drawData.viewProjIndices.emplace_back(drawData.viewProjIndices[globalIndex]);
++        drawData.worldIndices.emplace_back(drawData.worldIndices[globalIndex]);
++        drawData.fogIndices.emplace_back(drawData.fogIndices[globalIndex]);
++        drawData.lightIndices.emplace_back(drawData.lightIndices[globalIndex]);
++        drawData.lightCounts.emplace_back(drawData.lightCounts[globalIndex]);
++        drawData.lookAtIndices.emplace_back(drawData.lookAtIndices[globalIndex]);
++        drawData.posTransformed.emplace_back(drawData.posTransformed[globalIndex]);
++        drawData.posScreen.emplace_back(drawData.posScreen[globalIndex]);
++        return newIndex;
++    }
++
++    uint32_t RSP::lerpVertex(uint32_t globalIndexA, uint32_t globalIndexB, float t) {
++        // Creates a new vertex on the segment between A and B. Both vertices must share the same transforms, which is
++        // always the case for vertices loaded by the same command. The interpolation is done on the untransformed
++        // attributes, which is equivalent to interpolating in clip space since the transformation is linear.
++        const uint32_t newIndex = copyVertex(globalIndexA);
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        DrawData &drawData = workload.drawData;
++        auto lerpFloats = [&](std::vector<float> &floats, uint32_t count) {
++            for (uint32_t i = 0; i < count; i++) {
++                const float a = floats[globalIndexA * count + i];
++                const float b = floats[globalIndexB * count + i];
++                floats[newIndex * count + i] = a + (b - a) * t;
++            }
++        };
++
++        lerpFloats(drawData.posFloats, 3);
++        lerpFloats(drawData.velFloats, 3);
++        lerpFloats(drawData.tcFloats, 2);
++        lerpFloats(drawData.tcVelFloats, 2);
++
++        // The bytes hold a signed normal when the vertex is lit and an unsigned color otherwise.
++        const bool signedBytes = (drawData.lightCounts[newIndex] > 0);
++        for (uint32_t i = 0; i < 4; i++) {
++            const uint8_t rawA = drawData.normColBytes[globalIndexA * 4 + i];
++            const uint8_t rawB = drawData.normColBytes[globalIndexB * 4 + i];
++            const float a = signedBytes ? float(int8_t(rawA)) : float(rawA);
++            const float b = signedBytes ? float(int8_t(rawB)) : float(rawB);
++            const int32_t result = int32_t(std::lround(a + (b - a) * t));
++            drawData.normColBytes[newIndex * 4 + i] = signedBytes ? uint8_t(int8_t(std::clamp(result, -128, 127))) : uint8_t(std::clamp(result, 0, 255));
++        }
++
++        const hlslpp::float4 tfPos = drawData.posTransformed[globalIndexA] + (drawData.posTransformed[globalIndexB] - drawData.posTransformed[globalIndexA]) * t;
++        const interop::RSPViewport &viewport = viewportStack[viewportStackSize - 1];
++        drawData.posTransformed[newIndex] = tfPos;
++        drawData.posScreen[newIndex] = (tfPos.xyz / hlslpp::float3(tfPos.w, -tfPos.w, tfPos.w)) * viewport.scale + viewport.translate;
++        return newIndex;
++    }
++
++    void RSP::setVertexScreenXY(uint32_t globalIndex, float x, float y) {
++        // Same encoding as G_MWO_POINT_XYSCREEN (signed 10.2 fixed point), applied by the modify vertex pass on the GPU.
++        auto toFixed = [](float v) {
++            const long fixedValue = std::lround(v * 4.0f);
++            return uint16_t(int16_t(std::clamp(fixedValue, long(INT16_MIN), long(INT16_MAX))));
++        };
++
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        DrawData &drawData = workload.drawData;
++        const uint16_t extX = toFixed(x);
++        const uint16_t extY = toFixed(y);
++        drawData.modifyPosUints.emplace_back(globalIndex << 1);
++        drawData.modifyPosUints.emplace_back((uint32_t(extX) << 16) | uint32_t(extY));
++        drawData.posScreen[globalIndex][0] = int16_t(extX) / 4.0f;
++        drawData.posScreen[globalIndex][1] = int16_t(extY) / 4.0f;
++    }
++
+     void RSP::branchZ(uint32_t branchDl, uint16_t vtxIndex, uint32_t zValue, DisplayList **dl) {
+         const bool forceBranch = state->ext.enhancementConfig->f3dex.forceBranch || extended.forceBranch;
+         const int workloadCursor = state->ext.workloadQueue->writeCursor;
+@@ -1168,6 +1228,86 @@ namespace RT64 {
+         drawIndexedTri(a, b, c, false);
+     }
+ 
++    // Width in N64 screen pixels of a line drawn by G_LINE3D for the width parameter of the command.
++    // TODO: Provisional formula (wd = 1 gives 1.5 pixels). It must be validated against a LLE emulator (e.g. ares or
++    // ParaLLEl-RDP) on a game that uses gSPLineW3D. GLideN64 uses 1.5 + wd * 0.5 instead, which gives 2.0 for wd = 1.
++    static float lineWidthFromParameter(uint8_t widthParam) {
++        return 1.0f + float(widthParam) * 0.5f;
++    }
++
++    void RSP::drawLine(uint32_t a, uint32_t b, uint8_t widthParam) {
++        if ((a >= RSP_MAX_VERTICES) || (b >= RSP_MAX_VERTICES)) {
++            assert(false && "Vertex index is not valid. DL is possibly corrupted.");
++            return;
++        }
++
++        // Lines are drawn as a screen space quad made of two tris. The quad vertices are copies of the line vertices
++        // whose screen XY is overridden, so they keep the depth, color, fog and draw state of the regular tri path.
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        uint32_t globalA = indices[a];
++        uint32_t globalB = indices[b];
++
++        // Clip the segment against the near plane (z >= -w in clip space). The screen projection is not valid otherwise.
++        {
++            const auto &posTransformed = workload.drawData.posTransformed;
++            const hlslpp::float4 clipA = posTransformed[globalA];
++            const hlslpp::float4 clipB = posTransformed[globalB];
++            const float distA = clipA.z + clipA.w;
++            const float distB = clipB.z + clipB.w;
++            if ((distA < 0.0f) && (distB < 0.0f)) {
++                return;
++            }
++            else if (distA < 0.0f) {
++                globalA = lerpVertex(globalA, globalB, distA / (distA - distB));
++            }
++            else if (distB < 0.0f) {
++                globalB = lerpVertex(globalB, globalA, distB / (distB - distA));
++            }
++
++            if ((posTransformed[globalA][3] <= 0.0f) || (posTransformed[globalB][3] <= 0.0f)) {
++                return;
++            }
++        }
++
++        const hlslpp::float2 screenA = workload.drawData.posScreen[globalA].xy;
++        const hlslpp::float2 screenB = workload.drawData.posScreen[globalB].xy;
++        const float halfWidth = lineWidthFromParameter(widthParam) * 0.5f;
++        const hlslpp::float2 delta = screenB - screenA;
++        const float length = hlslpp::length(delta);
++        const hlslpp::float2 normal = (length > 1e-6f) ? (hlslpp::float2(-delta.y, delta.x) / length) : hlslpp::float2(0.0f, 1.0f);
++        const hlslpp::float2 offset = normal * halfWidth;
++
++        // Quad in cyclic order: A + offset, A - offset, B - offset, B + offset.
++        uint32_t quad[4];
++        quad[0] = copyVertex(globalA);
++        quad[1] = copyVertex(globalA);
++        quad[2] = copyVertex(globalB);
++        quad[3] = copyVertex(globalB);
++        setVertexScreenXY(quad[0], screenA.x + offset.x, screenA.y + offset.y);
++        setVertexScreenXY(quad[1], screenA.x - offset.x, screenA.y - offset.y);
++        setVertexScreenXY(quad[2], screenB.x - offset.x, screenB.y - offset.y);
++        setVertexScreenXY(quad[3], screenB.x + offset.x, screenB.y + offset.y);
++
++        // Lines are never culled by the microcode. Pick the winding that passes the culling done by drawIndexedTri,
++        // which reverses the tri when only front face culling is enabled.
++        const auto &posScreen = workload.drawData.posScreen;
++        const hlslpp::float3 U = posScreen[quad[1]] - posScreen[quad[0]];
++        const hlslpp::float3 V = posScreen[quad[2]] - posScreen[quad[0]];
++        const float windingZ = hlslpp::cross(V, U).z;
++        const uint32_t &geometryMode = geometryModeStack[geometryModeStackSize - 1];
++        const bool cullFrontOnly = (geometryMode & cullBothMask) == cullFrontMask;
++        const bool reverseWinding = cullFrontOnly ? (windingZ > 0.0f) : (windingZ < 0.0f);
++        if (reverseWinding) {
++            drawIndexedTri(quad[0], quad[2], quad[1], true);
++            drawIndexedTri(quad[0], quad[3], quad[2], true);
++        }
++        else {
++            drawIndexedTri(quad[0], quad[1], quad[2], true);
++            drawIndexedTri(quad[0], quad[2], quad[3], true);
++        }
++    }
++
+     void RSP::setViewportAlign(uint16_t ori, int16_t offx, int16_t offy) {
+         extended.global.viewportOrigin = ori;
+         extended.global.viewportOffsetX = offx;
+diff --git a/src/hle/rt64_rsp.h b/src/hle/rt64_rsp.h
+index 61bb3b1..e7136c4 100644
+--- a/src/hle/rt64_rsp.h
++++ b/src/hle/rt64_rsp.h
+@@ -261,6 +261,9 @@ namespace RT64 {
+         template<bool addEmptyVelocity, uint32_t vertexSize>
+         void setVertexCommon(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax);
+         void modifyVertex(uint16_t dstIndex, uint16_t dstAttribute, uint32_t value);
++        uint32_t copyVertex(uint32_t globalIndex);
++        uint32_t lerpVertex(uint32_t globalIndexA, uint32_t globalIndexB, float t);
++        void setVertexScreenXY(uint32_t globalIndex, float x, float y);
+         void setGeometryMode(uint32_t mask);
+         void pushGeometryMode();
+         void popGeometryMode();
+@@ -293,6 +296,7 @@ namespace RT64 {
+         void setTextureImage(uint8_t fmt, uint8_t siz, uint16_t width, uint32_t segAddress);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c, bool rawGlobalIndices);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c);
++        void drawLine(uint32_t a, uint32_t b, uint8_t widthParam);
+         void setViewportAlign(uint16_t ori, int16_t offx, int16_t offy);
+         void vertexTestZ(uint8_t vtxIndex);
+         void endVertexTestZ();

@@ -34,6 +34,9 @@ void on_vi();
 void enable_timing_probe(bool enabled);
 void set_probe_rdram(uint8_t* rdram);
 void count_display_list();
+// Lignes G_LINE3D (L3DEX2) : appele par le renderer RT64 pour chaque ligne recue,
+// drawn = la ligne a produit des triangles (non rejetee par le clipping).
+void count_l3d_line(bool drawn);
 // Sous --timing-log : journalise les registres VI transmis au renderer quand ils changent
 // (appele par le renderer avant chaque presentation).
 void log_vi_regs_if_changed();

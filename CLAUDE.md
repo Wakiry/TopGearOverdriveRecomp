@@ -10,6 +10,8 @@
 - Les dossiers `baserom/`, `assets/`, `asm/` (sorties de splat) et `build/` doivent figurer dans `.gitignore`.
 - Ne modifie pas les sous-modules (`external/N64Recomp`, `external/N64ModernRuntime`, `external/RT64`). Signale-moi s'il faut en changer.
   - **Exception validée** : `external/N64ModernRuntime` est forké localement, branche `tgo-fixes` (base e4342ae), pour corriger les bugs d'ultramodern. Modifications autorisées sur cette branche uniquement ; commits seulement sur ma demande. Le fork GitHub et l'URL dans `.gitmodules` seront faits quand le dépôt sera publié.
+  - **Exception validée (18/12/2026)** : `external/RT64` est forké localement, branche `tgo-fixes` (base d9817c6), pour ajouter L3DEX2 fifo 2.06 et `line3D`. Même règles : modifications sur cette branche uniquement, commits seulement sur ma demande. Ces forks sont maintenus par nous et resteront nos sous-modules (fork GitHub + URL dans `.gitmodules` à la publication ; tant que ce n'est pas fait, leurs commits n'existent qu'en local).
+
 - Ne fais aucun commit ni push sans ma demande explicite.
 - Tous les messages de commit, les releases et le changelog sont rédigés **en anglais**.
 - Ne supprime aucun fichier sans ma confirmation.
@@ -57,8 +59,25 @@
 - splat : toute frontière de subsegment .text doit être alignée sur 16 octets (sinon `as` insère du padding et la ROM ne matche plus).
 - N64Recomp : `stubs`/`ignored` du TOML restent vides pour libultra, triée par les listes internes de N64Recomp (y répéter ces noms provoque l'erreur « does not exist »).
 - N64ModernRuntime embarque son propre N64Recomp : garder le même commit que `external/N64Recomp`.
-- Pas de microcode audio (MP3 décodé sur CPU, `osAiSetNextBuffer`) → RSPRecomp inutile. F3DEX2 fifo 2.06 géré par RT64. **L3DEX2 fifo 2.06 non reconnu par RT64** (segment data absent de sa base) : pris en charge par un hook G_LOAD_UCODE dans `src/renderer_rt64.cpp` ; RT64 ne dessine pas les lignes L3DEX2 (`line3D` = `assert(false)`, donc pas de build Debug sur ce chemin).
+- Pas de microcode audio (MP3 décodé sur CPU, `osAiSetNextBuffer`) → RSPRecomp inutile. F3DEX2 fifo 2.06 géré par RT64. **L3DEX2 fifo 2.06** : reconnu et `line3D` dessiné par notre fork RT64 `tgo-fixes` (quad écran, épaisseur `lineWidthFromParameter` dans `src/hle/rt64_rsp.cpp`) ; le hook G_LOAD_UCODE de `src/renderer_rt64.cpp` est retiré, seul le garde-fou contre les microcodes inconnus reste (sans lui, `hleGBI` nul → crash).
 - Aucun overlay de code : tout le code est dans le segment `main`.
+
+## Tests en jeu (à faire par l'utilisateur)
+Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
+
+### À faire
+- [ ] **Étincelles de collision** (L3DEX2 / `line3D`, fork RT64) : en course, heurter murs et adversaires → gerbes de traits jaune-orangé (bleu-blanc sur neige, brun sur terre).
+- [ ] **Pluie** (L3DEX2 / `line3D`) : course sur une piste pluvieuse → traits de pluie visibles (jamais affichés avant), sans ralentissement.
+- [ ] **Plusieurs courses d'affilée / championnat complet** : stabilité, pas de crash ni de fuite.
+- [ ] **Chrono final** : noter le temps affiché à l'arrivée et la dernière valeur `race_a`/`race_b` de `--timing-log` (identifier temps total vs temps du tour).
+- [ ] *(plus tard)* **Épaisseur des lignes** : comparer étincelles/pluie avec un émulateur précis (ares, ParaLLEl-RDP).
+
+### Validés
+- ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
+- ✅ 17/12/2026 : vitesse PAL (chrono du jeu = temps réel, étape 11).
+- ✅ 18/12/2026 : course au clavier.
+- ✅ 18/12/2026 : sauvegarde du championnat conservée.
+- ✅ 18/12/2026 : lancement des courses depuis Track Select et menus 640x480 (étape 12).
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -78,16 +97,13 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 
 12. **Échelle VI (osViSetYScale)** : en course, le jeu affiche du 320x240 en mode PAL LAN1 (285 lignes) étiré par `osViSetYScale(0.8333)` (`func_80006AC0`) ; ultramodern l'ignorait → RT64 lisait 320x288 : 3 images de RDRAM parasite au départ de course et image non étirée (bande noire en bas). Fork `tgo-fixes` (commit 3be4c6d, diff `notes/patches/n64modernruntime-vi-scale.diff`) : `osViSetX/YScale` comme libultra 2.0I (yScale 0x355 en course), `osViSetMode` remet l'état VI, `update_vi` sous `message_mutex`. Journal `[vi]` sous `--timing-log` (`src/platform_sdl.*`, `src/renderer_rt64.cpp`). ✅ Validé par l'utilisateur le 18/12/2026 (départs de course et menus). Rapports `notes/vi-race-transition-eu.md`, `notes/vi-runtime-eu.md`, `notes/vi-scale-fix-eu.md`.
 ### En cours
-- **Test en jeu (EU)** : entrées clavier/manette, menus, course complète, sauvegardes, vitesse de jeu (PAL).
-  - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans bug constaté (après correctif L3DEX2).
-  - ✅ 18/12/2026 : course au clavier OK ; sauvegarde du championnat conservée.
-  - ✅ 18/12/2026 : lancement des courses (Track Select) et menus 640x480 OK après le correctif VI (étape 12).
-  - Restent : plusieurs courses d'affilée. Vitesse PAL validée.
+- 🔧 18/12/2026 : L3DEX2 fifo 2.06 + `line3D` dans le fork RT64 `tgo-fixes` (commit 67747c5, diff `notes/patches/rt64-l3dex2-line3d.diff`) : étincelles de collision visibles dans la démo (225/225 lignes dessinées, sortie code 0). Compteur `l3d=` sous `--timing-log`. À valider par l'utilisateur : collisions en course + piste pluvieuse (pluie non testée). Rapports `notes/l3dex2-usage-eu.md`, `notes/rt64-line3d-study.md`, `notes/rt64-line3d-impl.md`.
+- Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
 - **Correctifs connus**
   - Implémenter correctement `osAiGetStatus_recomp` dans le fork (`librecomp/src/ai.cpp`, renvoie toujours 0 aujourd'hui) pour pouvoir retirer les 2 hooks AI du TOML (`func_8003FABC`).
-  - RT64 (sous-module, accord requis) : ajouter L3DEX2 fifo 2.06 à sa base de microcodes et implémenter `line3D`, puis retirer le hook de `src/renderer_rt64.cpp` ; effets en lignes L3DEX2 invisibles en attendant.
+  - **Épaisseur des lignes L3DEX2** (`line3D`, fork RT64) : valeur provisoire ≈ 1,5 px à la résolution native (wd = 1) ; à régler en comparant avec un émulateur précis (LLE).
   - Risque théorique : les threads de jeu ne sont pas joints avant la libération de la RDRAM (à discuter avec l'amont).
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
@@ -101,4 +117,4 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
-- **Publication** : création du dépôt GitHub ; fork GitHub de N64ModernRuntime et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).
+- **Publication** : création du dépôt GitHub ; forks GitHub de N64ModernRuntime et RT64 et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

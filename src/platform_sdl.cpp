@@ -31,6 +31,12 @@ bool g_quit_requested = false;
 std::atomic<uint8_t*> g_probe_rdram{nullptr};
 bool g_probe_enabled = false;
 std::atomic<uint64_t> g_dl_count{0};
+// Lignes L3DEX2 : cumuls (recues / dessinees) et maximum de lignes dessinees par display list
+// (une display list par image), remis a zero a chaque ligne de journal.
+std::atomic<uint64_t> g_l3d_emitted{0};
+std::atomic<uint64_t> g_l3d_drawn{0};
+std::atomic<uint32_t> g_l3d_drawn_cur_dl{0};
+std::atomic<uint32_t> g_l3d_drawn_max_dl{0};
 std::chrono::steady_clock::time_point g_probe_t0{};
 std::chrono::steady_clock::time_point g_probe_next{};
 
@@ -349,13 +355,31 @@ void on_vi() {
     const double t = std::chrono::duration<double>(now - g_probe_t0).count();
     // D_8011D7E4 / D_80118490 : chronos de course (+= D_801021D0 par trame, unite 1/30 s).
     // D_800F8EA4 : VI comptes pour la derniere trame. D_801021D0 : pas de temps.
-    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f\n",
+    // l3d=dessinees/recues (cumuls), l3d_max=maximum dessine par image depuis la ligne precedente.
+    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
         t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
-        rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u));
+        rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u),
+        static_cast<unsigned long long>(g_l3d_drawn.load()), static_cast<unsigned long long>(g_l3d_emitted.load()),
+        g_l3d_drawn_max_dl.exchange(0));
 }
 void enable_timing_probe(bool enabled) { g_probe_enabled = enabled; }
 void set_probe_rdram(uint8_t* rdram) { g_probe_rdram.store(rdram); }
-void count_display_list() { g_dl_count.fetch_add(1, std::memory_order_relaxed); }
+void count_display_list() {
+    g_dl_count.fetch_add(1, std::memory_order_relaxed);
+    // Appele par le thread graphique avant chaque display list : cloture le compte de l'image precedente.
+    const uint32_t cur = g_l3d_drawn_cur_dl.exchange(0);
+    uint32_t prev_max = g_l3d_drawn_max_dl.load();
+    while (cur > prev_max && !g_l3d_drawn_max_dl.compare_exchange_weak(prev_max, cur)) {
+    }
+}
+
+void count_l3d_line(bool drawn) {
+    g_l3d_emitted.fetch_add(1, std::memory_order_relaxed);
+    if (drawn) {
+        g_l3d_drawn.fetch_add(1, std::memory_order_relaxed);
+        g_l3d_drawn_cur_dl.fetch_add(1, std::memory_order_relaxed);
+    }
+}
 
 void log_vi_regs_if_changed() {
     if (!g_probe_enabled) {
