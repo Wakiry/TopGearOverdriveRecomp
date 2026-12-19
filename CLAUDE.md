@@ -70,7 +70,7 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - [ ] **Pluie** (L3DEX2 / `line3D`) : course sur une piste pluvieuse → traits de pluie visibles (jamais affichés avant), sans ralentissement.
 - [ ] **Plusieurs courses d'affilée / championnat complet** : stabilité, pas de crash ni de fuite.
 - [ ] **Chrono final** : noter le temps affiché à l'arrivée et la dernière valeur `race_a`/`race_b` de `--timing-log` (identifier temps total vs temps du tour).
-- [ ] *(plus tard)* **Épaisseur des lignes** : comparer étincelles/pluie avec un émulateur précis (ares, ParaLLEl-RDP).
+- [ ] **Épaisseur des lignes** (fork RT64, 2,0 px N64) : étincelles un peu plus épaisses qu'avant, sans défaut visible ; à regarder aussi sur la pluie.
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -107,11 +107,11 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 
 ### En cours
 - 🔧 18/12/2026 : L3DEX2 fifo 2.06 + `line3D` dans le fork RT64 `tgo-fixes` (commit 67747c5, diff `notes/patches/rt64-l3dex2-line3d.diff`) : étincelles de collision visibles dans la démo (225/225 lignes dessinées, sortie code 0). Compteur `l3d=` sous `--timing-log`. À valider par l'utilisateur : collisions en course + piste pluvieuse (pluie non testée). Rapports `notes/l3dex2-usage-eu.md`, `notes/rt64-line3d-study.md`, `notes/rt64-line3d-impl.md`.
+- 🔧 19/12/2026 : **Épaisseur des lignes L3DEX2** (fork RT64, commit d6e671e, diff `notes/patches/rt64-line-width.diff`) : formule lue dans le microcode, 1,5 + 0,5 × wd px sur l'axe mineur (wd = 1 → 2,0 px au lieu de 1,5), cohérente avec ares v148 (paraLLEl-RDP, installé dans `../tools/ares-v148/`, hors dépôt). Rapport `notes/rt64-line-width.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
 - **Correctifs connus**
-  - **Épaisseur des lignes L3DEX2** (`line3D`, fork RT64) : valeur provisoire ≈ 1,5 px à la résolution native (wd = 1) ; à régler en comparant avec un émulateur précis (LLE).
   - Limite connue de l'arrêt : un thread du jeu qui boucle sans jamais appeler libultra ne peut pas être arrêté (jamais observé).
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).

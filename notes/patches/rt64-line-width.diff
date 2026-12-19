@@ -1,0 +1,35 @@
+diff --git a/src/hle/rt64_rsp.cpp b/src/hle/rt64_rsp.cpp
+index 109bdc3..ef19681 100644
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -1228,11 +1228,11 @@ namespace RT64 {
+         drawIndexedTri(a, b, c, false);
+     }
+ 
+-    // Width in N64 screen pixels of a line drawn by G_LINE3D for the width parameter of the command.
+-    // TODO: Provisional formula (wd = 1 gives 1.5 pixels). It must be validated against a LLE emulator (e.g. ares or
+-    // ParaLLEl-RDP) on a game that uses gSPLineW3D. GLideN64 uses 1.5 + wd * 0.5 instead, which gives 2.0 for wd = 1.
++    // Width in N64 screen pixels of a line drawn by G_LINE3D for the width parameter of the command, measured along the
++    // minor axis of the line. The L3DEX2 microcode loads the parameter as a signed byte, adds 3 and offsets both edges
++    // by the result in 10.2 fixed point, so the total width is 2 * (wd + 3) / 4 pixels.
+     static float lineWidthFromParameter(uint8_t widthParam) {
+-        return 1.0f + float(widthParam) * 0.5f;
++        return float(int8_t(widthParam) + 3) * 0.5f;
+     }
+ 
+     void RSP::drawLine(uint32_t a, uint32_t b, uint8_t widthParam) {
+@@ -1274,9 +1274,11 @@ namespace RT64 {
+         const hlslpp::float2 screenB = workload.drawData.posScreen[globalB].xy;
+         const float halfWidth = lineWidthFromParameter(widthParam) * 0.5f;
+         const hlslpp::float2 delta = screenB - screenA;
+-        const float length = hlslpp::length(delta);
+-        const hlslpp::float2 normal = (length > 1e-6f) ? (hlslpp::float2(-delta.y, delta.x) / length) : hlslpp::float2(0.0f, 1.0f);
+-        const hlslpp::float2 offset = normal * halfWidth;
++
++        // Like the microcode, offset the edges along the minor axis of the line instead of its normal: vertically if the
++        // line is mostly horizontal and horizontally otherwise.
++        const bool horizontalMajor = std::abs(float(delta.x)) > std::abs(float(delta.y));
++        const hlslpp::float2 offset = horizontalMajor ? hlslpp::float2(0.0f, halfWidth) : hlslpp::float2(halfWidth, 0.0f);
+ 
+         // Quad in cyclic order: A + offset, A - offset, B - offset, B + offset.
+         uint32_t quad[4];
