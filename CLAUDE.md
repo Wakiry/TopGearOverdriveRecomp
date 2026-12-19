@@ -69,7 +69,6 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 
 ### À faire
 - [ ] **Couleurs des étincelles selon le terrain** (L3DEX2 / `line3D`, fork RT64) : collisions sur une piste enneigée → traits bleu-blanc ; sur terre/herbe → traits bruns/verts (orange et bleu déjà vus, voir Validés).
-- [ ] **Pluie** (L3DEX2 / `line3D`) : course sur une piste pluvieuse → traits de pluie visibles (jamais affichés avant), sans ralentissement.
 - [ ] **Haute résolution + MSAA x4** (réglages par défaut) : image plus nette qu'avant, bords lisses, sans défaut dans les menus, le HUD ni les courses.
 - [ ] **Fenêtre agrandie ou maximisée** en cours de jeu : l'image s'adapte, sans ralentissement.
 - [ ] **Épaisseur des lignes** (fork RT64, 2,0 px N64) : étincelles un peu plus épaisses qu'avant, sans défaut visible ; à regarder aussi sur la pluie.
@@ -87,6 +86,8 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 19/12/2026 : flèche des menus, plus de retour en arrière.
 - ✅ 19/12/2026 : transitions entre écrans (glissement, plus de voiture incomplète à l'entrée de Car Select).
 - ✅ 19/12/2026 : plusieurs courses d'affilée, sans crash ni ralentissement progressif.
+- ✅ 19/12/2026 : pluie visible pendant une course complète (vérifiée par Claude, à la demande de l'utilisateur, sur sa vidéo et le journal de la même session : 80 à 100 lignes par image, 25 display lists/s et 50 VI/s stables). Non comparée à ares.
+- ✅ 19/12/2026 : bords des textures en course (halo rond, pastille « 1 » entière, jauge continue, plus de trait fin à droite des chiffres et de la flèche), sans défaut nouveau.
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -118,6 +119,8 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 19/12/2026 : **Saut de la flèche des menus** : défaut du jeu d'origine (`func_8001F1DC` relance l'animation depuis la dernière ligne atteinte). Corrigé par un hook (0x8001F2AC, `tgo_menu_cursor_retarget` dans `src/platform_sdl.cpp`). Rapport `notes/menu-cursor-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Ligne blanche en haut des menus 640x480** : en mode entrelacé, `VI::fbAddress()` de RT64 retranchait un pas VI (2 lignes) au lieu d'une ligne → image GPU jamais trouvée, affichage de la RDRAM en 640x480 (fin du tampon de profondeur visible en haut, menus hors haute résolution). Corrigé dans le fork RT64 (`src/hle/rt64_vi.cpp`), commit 49faf37, diff `notes/patches/rt64-vi-interlaced-address.diff`. Rapport `notes/menu-top-line-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Transitions entre écrans** : le jeu fait glisser l'image (`hStart`, `func_800016BC`), effet ignoré par RT64, et change de mode vidéo pendant la sortie → deux premières images incomplètes de Car Select visibles (voiture seule, profondeur non effacée). Corrigé : glissement dans le fork RT64 (`src/hle/rt64_vi.cpp`, même diff que la ligne blanche) et image masquée jusqu'au début de l'entrée (hooks 0x800074D0 et 0x80001884, `tgo_transition_*`). Fork : commit 49faf37. Rapport `notes/screen-transition-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 19/12/2026 : **Dernier texel des textures en clamp** : RT64 calculait une taille trop petite d'un texel (tuiles du jeu décalées d'un demi-texel) → halo du joueur carré, pastille coupée, marche dans la jauge. Corrigé dans le fork RT64 (`src/hle/rt64_state.cpp`, commit 4d867c2), diff `notes/patches/rt64-clamp-tile-size.diff`. Conforme à ares au départ de course. Rapport `notes/hud-seams-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 19/12/2026 : **Trait fin à droite des chiffres et de la flèche de la jauge** : texture du jeu en répétition, le filtre mélangeait le bord opposé. Corrigé dans le fork RT64 (clamp des sprites dessinés sans profondeur, `rect.clampSpriteEdges`, commit cff8015), même diff et même rapport. ✅ Validé par l'utilisateur le 19/12/2026.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
@@ -130,6 +133,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
+  - **Textures plus nettes en haute résolution** : RT64 choisit les mipmaps comme en 320x240 ; essayer `textureLOD.scale = true` (non testé, cf. `notes/hud-seams-eu.md`).
   - **Écran large / ultrawide** : support RT64 limité selon les jeux → patches du jeu par nom de symbole (commandes GBI étendues RT64).
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.

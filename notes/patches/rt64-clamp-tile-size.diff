@@ -1,0 +1,175 @@
+diff --git a/src/common/rt64_enhancement_configuration.cpp b/src/common/rt64_enhancement_configuration.cpp
+index 1194a96..3d72a79 100644
+--- a/src/common/rt64_enhancement_configuration.cpp
++++ b/src/common/rt64_enhancement_configuration.cpp
+@@ -12,6 +12,7 @@ namespace RT64 {
+         presentation.mode = Presentation::Mode::SkipBuffering;
+         presentation.removeBlackBorders = true;
+         rect.fixRectLR = true;
++        rect.clampSpriteEdges = true;
+         f3dex.forceBranch = false;
+         s2dex.fixBilerpMismatch = true;
+         s2dex.framebufferFastPath = true;
+diff --git a/src/common/rt64_enhancement_configuration.h b/src/common/rt64_enhancement_configuration.h
+index 9ac8087..87022c6 100644
+--- a/src/common/rt64_enhancement_configuration.h
++++ b/src/common/rt64_enhancement_configuration.h
+@@ -25,6 +25,7 @@ namespace RT64 {
+         
+         struct Rect {
+             bool fixRectLR;
++            bool clampSpriteEdges;
+         };
+ 
+         struct F3DEX {
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+index 9ab24f8..1a2ef89 100644
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -156,6 +156,73 @@ namespace RT64 {
+         return true;
+     }
+ 
++    static uint8_t nativeSamplerFromAddressing(uint8_t cms, uint8_t cmt) {
++        switch (cms) {
++        case G_TX_WRAP:
++            switch (cmt) {
++            case G_TX_WRAP:                  return NATIVE_SAMPLER_WRAP_WRAP;
++            case G_TX_MIRROR:                return NATIVE_SAMPLER_WRAP_MIRROR;
++            case G_TX_CLAMP:                 return NATIVE_SAMPLER_WRAP_CLAMP;
++            case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_WRAP_CLAMP;
++            default:                         return NATIVE_SAMPLER_NONE;
++            }
++        case G_TX_MIRROR:
++            switch (cmt) {
++            case G_TX_WRAP:                  return NATIVE_SAMPLER_MIRROR_WRAP;
++            case G_TX_MIRROR:                return NATIVE_SAMPLER_MIRROR_MIRROR;
++            case G_TX_CLAMP:                 return NATIVE_SAMPLER_MIRROR_CLAMP;
++            case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_MIRROR_CLAMP;
++            default:                         return NATIVE_SAMPLER_NONE;
++            }
++        case G_TX_CLAMP:
++        case (G_TX_MIRROR | G_TX_CLAMP):
++            switch (cmt) {
++            case G_TX_WRAP:                  return NATIVE_SAMPLER_CLAMP_WRAP;
++            case G_TX_MIRROR:                return NATIVE_SAMPLER_CLAMP_MIRROR;
++            case G_TX_CLAMP:                 return NATIVE_SAMPLER_CLAMP_CLAMP;
++            case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_CLAMP_CLAMP;
++            default:                         return NATIVE_SAMPLER_NONE;
++            }
++        default:
++            return NATIVE_SAMPLER_NONE;
++        }
++    }
++
++    // Sprites drawn as tris without depth (e.g. a HUD) whose texture coordinates never leave the tile have no use for
++    // wrapping, but bilinear filtering still blends the last half texel with the opposite edge of the texture. This is
++    // hardly noticeable at the original resolution and shows up as a thin line on the edge of the sprite when upscaling.
++    static void clampSpriteEdges(const DrawCallTile &callTile, interop::RDPTile &rdpTile) {
++        const LoadTile &tile = callTile.loadTile;
++        if (callTile.tileCopyUsed || callTile.rawTMEM) {
++            return;
++        }
++
++        auto canClamp = [](uint8_t cm, uint8_t mask, uint8_t shift, uint16_t ul, uint16_t lr, int minTexcoord, int maxTexcoord) {
++            // The shift is what makes the texture coordinates fit the smaller tiles used for mipmaps.
++            const int maskSize = 1 << mask;
++            const bool wrapsWholeTile = (cm == G_TX_WRAP) && (mask > 0) && ((ul >> 2) == 0) && (((lr >> 2) + 1) == maskSize);
++            return wrapsWholeTile && (minTexcoord >= 0) && (minTexcoord <= maxTexcoord) && ((maxTexcoord * ShiftScaleMap[shift]) <= maskSize);
++        };
++
++        const bool clampS = canClamp(tile.cms, tile.masks, tile.shifts, tile.uls, tile.lrs, callTile.minTexcoord.x, callTile.maxTexcoord.x);
++        const bool clampT = canClamp(tile.cmt, tile.maskt, tile.shiftt, tile.ult, tile.lrt, callTile.minTexcoord.y, callTile.maxTexcoord.y);
++        if (!clampS && !clampT) {
++            return;
++        }
++
++        if (clampS) {
++            rdpTile.cms |= G_TX_CLAMP;
++        }
++
++        if (clampT) {
++            rdpTile.cmt |= G_TX_CLAMP;
++        }
++
++        if (rdpTile.nativeSampler != NATIVE_SAMPLER_NONE) {
++            rdpTile.nativeSampler = nativeSamplerFromAddressing(uint8_t(rdpTile.cms), uint8_t(rdpTile.cmt));
++        }
++    }
++
+     void State::loadDrawState() {
+         const bool gpuCopiesEnabled = ext.emulatorConfig->framebuffer.copyWithGPU;
+         bool textureCheck = false;
+@@ -284,8 +351,8 @@ namespace RT64 {
+                     // Estimate sampling width and height based on masks ands tiles, whichever are smaller.
+                     const bool clampS = (tile.masks == 0) || (tile.cms & G_TX_CLAMP);
+                     const bool clampT = (tile.maskt == 0) || (tile.cmt & G_TX_CLAMP);
+-                    const int32_t tileWidth = clampS ? std::max((tile.lrs - tile.uls + 4) / 4, 1) : 0xFFFF;
+-                    const int32_t tileHeight = clampT ? std::max((tile.lrt - tile.ult + 4) / 4, 1) : 0xFFFF;
++                    const int32_t tileWidth = clampS ? std::max((tile.lrs >> 2) - (tile.uls >> 2) + 1, 1) : 0xFFFF;
++                    const int32_t tileHeight = clampT ? std::max((tile.lrt >> 2) - (tile.ult >> 2) + 1, 1) : 0xFFFF;
+                     const int32_t maskWidth = (tile.masks > 0) ? static_cast<int32_t>(1 << tile.masks) : 0xFFFF;
+                     const int32_t maskHeight = (tile.maskt > 0) ? static_cast<int32_t>(1 << tile.maskt) : 0xFFFF;
+                     dstCallTile.sampleWidth = static_cast<uint16_t>(std::min(tileWidth, maskWidth));
+@@ -391,38 +458,6 @@ namespace RT64 {
+                     }
+ 
+                     if (nativeSamplerSupported) {
+-                        auto nativeSamplerFromAddressing = [](uint8_t cms, uint8_t cmt) {
+-                            switch (cms) {
+-                            case G_TX_WRAP:
+-                                switch (cmt) {
+-                                case G_TX_WRAP:                  return NATIVE_SAMPLER_WRAP_WRAP;
+-                                case G_TX_MIRROR:                return NATIVE_SAMPLER_WRAP_MIRROR;
+-                                case G_TX_CLAMP:                 return NATIVE_SAMPLER_WRAP_CLAMP;
+-                                case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_WRAP_CLAMP;
+-                                default:                         return NATIVE_SAMPLER_NONE;
+-                                }
+-                            case G_TX_MIRROR:
+-                                switch (cmt) {
+-                                case G_TX_WRAP:                  return NATIVE_SAMPLER_MIRROR_WRAP;
+-                                case G_TX_MIRROR:                return NATIVE_SAMPLER_MIRROR_MIRROR;
+-                                case G_TX_CLAMP:                 return NATIVE_SAMPLER_MIRROR_CLAMP;
+-                                case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_MIRROR_CLAMP;
+-                                default:                         return NATIVE_SAMPLER_NONE;
+-                                }
+-                            case G_TX_CLAMP:
+-                            case (G_TX_MIRROR | G_TX_CLAMP):
+-                                switch (cmt) {
+-                                case G_TX_WRAP:                  return NATIVE_SAMPLER_CLAMP_WRAP;
+-                                case G_TX_MIRROR:                return NATIVE_SAMPLER_CLAMP_MIRROR;
+-                                case G_TX_CLAMP:                 return NATIVE_SAMPLER_CLAMP_CLAMP;
+-                                case (G_TX_MIRROR | G_TX_CLAMP): return NATIVE_SAMPLER_CLAMP_CLAMP;
+-                                default:                         return NATIVE_SAMPLER_NONE;
+-                                }
+-                            default:
+-                                return NATIVE_SAMPLER_NONE;
+-                            }
+-                        };
+-
+                         uint8_t nativeCms = (tile.masks == 0) ? (tile.cms | G_TX_CLAMP) : tile.cms;
+                         uint8_t nativeCmt = (tile.maskt == 0) ? (tile.cmt | G_TX_CLAMP) : tile.cmt;
+                         dstRDPTile.nativeSampler = nativeSamplerFromAddressing(nativeCms, nativeCmt);;
+@@ -975,6 +1010,14 @@ namespace RT64 {
+                         rawVertexIndex += callDesc.triangleCount * 3;
+                     }
+ 
++                    const bool usesDepth = callDesc.otherMode.zCmp() || callDesc.otherMode.zUpd();
++                    if (ext.enhancementConfig->rect.clampSpriteEdges && proj.usesViewport() && !usesDepth) {
++                        for (uint32_t t = 0; t < callDesc.tileCount; t++) {
++                            const uint32_t tileIndex = callDesc.tileIndex + t;
++                            clampSpriteEdges(workload.drawData.callTiles[tileIndex], workload.drawData.rdpTiles[tileIndex]);
++                        }
++                    }
++
+                     shaderDesc.colorCombiner = callDesc.colorCombiner;
+                     shaderDesc.otherMode = callDesc.otherMode;
+                     shaderDesc.flags = {};
+@@ -2228,6 +2271,7 @@ namespace RT64 {
+                     ImGui::Text("Rect");
+                     ImGui::Indent();
+                     enhanceConfigChanged = ImGui::Checkbox("Fix LR with Scissor", &enhancementConfig.rect.fixRectLR) || enhanceConfigChanged;
++                    enhanceConfigChanged = ImGui::Checkbox("Clamp Sprite Edges", &enhancementConfig.rect.clampSpriteEdges) || enhanceConfigChanged;
+                     ImGui::Unindent();
+                     ImGui::Text("F3DEX");
+                     ImGui::Indent();
