@@ -221,10 +221,6 @@ size_t get_frames_remaining() {
     return SDL_GetQueuedAudioSize(g_audio_device) / (2 * sizeof(int16_t));
 }
 
-// Seuil de FIFO pleine : 2 tampons du jeu (1152 echantillons = 576 trames
-// stereo), comme la FIFO AI a deux entrees de la console.
-constexpr size_t kAiFifoFullFrames = 2 * 576;
-
 // --- Fenetre / boucle principale ---------------------------------------------
 ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     SDL_SetMainReady();
@@ -316,9 +312,6 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
 
 } // namespace
 
-size_t get_frames_remaining_for_ai() { return get_frames_remaining(); }
-size_t ai_fifo_full_frames() { return kAiFifoFullFrames; }
-
 void set_window_options(const WindowOptions& options) { g_window_options = options; }
 void set_start_hook(void (*hook)(), uint32_t min_vis) { g_start_hook = hook; g_start_min_vis = min_vis; }
 void on_vi() {
@@ -348,16 +341,22 @@ void on_vi() {
         return f;
     };
     uint64_t samples;
+    uint32_t sdl_queued_frames;
     {
         std::lock_guard lock{ g_audio_mutex };
         samples = g_audio_samples_queued;
+        sdl_queued_frames = g_audio_device ? SDL_GetQueuedAudioSize(g_audio_device) / 4u : 0u;
     }
+    const uint32_t ai_status = ultramodern::get_ai_status();
     const double t = std::chrono::duration<double>(now - g_probe_t0).count();
     // D_8011D7E4 / D_80118490 : chronos de course (+= D_801021D0 par trame, unite 1/30 s).
     // D_800F8EA4 : VI comptes pour la derniere trame. D_801021D0 : pas de temps.
     // l3d=dessinees/recues (cumuls), l3d_max=maximum dessine par image depuis la ligne precedente.
-    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
+    // sdlq = trames stereo en attente dans la file SDL (latence audio hors tampon du peripherique),
+    // ai = AI_STATUS simule par ultramodern (8 = FIFO pleine, 4 = un seul tampon, 0 = vide).
+    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
         t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
+        sdl_queued_frames, ai_status >> 28,
         rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u),
         static_cast<unsigned long long>(g_l3d_drawn.load()), static_cast<unsigned long long>(g_l3d_emitted.load()),
         g_l3d_drawn_max_dl.exchange(0));
@@ -444,9 +443,9 @@ void shutdown() {
 
 } // namespace tgo::platform
 
-// Statut AI simule, appele par les hooks N64Recomp de func_8003FABC
-// (cf. recomp/versions/eu/tgo_eu.toml). Bit 31 = AI_STATUS_FIFO_FULL.
-extern "C" uint32_t tgo_ai_status(void) {
-    const size_t queued = tgo::platform::get_frames_remaining_for_ai();
-    return queued >= tgo::platform::ai_fifo_full_frames() ? 0x80000000u : 0u;
+// Diagnostic : appele par le hook N64Recomp au debut de assert (0x800093E0,
+// cf. recomp/versions/eu/tgo_eu.toml). Le jeu se bloque ensuite (boucle infinie).
+extern "C" void tgo_game_assert(uint32_t line, uint32_t caller) {
+    std::fprintf(stderr, "[tgo] assert du jeu : ligne 0x%X, appelant 0x%08X\n", line, caller);
+    std::fflush(stderr);
 }

@@ -66,7 +66,7 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Étincelles de collision** (L3DEX2 / `line3D`, fork RT64) : en course, heurter murs et adversaires → gerbes de traits jaune-orangé (bleu-blanc sur neige, brun sur terre).
+- [ ] **Couleurs des étincelles selon le terrain** (L3DEX2 / `line3D`, fork RT64) : collisions sur une piste enneigée → traits bleu-blanc ; sur terre/herbe → traits bruns/verts (orange et bleu déjà vus, voir Validés).
 - [ ] **Pluie** (L3DEX2 / `line3D`) : course sur une piste pluvieuse → traits de pluie visibles (jamais affichés avant), sans ralentissement.
 - [ ] **Plusieurs courses d'affilée / championnat complet** : stabilité, pas de crash ni de fuite.
 - [ ] **Chrono final** : noter le temps affiché à l'arrivée et la dernière valeur `race_a`/`race_b` de `--timing-log` (identifier temps total vs temps du tour).
@@ -78,6 +78,9 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 18/12/2026 : course au clavier.
 - ✅ 18/12/2026 : sauvegarde du championnat conservée.
 - ✅ 18/12/2026 : lancement des courses depuis Track Select et menus 640x480 (étape 12).
+- ✅ 19/12/2026 : son en course normale (statut AI du fork, sans hooks).
+- ✅ 19/12/2026 : étincelles visibles en course : orange au contact du sol et des adversaires, parfois bleues avec les adversaires.
+- ✅ 19/12/2026 : fermeture du jeu propre (arrêt/join des threads du fork ; moment exact de la fermeture non précisé).
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -91,20 +94,25 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 6. **Recompilation** : `recomp/versions/eu/tgo_eu.toml` → `recomp/versions/eu/generated/` (551 fonctions, 0 erreur ; renommages anti-conflit libc, 7 hooks d'attente active, 2 hooks AI). Rapport `notes/recomp-eu-pass1.md`.
 7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/tgo_eu.exe` (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
 8. **Fork N64ModernRuntime** : branche locale `tgo-fixes`, commit c4dab91 (`thread_queue_remove` + arrêt/join du thread timer avant libération de la RDRAM ; 13/13 arrêts en code 0). Diff `notes/patches/n64modernruntime-tgo-fixes.diff`, rapport `notes/ultramodern-fixes.md`. Option `TGO_ULTRAMODERN_THREADQUEUE_FIX` à OFF (fichier `src/runtime_fixes/thread_queue.cpp` conservé, inutilisé).
-9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Les 2 hooks AI restent nécessaires (`osAiGetStatus_recomp` de librecomp renvoie toujours 0).
+9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Hooks AI retirés à l'étape 13.
 10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.
 11. **Cadence PAL 50 Hz** : le jeu calcule son pas de temps à partir des VI (`func_800018D4`) ; ultramodern envoyait 60 VI/s en dur → jeu 1,2× trop rapide (mesuré par l'utilisateur : 55 s réelles ≈ 66 s jeu). Fork `tgo-fixes` : API `ultramodern::set_native_vi_rate()` (défaut 60), commit 0eab2e2 (diff `notes/patches/n64modernruntime-native-vi-rate.diff`). Hôte : `vi_rate_hz` par version (EU 50, US/JP 60). Mesuré : 50,00 VI/s, temps jeu / temps réel = 1,000, audio temps réel. Rapport `notes/pal-50hz-eu.md`. ✅ Validé en course par l'utilisateur le 17/12/2026 avec `--timing-log` : `race_b` avance de 88 s en 88 s réelles. Sens exact de `race_a`/`race_b` (D_80118490 / D_8011D7E4 : temps total ou temps du tour ?) à confirmer.
 
 12. **Échelle VI (osViSetYScale)** : en course, le jeu affiche du 320x240 en mode PAL LAN1 (285 lignes) étiré par `osViSetYScale(0.8333)` (`func_80006AC0`) ; ultramodern l'ignorait → RT64 lisait 320x288 : 3 images de RDRAM parasite au départ de course et image non étirée (bande noire en bas). Fork `tgo-fixes` (commit 3be4c6d, diff `notes/patches/n64modernruntime-vi-scale.diff`) : `osViSetX/YScale` comme libultra 2.0I (yScale 0x355 en course), `osViSetMode` remet l'état VI, `update_vi` sous `message_mutex`. Journal `[vi]` sous `--timing-log` (`src/platform_sdl.*`, `src/renderer_rt64.cpp`). ✅ Validé par l'utilisateur le 18/12/2026 (départs de course et menus). Rapports `notes/vi-race-transition-eu.md`, `notes/vi-runtime-eu.md`, `notes/vi-scale-fix-eu.md`.
+13. **Statut AI et arrêt des threads** (fork N64ModernRuntime `tgo-fixes`) :
+    - Commit 3befe19 : file AI simulée comme la console (2 tampons, bits FULL/BUSY ; événement AI au début de lecture d'un tampon, plus à chaque VI). Les 2 hooks AI du TOML et l'ancien code hôte (`tgo_ai_status`) sont retirés. Mesuré : 44 098 éch./s, 50,0 VI/s, file SDL ≤ 52 ms.
+    - Commit 0bb5710 : à la fermeture, tous les threads du jeu sont réveillés, arrêtés et joints avant la libération de la RDRAM (garde 5 s ; 15/15 arrêts en code 0).
+    - Diagnostic : hook sur l'assert du jeu (0x800093E0, `tgo_game_assert`), champs `sdlq=`/`ai=` sous `--timing-log`.
+    - ✅ Son et fermeture validés par l'utilisateur le 19/12/2026. Rapport `notes/runtime-fixes-ai-threads.md`, diffs `notes/patches/n64modernruntime-ai-status.diff` et `-thread-join.diff`.
+
 ### En cours
 - 🔧 18/12/2026 : L3DEX2 fifo 2.06 + `line3D` dans le fork RT64 `tgo-fixes` (commit 67747c5, diff `notes/patches/rt64-l3dex2-line3d.diff`) : étincelles de collision visibles dans la démo (225/225 lignes dessinées, sortie code 0). Compteur `l3d=` sous `--timing-log`. À valider par l'utilisateur : collisions en course + piste pluvieuse (pluie non testée). Rapports `notes/l3dex2-usage-eu.md`, `notes/rt64-line3d-study.md`, `notes/rt64-line3d-impl.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
 - **Correctifs connus**
-  - Implémenter correctement `osAiGetStatus_recomp` dans le fork (`librecomp/src/ai.cpp`, renvoie toujours 0 aujourd'hui) pour pouvoir retirer les 2 hooks AI du TOML (`func_8003FABC`).
   - **Épaisseur des lignes L3DEX2** (`line3D`, fork RT64) : valeur provisoire ≈ 1,5 px à la résolution native (wd = 1) ; à régler en comparant avec un émulateur précis (LLE).
-  - Risque théorique : les threads de jeu ne sont pas joints avant la libération de la RDRAM (à discuter avec l'amont).
+  - Limite connue de l'arrêt : un thread du jeu qui boucle sans jamais appeler libultra ne peut pas être arrêté (jamais observé).
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
   - Revoir 3 frontières jeu incertaines (game, displayobj, list) et séparer les fichiers sans assert (entre shop et vehicle).

@@ -144,32 +144,23 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 # ---------------------------------------------------------------------------
 # Statut AI (FIFO audio)
 # ---------------------------------------------------------------------------
-# osAiGetStatus (0x80046210) lit AI_STATUS_REG (lui/ori 0xA450000C). Le symbole
-# a longtemps ete nomme osAiGetLength par erreur ; corrige dans symbol_addrs.txt
-# et splat.yaml (subsegment libultra/aigetstat). Le jeu teste le bit 31
-# (AI_STATUS_FIFO_FULL) apres chaque osAiSetNextBuffer pour savoir s'il doit
-# attendre l'evenement AI. Or osAiGetStatus_recomp (librecomp/src/ai.cpp)
-# renvoie toujours 0 (« jamais pleine ») : sans correctif, le thread audio
-# remplit sans fin (~186 000 tampons/s constates). Ces deux hooks restent donc
-# necessaires : la valeur de retour est remplacee par un statut simule par
-# l'hote (tgo_ai_status, src/platform_sdl.cpp). Ils pourront etre retires si
-# osAiGetStatus_recomp est implemente correctement (fork tgo-fixes).
-[[patches.hook]]
-# 0x8003FB5C - bgez $v0 apres osAiGetStatus
-func = "func_8003FABC"
-before_vram = 0x8003FB5C
-text = "{ extern uint32_t tgo_ai_status(void); ctx->r2 = (int32_t)tgo_ai_status(); }"
+# osAiGetStatus (0x80046210) lit AI_STATUS_REG. func_8003FABC (thread audio)
+# envoie un tampon de 0x900 octets (576 trames stereo, 26 ms a 22 050 Hz),
+# vide la file AI sans bloquer, attend un message AI si la FIFO est pleine
+# (bit 31), puis exige qu'elle ne le soit plus (sinon assert ligne 0xB9).
+# Les 2 hooks qui simulaient ce statut (0x8003FB5C et 0x8003FB78, appel a
+# tgo_ai_status) ont ete retires le 18/12/2026 : le fork tgo-fixes de
+# N64ModernRuntime modelise desormais la FIFO AI a 2 entrees
+# (ultramodern/src/audio.cpp) : osAiGetStatus_recomp renvoie FULL/BUSY selon
+# les tampons non encore consommes par l'hote, et l'evenement AI est envoye au
+# debut de lecture de chaque tampon (et non plus a chaque VI).
+# Cf. notes/runtime-fixes-ai-threads.md.
 
 [[patches.hook]]
-# 0x8003FB78 - and $v0, $v0, $s0(0x80000000) apres le second appel, qui suit
-# l'attente d'une interruption AI. Sur console, l'interruption AI signale la
-# fin d'un tampon : la FIFO n'est alors plus pleine. Ici les messages AI suivent
-# le VI (ultramodern, 60/s) et non la fin d'un tampon de 26 ms : tant que la
-# file audio de l'hote est pleine, on re-attend un message AI (osRecvMesg
-# bloquant sur $s1 = file AI, les autres threads tournent), puis on renvoie
-# "non plein". Evite le chemin d'erreur func_800093E0(..., 0xB9) et cale la
-# production audio sur la lecture reelle. a0-a2/v0 sont deja ecrases par le
-# jal precedent (ABI), le code suivant les recharge.
-func = "func_8003FABC"
-before_vram = 0x8003FB78
-text = "{ extern uint32_t tgo_ai_status(void); while (tgo_ai_status() & 0x80000000u) { ctx->r4 = ctx->r17; ctx->r5 = 0; ctx->r6 = 1; osRecvMesg_recomp(rdram, ctx); } ctx->r2 = 0; }"
+# 0x800093E0 - assert du jeu (osSyncPrintf puis boucle infinie) : diagnostic
+# seulement, journalise la ligne (a2) et l'appelant (ra) avant le blocage
+# (tgo_game_assert, src/platform_sdl.cpp).
+# Le comportement du jeu est inchange.
+func = "assert"
+before_vram = 0x800093E0
+text = "{ extern void tgo_game_assert(uint32_t, uint32_t); tgo_game_assert((uint32_t)ctx->r6, (uint32_t)ctx->r31); }"

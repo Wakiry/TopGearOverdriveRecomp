@@ -46,8 +46,4 @@ void set_auto_quit_ms(uint32_t ms);
 
 void shutdown();
 
-// Pour tgo_ai_status (statut AI simule) : trames en attente cote SDL et seuil.
-size_t get_frames_remaining_for_ai();
-size_t ai_fifo_full_frames();
-
 } // namespace tgo::platform
