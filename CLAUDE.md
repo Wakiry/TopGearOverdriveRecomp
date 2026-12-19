@@ -49,6 +49,8 @@
 - Python : `py -m pip install splat64[mips]`
 - Configuration CMake : `cmake -S . -B build -G Ninja`
 - Build : `cmake --build build`
+- Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
+- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
@@ -68,8 +70,8 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 ### À faire
 - [ ] **Couleurs des étincelles selon le terrain** (L3DEX2 / `line3D`, fork RT64) : collisions sur une piste enneigée → traits bleu-blanc ; sur terre/herbe → traits bruns/verts (orange et bleu déjà vus, voir Validés).
 - [ ] **Pluie** (L3DEX2 / `line3D`) : course sur une piste pluvieuse → traits de pluie visibles (jamais affichés avant), sans ralentissement.
-- [ ] **Plusieurs courses d'affilée / championnat complet** : stabilité, pas de crash ni de fuite.
-- [ ] **Chrono final** : noter le temps affiché à l'arrivée et la dernière valeur `race_a`/`race_b` de `--timing-log` (identifier temps total vs temps du tour).
+- [ ] **Haute résolution + MSAA x4** (réglages par défaut) : image plus nette qu'avant, bords lisses, sans défaut dans les menus, le HUD ni les courses.
+- [ ] **Fenêtre agrandie ou maximisée** en cours de jeu : l'image s'adapte, sans ralentissement.
 - [ ] **Épaisseur des lignes** (fork RT64, 2,0 px N64) : étincelles un peu plus épaisses qu'avant, sans défaut visible ; à regarder aussi sur la pluie.
 
 ### Validés
@@ -81,6 +83,10 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 19/12/2026 : son en course normale (statut AI du fork, sans hooks).
 - ✅ 19/12/2026 : étincelles visibles en course : orange au contact du sol et des adversaires, parfois bleues avec les adversaires.
 - ✅ 19/12/2026 : fermeture du jeu propre (arrêt/join des threads du fork ; moment exact de la fermeture non précisé).
+- ✅ 19/12/2026 : Car Select et Track Select sans ligne blanche en haut.
+- ✅ 19/12/2026 : flèche des menus, plus de retour en arrière.
+- ✅ 19/12/2026 : transitions entre écrans (glissement, plus de voiture incomplète à l'entrée de Car Select).
+- ✅ 19/12/2026 : plusieurs courses d'affilée, sans crash ni ralentissement progressif.
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -96,7 +102,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 8. **Fork N64ModernRuntime** : branche locale `tgo-fixes`, commit c4dab91 (`thread_queue_remove` + arrêt/join du thread timer avant libération de la RDRAM ; 13/13 arrêts en code 0). Diff `notes/patches/n64modernruntime-tgo-fixes.diff`, rapport `notes/ultramodern-fixes.md`. Option `TGO_ULTRAMODERN_THREADQUEUE_FIX` à OFF (fichier `src/runtime_fixes/thread_queue.cpp` conservé, inutilisé).
 9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Hooks AI retirés à l'étape 13.
 10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.
-11. **Cadence PAL 50 Hz** : le jeu calcule son pas de temps à partir des VI (`func_800018D4`) ; ultramodern envoyait 60 VI/s en dur → jeu 1,2× trop rapide (mesuré par l'utilisateur : 55 s réelles ≈ 66 s jeu). Fork `tgo-fixes` : API `ultramodern::set_native_vi_rate()` (défaut 60), commit 0eab2e2 (diff `notes/patches/n64modernruntime-native-vi-rate.diff`). Hôte : `vi_rate_hz` par version (EU 50, US/JP 60). Mesuré : 50,00 VI/s, temps jeu / temps réel = 1,000, audio temps réel. Rapport `notes/pal-50hz-eu.md`. ✅ Validé en course par l'utilisateur le 17/12/2026 avec `--timing-log` : `race_b` avance de 88 s en 88 s réelles. Sens exact de `race_a`/`race_b` (D_80118490 / D_8011D7E4 : temps total ou temps du tour ?) à confirmer.
+11. **Cadence PAL 50 Hz** : le jeu calcule son pas de temps à partir des VI (`func_800018D4`) ; ultramodern envoyait 60 VI/s en dur → jeu 1,2× trop rapide (mesuré par l'utilisateur : 55 s réelles ≈ 66 s jeu). Fork `tgo-fixes` : API `ultramodern::set_native_vi_rate()` (défaut 60), commit 0eab2e2 (diff `notes/patches/n64modernruntime-native-vi-rate.diff`). Hôte : `vi_rate_hz` par version (EU 50, US/JP 60). Mesuré : 50,00 VI/s, temps jeu / temps réel = 1,000, audio temps réel. Rapport `notes/pal-50hz-eu.md`. ✅ Validé en course par l'utilisateur le 17/12/2026 avec `--timing-log` : `race_b` avance de 88 s en 88 s réelles. Vitesse confirmée le 19/12/2026 par la vidéo d'une course complète (chrono affiché = temps réel). `race_a`/`race_b` n'étaient pas des chronos de course, renommés `since_finish` (D_8011D7E4, temps depuis l'arrivée) et `scene_timer` (D_80118490, minuterie de scène) ; le HUD n'affiche que le temps du tour.
 
 12. **Échelle VI (osViSetYScale)** : en course, le jeu affiche du 320x240 en mode PAL LAN1 (285 lignes) étiré par `osViSetYScale(0.8333)` (`func_80006AC0`) ; ultramodern l'ignorait → RT64 lisait 320x288 : 3 images de RDRAM parasite au départ de course et image non étirée (bande noire en bas). Fork `tgo-fixes` (commit 3be4c6d, diff `notes/patches/n64modernruntime-vi-scale.diff`) : `osViSetX/YScale` comme libultra 2.0I (yScale 0x355 en course), `osViSetMode` remet l'état VI, `update_vi` sous `message_mutex`. Journal `[vi]` sous `--timing-log` (`src/platform_sdl.*`, `src/renderer_rt64.cpp`). ✅ Validé par l'utilisateur le 18/12/2026 (départs de course et menus). Rapports `notes/vi-race-transition-eu.md`, `notes/vi-runtime-eu.md`, `notes/vi-scale-fix-eu.md`.
 13. **Statut AI et arrêt des threads** (fork N64ModernRuntime `tgo-fixes`) :
@@ -108,6 +114,10 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 ### En cours
 - 🔧 18/12/2026 : L3DEX2 fifo 2.06 + `line3D` dans le fork RT64 `tgo-fixes` (commit 67747c5, diff `notes/patches/rt64-l3dex2-line3d.diff`) : étincelles de collision visibles dans la démo (225/225 lignes dessinées, sortie code 0). Compteur `l3d=` sous `--timing-log`. À valider par l'utilisateur : collisions en course + piste pluvieuse (pluie non testée). Rapports `notes/l3dex2-usage-eu.md`, `notes/rt64-line3d-study.md`, `notes/rt64-line3d-impl.md`.
 - 🔧 19/12/2026 : **Épaisseur des lignes L3DEX2** (fork RT64, commit d6e671e, diff `notes/patches/rt64-line-width.diff`) : formule lue dans le microcode, 1,5 + 0,5 × wd px sur l'axe mineur (wd = 1 → 2,0 px au lieu de 1,5), cohérente avec ares v148 (paraLLEl-RDP, installé dans `../tools/ares-v148/`, hors dépôt). Rapport `notes/rt64-line-width.md`.
+- 🔧 19/12/2026 : **Haute résolution et MSAA** : fenêtre compatible DPI, réglages `graphics.json` et ligne de commande, MSAA x4 par défaut, suréchantillonnage (fork RT64, commit cec9e12, diff `notes/patches/rt64-window-scale-ssaa.diff`). Cadence pleine sur RTX 4080 dans toutes les configurations. Rapport `notes/graphics-settings.md`.
+- 🔧 19/12/2026 : **Saut de la flèche des menus** : défaut du jeu d'origine (`func_8001F1DC` relance l'animation depuis la dernière ligne atteinte). Corrigé par un hook (0x8001F2AC, `tgo_menu_cursor_retarget` dans `src/platform_sdl.cpp`). Rapport `notes/menu-cursor-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 19/12/2026 : **Ligne blanche en haut des menus 640x480** : en mode entrelacé, `VI::fbAddress()` de RT64 retranchait un pas VI (2 lignes) au lieu d'une ligne → image GPU jamais trouvée, affichage de la RDRAM en 640x480 (fin du tampon de profondeur visible en haut, menus hors haute résolution). Corrigé dans le fork RT64 (`src/hle/rt64_vi.cpp`), commit 49faf37, diff `notes/patches/rt64-vi-interlaced-address.diff`. Rapport `notes/menu-top-line-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 19/12/2026 : **Transitions entre écrans** : le jeu fait glisser l'image (`hStart`, `func_800016BC`), effet ignoré par RT64, et change de mode vidéo pendant la sortie → deux premières images incomplètes de Car Select visibles (voiture seule, profondeur non effacée). Corrigé : glissement dans le fork RT64 (`src/hle/rt64_vi.cpp`, même diff que la ligne blanche) et image masquée jusqu'au début de l'entrée (hooks 0x800074D0 et 0x80001884, `tgo_transition_*`). Fork : commit 49faf37. Rapport `notes/screen-transition-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
@@ -120,7 +130,6 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
-  - **Rendu haute résolution** (suréchantillonnage, MSAA) : options RT64, utilisables sans patch.
   - **Écran large / ultrawide** : support RT64 limité selon les jeux → patches du jeu par nom de symbole (commandes GBI étendues RT64).
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.

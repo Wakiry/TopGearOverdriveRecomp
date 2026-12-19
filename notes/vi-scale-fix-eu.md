@@ -36,7 +36,7 @@ Changements de registres (origin exclu) :
 - Cadence : vi=3952 à t=79,01 s (50,0 VI/s) ; échantillons 3 482 496 / 79 s ≈ 44 080/s (inchangé).
 - Sortie : arrêt contrôlé --quit-after, code 0.
 
-## Captures (notes/screens/, ignoré par git)
+## Captures (notes/screens/, supprimées depuis)
 - `vi-scale-t060,0.png`, `t065,0`, `t075,0` : course démo, l'image 4:3 remplit toute la hauteur (plus de bande noire en bas).
 - `t025,0` à `t058,0` : fenêtre du jeu masquée par une autre fenêtre (CopyFromScreen capture l'écran) -> inutilisables, contiennent la fenêtre de conversation. À supprimer sur confirmation.
 

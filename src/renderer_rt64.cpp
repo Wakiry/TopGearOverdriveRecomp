@@ -9,6 +9,7 @@
 #include "renderer.hpp"
 #include "platform_sdl.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -133,23 +134,41 @@ RT64::UserConfiguration::Antialiasing to_rt64_msaa(ultramodern::renderer::Antial
     }
 }
 
-void apply_config(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg) {
+constexpr int kNativeHeight = 240;
+constexpr int kMaxRenderScale = 20; // 6400x4800 pour une image 320x240
+
+// Plus petit multiple entier de 320x240 qui couvre la hauteur de la fenetre (regle de WindowIntegerScale).
+int window_scale(uint32_t window_height) {
+    return std::max(static_cast<int>((window_height + kNativeHeight - 1) / kNativeHeight), 1);
+}
+
+void apply_resolution(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg, uint32_t window_height) {
+    int scale = 1;
+    switch (cfg.res_option) {
+        case ultramodern::renderer::Resolution::Original:   scale = 1; break;
+        case ultramodern::renderer::Resolution::Original2x: scale = 2; break;
+        default:                                            scale = window_scale(window_height); break;
+    }
+    // Surechantillonnage : RT64 rend a scale * N puis reduit d'un facteur N. N est abaisse si le
+    // total depasse kMaxRenderScale (memoire video).
+    int supersampling = std::max(cfg.ds_option, 1);
+    while (supersampling > 1 && scale * supersampling > kMaxRenderScale) {
+        supersampling /= 2;
+    }
+    // WindowIntegerScale : RT64 calcule l'echelle de chaque image selon sa hauteur (course 320x240, menus
+    // 640x480) et la multiplie par le surechantillonnage (fork tgo-fixes).
+    uc.resolution = (cfg.res_option == ultramodern::renderer::Resolution::Auto)
+        ? RT64::UserConfiguration::Resolution::WindowIntegerScale
+        : RT64::UserConfiguration::Resolution::Manual;
+    uc.resolutionMultiplier = scale * supersampling;
+    uc.downsampleMultiplier = supersampling;
+}
+
+void apply_config(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg, uint32_t window_height) {
     uc.graphicsAPI = to_rt64_api(cfg.api_option);
     uc.developerMode = cfg.developer_mode;
     uc.antialiasing = to_rt64_msaa(cfg.msaa_option);
-    switch (cfg.res_option) {
-        case ultramodern::renderer::Resolution::Original:
-            uc.resolution = RT64::UserConfiguration::Resolution::Manual;
-            uc.resolutionMultiplier = 1.0;
-            break;
-        case ultramodern::renderer::Resolution::Original2x:
-            uc.resolution = RT64::UserConfiguration::Resolution::Manual;
-            uc.resolutionMultiplier = 2.0;
-            break;
-        default:
-            uc.resolution = RT64::UserConfiguration::Resolution::WindowIntegerScale;
-            break;
-    }
+    apply_resolution(uc, cfg, window_height);
 }
 
 class Rt64RendererContext final : public ultramodern::renderer::RendererContext {
@@ -199,7 +218,8 @@ public:
         app_config.useConfigurationFile = false;
 
         app_ = std::make_unique<RT64::Application>(core, app_config);
-        apply_config(app_->userConfig, ultramodern::renderer::get_graphics_config());
+        config_ = ultramodern::renderer::get_graphics_config();
+        apply_config(app_->userConfig, config_, window_height_);
         app_->userConfig.developerMode = developer_mode;
 
 #if defined(_WIN32)
@@ -217,6 +237,12 @@ public:
         else {
             std::printf("[tgo] RT64 initialise (API %s)\n",
                 chosen_api == UmApi::D3D12 ? "D3D12" : chosen_api == UmApi::Vulkan ? "Vulkan" : "autre");
+            // RT64 desactive le MSAA si la carte graphique ne gere pas le nombre d'echantillons demande, et
+            // l'ignore sans modifier userConfig si elle ne gere pas les positions d'echantillons.
+            disable_unsupported_msaa();
+            if (app_->userConfig.antialiasing != to_rt64_msaa(config_.msaa_option)) {
+                std::fprintf(stderr, "[tgo] MSAA demande non gere par la carte graphique : desactive\n");
+            }
         }
     }
 
@@ -230,8 +256,14 @@ public:
             return false;
         }
         // Le changement d'API graphique exige de recreer le contexte : non gere ici.
-        apply_config(app_->userConfig, new_config);
+        const auto old_msaa = app_->userConfig.antialiasing;
+        config_ = new_config;
+        apply_config(app_->userConfig, config_, window_height_);
+        disable_unsupported_msaa();
         app_->updateUserConfig(true);
+        if (app_->userConfig.antialiasing != old_msaa) {
+            app_->updateMultisampling();
+        }
         return true;
     }
 
@@ -266,6 +298,7 @@ public:
 
     void update_screen() override {
         tgo::platform::log_vi_regs_if_changed();
+        update_window_size();
         app_->updateScreen();
     }
 
@@ -283,7 +316,39 @@ public:
     float get_resolution_scale() const override { return 1.0f; }
 
 private:
+    void disable_unsupported_msaa() {
+        if (!app_->device->getCapabilities().sampleLocations) {
+            app_->userConfig.antialiasing = RT64::UserConfiguration::Antialiasing::None;
+        }
+    }
+
+    // Adapte les reglages quand la fenetre change de taille (appele sur le thread graphique).
+    void update_window_size() {
+        uint32_t width, height;
+        {
+            std::scoped_lock lock{ app_->sharedQueueResources->configurationMutex };
+            width = app_->sharedQueueResources->swapChainWidth;
+            height = app_->sharedQueueResources->swapChainHeight;
+        }
+        if (height == 0 || height == window_height_) {
+            return;
+        }
+        window_height_ = height;
+        const int old_supersampling = app_->userConfig.downsampleMultiplier;
+        apply_resolution(app_->userConfig, config_, window_height_);
+        if (app_->userConfig.downsampleMultiplier != old_supersampling) {
+            app_->updateUserConfig(true);
+        }
+        std::printf("[tgo] Fenetre %ux%u : rendu x%d (%dx%d en course), surechantillonnage x%d, MSAA x%u\n", width, height,
+            static_cast<int>(app_->userConfig.resolutionMultiplier),
+            320 * static_cast<int>(app_->userConfig.resolutionMultiplier),
+            kNativeHeight * static_cast<int>(app_->userConfig.resolutionMultiplier),
+            app_->userConfig.downsampleMultiplier, app_->userConfig.msaaSampleCount());
+    }
+
     FakeHardware hw_{};
+    ultramodern::renderer::GraphicsConfig config_{};
+    uint32_t window_height_ = 720; // remplace par la taille reelle a la premiere image
     std::unique_ptr<RT64::Application> app_;
     bool valid_ = false;
 };

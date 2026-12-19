@@ -114,6 +114,7 @@ endforeach()
 # J3/J4 : code hote commun + un executable par version
 # ---------------------------------------------------------------------------
 add_library(tgo_host STATIC
+    src/graphics_settings.cpp
     src/main.cpp
     src/platform_sdl.cpp
     src/rom_id.cpp

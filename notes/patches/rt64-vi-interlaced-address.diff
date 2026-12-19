@@ -1,0 +1,48 @@
+diff --git a/src/hle/rt64_vi.cpp b/src/hle/rt64_vi.cpp
+index a870166..f706b81 100644
+--- a/src/hle/rt64_vi.cpp
++++ b/src/hle/rt64_vi.cpp
+@@ -15,12 +15,27 @@
+ namespace RT64 {
+     // VI
+     
++    // Some games slide the whole picture to the right by increasing the start of the horizontal region while its end
++    // stays at the right edge of the screen. Returns how far the picture has moved as a fraction of its width.
++    static float horizontalSlide(const VI &vi) {
++        const int32_t ActiveWidth = 640;
++        const int32_t MinimumRightEdge = 0x2EC;
++        const int32_t regionStart = vi.hRegion.hStart;
++        const int32_t regionEnd = vi.hRegion.hEnd;
++        if (regionEnd < MinimumRightEdge) {
++            return 0.0f;
++        }
++
++        return float(std::clamp(ActiveWidth - (regionEnd - regionStart), 0, ActiveWidth)) / float(ActiveWidth);
++    }
++
+     hlslpp::float4 VI::viewRectangle() const {
+-        return { 0.0f, 0.0f, 1.0f, 1.0f };
++        return { horizontalSlide(*this), 0.0f, 1.0f, 1.0f };
+     }
+ 
+     hlslpp::float4 VI::cropRectangle() const {
+-        return { 0.0f, 0.0f, 1.0f, 1.0f };
++        const float slide = horizontalSlide(*this);
++        return { slide, 0.0f, 1.0f - slide, 1.0f };
+     }
+ 
+     float VI::gamma() const {
+@@ -81,7 +96,12 @@ namespace RT64 {
+         // Estimate the origin is off by one or two rows.
+         if (siz >= G_IM_SIZ_16b) {
+             const bool interlacedStep = status.serrate && (vCurrentLine & 0x1);
+-            const uint32_t rowBytes = width * (1U << (siz - 1));
++
++            // The stride can be double the actual row size in interlaced modes, so the width estimated by fbSize() is
++            // used instead. Otherwise the address ends up before the start of the framebuffer.
++            const uint32_t estimatedWidth = fbSize().x;
++            const uint32_t rowWidth = (estimatedWidth > 0) ? estimatedWidth : uint32_t(width);
++            const uint32_t rowBytes = rowWidth * (1U << (siz - 1));
+             const uint32_t rowCount = interlacedStep ? 2 : 1;
+             const uint32_t rowOffset = rowBytes * rowCount;
+             if (origin >= rowOffset) {

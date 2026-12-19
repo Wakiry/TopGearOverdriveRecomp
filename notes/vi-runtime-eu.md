@@ -59,7 +59,7 @@ Sémantique libultra 2.0I de la ROM (désassemblage de tgo_eu.elf) :
   **lecture brute de la RDRAM** sur fbSize (288 lignes) à partir de l'origine.
 - `shaders/VideoInterfacePS.hlsl:13-21` : échantillonne `videoResolution`(=fbSize) texels ; au-delà de la cible → noir.
 
-## 4. Explication du défaut (vidéo, notes/screens/defaut-depart-36-37-39-40.png)
+## 4. Explication du défaut (vidéo ; capture supprimée depuis)
 Cause racine : **osViSetYScale(5/6) ignoré par ultramodern** → RT64 croit le FB haut de 288 lignes au lieu de 240.
 - Image 1 (37) : VI visible sur FB1 (rempli par CPU, pas de FB RT64) → chemin RDRAM brute, 288 lignes : 0-239 =
   noir 0x0001, **240-287 = début de FB2 (FB1 + 0x25800)**, ancien contenu (texture répétée + bruit). Bande = 48/288 =

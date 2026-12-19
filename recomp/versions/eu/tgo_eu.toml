@@ -164,3 +164,34 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 func = "assert"
 before_vram = 0x800093E0
 text = "{ extern void tgo_game_assert(uint32_t, uint32_t); tgo_game_assert((uint32_t)ctx->r6, (uint32_t)ctx->r31); }"
+
+# ---------------------------------------------------------------------------
+# Corrections de comportement du jeu d'origine
+# ---------------------------------------------------------------------------
+[[patches.hook]]
+# 0x8001F2AC - changement de ligne dans un menu (fleche). Le jeu relance
+# l'animation depuis la derniere ligne atteinte (0x7C), jamais depuis la
+# position affichee : un appui pendant l'animation fait sauter la fleche en
+# arriere. Defaut present dans la ROM. tgo_menu_cursor_retarget
+# (src/platform_sdl.cpp) remplace ce depart par la position courante.
+# Cf. notes/menu-cursor-eu.md.
+func = "func_8001F1DC"
+before_vram = 0x8001F2AC
+text = "{ extern void tgo_menu_cursor_retarget(uint8_t*, uint32_t); tgo_menu_cursor_retarget(rdram, (uint32_t)ctx->r16); }"
+
+# Transition entre ecrans. Le jeu fait sortir l'image vers la droite (hStart), change de mode video pendant
+# ce mouvement, puis la fait rentrer. Les deux premieres images du nouvel ecran sont incompletes (pas de
+# fond, tampon de profondeur non efface) et restaient visibles pendant la fin de la sortie.
+# tgo_transition_* (src/platform_sdl.cpp) masque l'image du changement de mode au debut de l'entree.
+# Cf. notes/screen-transition-eu.md.
+[[patches.hook]]
+# 0x800074D0 - osViSetMode dans func_80006AC0 (reglage du mode video)
+func = "func_80006AC0"
+before_vram = 0x800074D0
+text = "{ extern void tgo_transition_mode_set(uint8_t*); tgo_transition_mode_set(rdram); }"
+
+[[patches.hook]]
+# 0x80001884 - ecriture de hStart/hEnd (v0) dans les modes VI par le thread VI
+func = "func_800016BC"
+before_vram = 0x80001884
+text = "{ extern uint32_t tgo_transition_hregion(uint8_t*, uint32_t); ctx->r2 = (int32_t)tgo_transition_hregion(rdram, (uint32_t)ctx->r2); }"

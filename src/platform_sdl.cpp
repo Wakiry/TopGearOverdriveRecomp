@@ -27,7 +27,7 @@ bool g_quit_requested = false;
 
 // --- Sonde de cadence (--timing-log) ------------------------------------------
 // Une ligne par seconde reelle, ecrite depuis le thread VI : VI, display lists,
-// echantillons audio et chronos de course lus en RDRAM (unite 1/30 s).
+// echantillons audio et compteurs de temps du jeu lus en RDRAM (unite 1/30 s).
 std::atomic<uint8_t*> g_probe_rdram{nullptr};
 bool g_probe_enabled = false;
 std::atomic<uint64_t> g_dl_count{0};
@@ -225,6 +225,10 @@ size_t get_frames_remaining() {
 ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    // Processus compatible DPI : sans cela, Windows etire une image rendue en 1280x720 quand
+    // l'affichage est mis a l'echelle (125 %, 150 %...). Les tailles SDL restent en points, la
+    // fenetre garde donc la meme taille apparente.
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_SCALING, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
         std::fprintf(stderr, "[tgo] SDL_Init : %s\n", SDL_GetError());
         return nullptr;
@@ -349,12 +353,13 @@ void on_vi() {
     }
     const uint32_t ai_status = ultramodern::get_ai_status();
     const double t = std::chrono::duration<double>(now - g_probe_t0).count();
-    // D_8011D7E4 / D_80118490 : chronos de course (+= D_801021D0 par trame, unite 1/30 s).
+    // since_finish (D_8011D7E4) : temps ecoule depuis l'arrivee, nul pendant la course.
+    // scene_timer (D_80118490) : minuterie generique de scene, pas un chrono de course. Unite 1/30 s.
     // D_800F8EA4 : VI comptes pour la derniere trame. D_801021D0 : pas de temps.
     // l3d=dessinees/recues (cumuls), l3d_max=maximum dessine par image depuis la ligne precedente.
     // sdlq = trames stereo en attente dans la file SDL (latence audio hors tampon du peripherique),
     // ai = AI_STATUS simule par ultramodern (8 = FIFO pleine, 4 = un seul tampon, 0 = vide).
-    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X race_a=%.3f race_b=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
+    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X since_finish=%.3f scene_timer=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
         t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
         sdl_queued_frames, ai_status >> 28,
         rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u),
@@ -448,4 +453,67 @@ void shutdown() {
 extern "C" void tgo_game_assert(uint32_t line, uint32_t caller) {
     std::fprintf(stderr, "[tgo] assert du jeu : ligne 0x%X, appelant 0x%08X\n", line, caller);
     std::fflush(stderr);
+}
+
+namespace {
+float read_f32(const uint8_t* rdram, uint32_t vram) {
+    float f;
+    std::memcpy(&f, rdram + (vram - 0x80000000u), sizeof(f)); // mots de 32 bits deja dans l'ordre de l'hote
+    return f;
+}
+} // namespace
+
+// Correction d'un defaut du jeu : appele par le hook 0x8001F2AC (func_8001F1DC) quand la selection d'un
+// menu change. La fleche va de la ligne 0x7C (flottant) a la ligne 0x70 selon t (0x68, de 0 a 1), mais le
+// jeu ne met 0x7C a jour qu'en fin d'animation : un appui avant la fin la renvoyait a la ligne de depart.
+// Position : x = 0x80 + 0x74 * ligne, y = 0x84 - 0x78 * ligne.
+extern "C" void tgo_menu_cursor_retarget(uint8_t* rdram, uint32_t obj) {
+    if (read_f32(rdram, obj + 0x68) >= 1.0f) {
+        return; // animation terminee : comportement d'origine
+    }
+    const float step_x = read_f32(rdram, obj + 0x74);
+    const float step_y = read_f32(rdram, obj + 0x78);
+    float line;
+    if (step_y != 0.0f) {
+        line = (read_f32(rdram, obj + 0x84) - read_f32(rdram, obj + 0x4)) / step_y;
+    } else if (step_x != 0.0f) {
+        line = (read_f32(rdram, obj + 0x0) - read_f32(rdram, obj + 0x80)) / step_x;
+    } else {
+        return;
+    }
+    std::memcpy(rdram + (obj + 0x7C - 0x80000000u), &line, sizeof(line));
+}
+
+// Transition entre ecrans (hooks 0x800074D0 et 0x80001884, cf. recomp/versions/eu/tgo_eu.toml).
+// D_800525C1 : 1 si l'image est sortie ou en train de sortir. D_800525DC : decalage final du mouvement en
+// cours (640 = sortie, 0 = entree). L'image reste masquee du changement de mode video au debut de l'entree.
+namespace {
+std::atomic<bool> g_transition_hidden{ false };
+}
+
+extern "C" void tgo_transition_mode_set(uint8_t* rdram) {
+    const uint8_t slid_out = rdram[(0x800525C1u - 0x80000000u) ^ 3];
+    g_transition_hidden.store(slid_out != 0);
+    if (slid_out != 0) {
+        // hStart/hEnd des deux modes VI du jeu : le premier VI du nouveau mode precede le passage du thread VI.
+        for (const uint32_t vram : { 0x8005E8DCu, 0x8005E29Cu }) {
+            uint32_t hregion;
+            std::memcpy(&hregion, rdram + (vram - 0x80000000u), sizeof(hregion));
+            const uint32_t end = hregion & 0xFFFFu;
+            hregion = (end << 16) | end;
+            std::memcpy(rdram + (vram - 0x80000000u), &hregion, sizeof(hregion));
+        }
+    }
+}
+
+extern "C" uint32_t tgo_transition_hregion(uint8_t* rdram, uint32_t hregion) {
+    if (!g_transition_hidden.load()) {
+        return hregion;
+    }
+    if (read_f32(rdram, 0x800525DCu) < 640.0f) {
+        g_transition_hidden.store(false);
+        return hregion;
+    }
+    const uint32_t end = hregion & 0xFFFFu;
+    return (end << 16) | end; // debut = fin : aucune colonne affichee
 }

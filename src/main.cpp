@@ -2,6 +2,10 @@
 //
 // Usage : tgo_<ver> [rom] [--null-renderer] [--api auto|d3d12|vulkan]
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
+//                   [--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]
+//
+// Les reglages graphiques viennent de userdata/graphics.json ; les options ci-dessus les
+// remplacent pour un lancement, sans modifier le fichier.
 //
 // Sans chemin de ROM, cherche une ROM dont le SHA-1 correspond dans baserom/
 // (dossier courant puis dossiers parents de l'executable).
@@ -29,6 +33,7 @@
 #include <ultramodern/config.hpp>
 
 #include "game_version.hpp"
+#include "graphics_settings.hpp"
 #include "platform_sdl.hpp"
 #include "renderer.hpp"
 #include "rom_id.hpp"
@@ -49,13 +54,32 @@ struct Options {
     bool timing_log = false;
     uint32_t quit_after_ms = 0;
     ultramodern::renderer::GraphicsApi api = ultramodern::renderer::GraphicsApi::Auto;
+    std::optional<ultramodern::renderer::Resolution> resolution;
+    std::optional<int> supersampling;
+    std::optional<ultramodern::renderer::Antialiasing> msaa;
 };
 
 Options g_options{};
 
 void print_usage(const char* argv0) {
     std::printf("Usage : %s [rom] [--null-renderer] [--api auto|d3d12|vulkan] [--quit-after <ms>] "
-                "[--userdata <dossier>] [--no-dialogs] [--timing-log]\n", argv0);
+                "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
+                "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]\n", argv0);
+}
+
+// Lit la valeur d'une option graphique. Renvoie false (avec un message) si elle manque ou est invalide.
+template <typename T>
+bool parse_graphics_option(const char* name, const char* value, bool (*parse)(const char*, T&), std::optional<T>& out) {
+    T parsed{};
+    if (value == nullptr) {
+        return false;
+    }
+    if (!parse(value, parsed)) {
+        std::fprintf(stderr, "Valeur invalide pour %s : %s\n", name, value);
+        return false;
+    }
+    out = parsed;
+    return true;
 }
 
 bool parse_args(int argc, char** argv, Options& out) {
@@ -94,6 +118,15 @@ bool parse_args(int argc, char** argv, Options& out) {
             else if (std::strcmp(v, "vulkan") == 0) out.api = ultramodern::renderer::GraphicsApi::Vulkan;
             else if (std::strcmp(v, "auto") == 0)   out.api = ultramodern::renderer::GraphicsApi::Auto;
             else { std::fprintf(stderr, "API inconnue : %s\n", v); return false; }
+        }
+        else if (std::strcmp(a, "--resolution") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_resolution, out.resolution)) return false;
+        }
+        else if (std::strcmp(a, "--supersampling") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_supersampling, out.supersampling)) return false;
+        }
+        else if (std::strcmp(a, "--msaa") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_msaa, out.msaa)) return false;
         }
         else if (std::strcmp(a, "--help") == 0 || std::strcmp(a, "-h") == 0) {
             print_usage(argv[0]);
@@ -278,19 +311,23 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // 4. Configuration graphique initiale.
+    // 4. Configuration graphique initiale (fichier, puis surcharges de la ligne de commande).
+    tgo::GraphicsSettings settings = tgo::load_graphics_settings(userdata / "graphics.json");
+    settings.resolution = g_options.resolution.value_or(settings.resolution);
+    settings.supersampling = g_options.supersampling.value_or(settings.supersampling);
+    settings.msaa = g_options.msaa.value_or(settings.msaa);
     ultramodern::renderer::GraphicsConfig gfx{};
     gfx.developer_mode = false;
-    gfx.res_option = ultramodern::renderer::Resolution::Auto;
+    gfx.res_option = settings.resolution;
     gfx.wm_option = ultramodern::renderer::WindowMode::Windowed;
     gfx.hr_option = ultramodern::renderer::HUDRatioMode::Original;
     gfx.api_option = g_options.api;
     gfx.ar_option = ultramodern::renderer::AspectRatio::Original;
-    gfx.msaa_option = ultramodern::renderer::Antialiasing::None;
+    gfx.msaa_option = settings.msaa;
     gfx.rr_option = ultramodern::renderer::RefreshRate::Original;
     gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
     gfx.rr_manual_value = 60;
-    gfx.ds_option = 1;
+    gfx.ds_option = settings.supersampling;
     ultramodern::renderer::set_graphics_config(gfx);
 
     // 5. Cadence VI de la version (PAL 50 Hz, NTSC 60 Hz), avant le demarrage du thread VI.

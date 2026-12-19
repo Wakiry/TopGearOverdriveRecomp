@@ -57,7 +57,7 @@ CMake inchangé.
   (`Top Gear Overdrive (Europe) - Recomp`), fenêtre ramenée au premier plan et `GetForegroundWindow() == hwnd` vérifié pour
   chaque capture (401/401 sur les exécutions 2 à 6). Script : scratchpad, non versionné.
 
-## 5. Captures conservées (`notes/screens/`, ignoré par git)
+## 5. Captures (`notes/screens/`, supprimées le 19/12/2026 à la demande de l'utilisateur)
 - `l3d_sparks_t066.6.png` + `l3d_sparks_t066.6_zoom3x.png` : rendu final, étincelles = traits jaune-orange courts et
   horizontaux sur le muret (épaisseur ≈ 4 px de sortie).
 - `l3d_debug_magenta_x4_t066.7.png` : build de diagnostic temporaire (épaisseur × 4, couleur magenta opaque) → position
