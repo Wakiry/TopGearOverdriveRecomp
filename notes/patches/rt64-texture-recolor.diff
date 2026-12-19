@@ -1,0 +1,396 @@
+diff --git a/src/render/rt64_texture_cache.cpp b/src/render/rt64_texture_cache.cpp
+index 0848f3e..4403c47 100644
+--- a/src/render/rt64_texture_cache.cpp
++++ b/src/render/rt64_texture_cache.cpp
+@@ -15,6 +15,7 @@
+ #include "common/rt64_filesystem_zip.h"
+ #include "common/rt64_load_types.h"
+ #include "common/rt64_thread.h"
++#include "common/rt64_tmem_decoder.h"
+ #include "common/rt64_tmem_hasher.h"
+ #include "hle/rt64_workload_queue.h"
+ 
+@@ -23,6 +24,8 @@
+ #define ONLY_USE_LOW_MIP_CACHE 0
+ 
+ namespace RT64 {
++    const std::string ReplacementRecolorFilename = "rt64-recolor.json";
++
+     // ReplacementMap
+     
+     static const interop::float2 IdentityScale = { 1.0f, 1.0f };
+@@ -59,6 +62,8 @@ namespace RT64 {
+         replacementDirectories.clear();
+         resolvedHashVersions.clear();
+         fileSystemStreamResolvedPaths.clear();
++        fileSystemRecolorHashes.clear();
++        recolorReferences.clear();
+ 
+         usedTexturePoolSize = 0;
+         cachedTexturePoolSize = 0;
+@@ -1059,6 +1064,7 @@ namespace RT64 {
+                 // issues that can't be accounted for. Using dedicated copy queues for these operations has shown to eliminate these issues entirely.
+                 copyWorker->commandList->begin();
+                 textureMapAdditions.clear();
++                replacementMapAdditions.clear();
+ 
+                 for (size_t i = 0; i < queueSize; i++) {
+                     static uint32_t TMEMGlobalCounter = 0;
+@@ -1112,10 +1118,19 @@ namespace RT64 {
+                         beforeDecodeBarriers.emplace_back(dstTexture->texture.get(), RenderTextureLayout::GENERAL);
+                     }
+ 
++                    const size_t resolvedPathCount = resolvedPathQueueCopy.size();
+                     addResolvedPaths(upload.hash, upload.width, upload.height, upload.tlut, upload.loadTile, upload.bytesTMEM, upload.decodeTMEM, resolvedPathQueueCopy);
++
++                    // Look for a replacement that only differs in the palette if there's none for the texture.
++                    if (resolvedPathQueueCopy.size() == resolvedPathCount) {
++                        ReplacementShift recolorShift = ReplacementShift::None;
++                        Texture *recolorTexture = recolorReplacement(upload, recolorShift, afterDecodeBarriers);
++                        if (recolorTexture != nullptr) {
++                            replacementMapAdditions.emplace_back(ReplacementMapAddition{ upload.hash, recolorTexture, recolorShift, true });
++                        }
++                    }
+                 }
+ 
+-                replacementMapAdditions.clear();
+                 for (const ReplacementResolvedPath &resolvedPath : resolvedPathQueueCopy) {
+                     Texture *replacementTexture = textureMap.replacementMap.getFromRelativePath(resolvedPath.fileSystemIndex, resolvedPath.relativePath);
+                     Texture *lowMipCacheTexture = nullptr;
+@@ -1312,6 +1327,82 @@ namespace RT64 {
+         }
+     }
+ 
++    Texture *TextureCache::recolorReplacement(const TextureUpload &upload, ReplacementShift &shift, std::vector<RenderTextureBarrier> &afterCopyBarriers) {
++        ReplacementMap &replacementMap = textureMap.replacementMap;
++        if (!upload.decodeTMEM || (upload.tlut == 0) || (upload.loadTile.siz > G_IM_SIZ_8b) || replacementMap.fileSystemRecolorHashes.empty()) {
++            return nullptr;
++        }
++
++        const uint64_t indicesHash = TextureRecolor::hashIndices(upload.bytesTMEM.data(), upload.loadTile, upload.width, upload.height);
++        for (int32_t i = int32_t(replacementMap.fileSystemRecolorHashes.size()) - 1; i >= 0; i--) {
++            auto hashIt = replacementMap.fileSystemRecolorHashes[i].find(indicesHash);
++            if (hashIt == replacementMap.fileSystemRecolorHashes[i].end()) {
++                continue;
++            }
++
++            auto pathIt = replacementMap.fileSystemResolvedPaths[i].find(hashIt->second);
++            if (pathIt == replacementMap.fileSystemResolvedPaths[i].end()) {
++                continue;
++            }
++
++            // Reuse the result if it's still loaded. The name can't be the path of a real file.
++            shift = pathIt->second.resolvedShift;
++            const std::string resultPath = "recolor:" + ReplacementDatabase::hashToString(upload.hash);
++            {
++                std::unique_lock lock(textureMapMutex);
++                Texture *loadedTexture = replacementMap.getFromRelativePath(uint32_t(i), resultPath);
++                if (loadedTexture != nullptr) {
++                    return loadedTexture;
++                }
++            }
++
++            // Keep the reference in memory, as the same ones will be used again each time the palette changes.
++            const uint64_t referenceKey = replacementMap.hashFromRelativePath(uint32_t(i), pathIt->second.relativePath);
++            auto referenceIt = replacementMap.recolorReferences.find(referenceKey);
++            if (referenceIt == replacementMap.recolorReferences.end()) {
++                const size_t MaxReferences = 1024;
++                if (replacementMap.recolorReferences.size() >= MaxReferences) {
++                    replacementMap.recolorReferences.clear();
++                }
++
++                // A reference that couldn't be loaded is stored as empty. Only formats supported by stb are possible.
++                TextureRecolor::Reference reference;
++                std::vector<uint8_t> fileBytes;
++                if (replacementMap.fileSystems[i]->load(pathIt->second.relativePath, fileBytes)) {
++                    int width, height;
++                    stbi_uc *data = stbi_load_from_memory(fileBytes.data(), int(fileBytes.size()), &width, &height, nullptr, 4);
++                    if (data != nullptr) {
++                        reference.width = uint32_t(width);
++                        reference.height = uint32_t(height);
++                        reference.pixels.assign(data, data + size_t(width) * height * 4);
++                        stbi_image_free(data);
++                    }
++                }
++
++                referenceIt = replacementMap.recolorReferences.emplace(referenceKey, std::move(reference)).first;
++            }
++
++            std::vector<uint32_t> originalPixels;
++            std::vector<uint8_t> resultPixels;
++            const TextureRecolor::Reference &reference = referenceIt->second;
++            TMEMDecoder::decodeToRGBA32(upload.bytesTMEM.data(), upload.loadTile, upload.width, upload.height, upload.tlut, originalPixels);
++            if (!TextureRecolor::apply(reference, originalPixels.data(), upload.width, upload.height, resultPixels)) {
++                return nullptr;
++            }
++
++            Texture *resultTexture = new Texture();
++            replacementUploadResources.emplace_back();
++            TextureCache::setRGBA32(resultTexture, copyWorker->device, copyWorker->commandList.get(), resultPixels.data(), resultPixels.size(), reference.width, reference.height, reference.width * 4, replacementUploadResources.back());
++            afterCopyBarriers.emplace_back(resultTexture->texture.get(), RenderTextureLayout::SHADER_READ);
++
++            std::unique_lock lock(textureMapMutex);
++            replacementMap.addLoadedTexture(resultTexture, uint32_t(i), resultPath, true);
++            return resultTexture;
++        }
++
++        return nullptr;
++    }
++
+     bool TextureCache::useTexture(uint64_t hash, uint64_t submissionFrame, uint32_t &textureIndex, interop::float2 &textureScale, interop::float3 &textureDimensions, bool &textureReplaced, bool &hasMipmaps, bool &shiftedByHalf) {
+         std::unique_lock lock(textureMapMutex);
+         return textureMap.use(hash, submissionFrame, textureIndex, textureScale, textureDimensions, textureReplaced, hasMipmaps, shiftedByHalf);
+@@ -1468,6 +1559,7 @@ namespace RT64 {
+         std::vector<std::unique_ptr<FileSystem>> fileSystems;
+         std::vector<std::unordered_map<uint64_t, ReplacementResolvedPath>> fileSystemResolvedPaths;
+         std::vector<uint32_t> fileSystemHashVersions;
++        std::vector<std::unordered_map<uint64_t, uint64_t>> fileSystemRecolorHashes(replacementDirectories.size());
+         std::vector<std::unordered_set<std::string>> fileSystemStreamSets;
+         for (const ReplacementDirectory &replacementDirectory : replacementDirectories) {
+             if (std::filesystem::is_regular_file(replacementDirectory.dirOrZipPath)) {
+@@ -1532,6 +1624,19 @@ namespace RT64 {
+                     }
+                 }
+ 
++                if (fileSystems[i]->load(ReplacementRecolorFilename, databaseBytes)) {
++                    try {
++                        const json jroot = json::parse(databaseBytes.begin(), databaseBytes.end(), nullptr, true);
++                        for (const auto &item : jroot.at("references").items()) {
++                            const uint64_t indicesHash = ReplacementDatabase::stringToHash(item.key());
++                            fileSystemRecolorHashes[i][indicesHash] = ReplacementDatabase::stringToHash(item.value().get<std::string>());
++                        }
++                    }
++                    catch (const nlohmann::detail::exception &e) {
++                        fprintf(stderr, "JSON parsing error: %s\n", e.what());
++                    }
++                }
++
+                 if (fileSystems[i]->load(ReplacementLowMipCacheFilename, mipCacheBytes)) {
+                     uploadBuffers.emplace_back();
+                     if (!setLowMipCache(copyWorker->device, loaderCommandList.get(), mipCacheBytes.data(), mipCacheBytes.size(), uploadBuffers.back(), textureMap.replacementMap.lowMipCacheTextures, totalMemory)) {
+@@ -1561,6 +1666,7 @@ namespace RT64 {
+         textureMap.replacementMap.fileSystems = std::move(fileSystems);
+         textureMap.replacementMap.fileSystemResolvedPaths = std::move(fileSystemResolvedPaths);
+         textureMap.replacementMap.fileSystemHashVersions = std::move(fileSystemHashVersions);
++        textureMap.replacementMap.fileSystemRecolorHashes = std::move(fileSystemRecolorHashes);
+         textureMap.replacementMap.fileSystemStreamSets = std::move(fileSystemStreamSets);
+         textureMap.replacementMap.fileSystemStreamResolvedPaths.resize(fileSystemCount);
+ 
+diff --git a/src/render/rt64_texture_cache.h b/src/render/rt64_texture_cache.h
+index 9131697..9ea2d41 100644
+--- a/src/render/rt64_texture_cache.h
++++ b/src/render/rt64_texture_cache.h
+@@ -21,6 +21,7 @@
+ #include "rt64_render_worker.h"
+ #include "rt64_shader_library.h"
+ #include "rt64_texture.h"
++#include "rt64_texture_recolor.h"
+ 
+ namespace interop {
+     struct alignas(16) TextureDecodeCB {
+@@ -84,6 +85,8 @@ namespace RT64 {
+         std::vector<std::unique_ptr<FileSystem>> fileSystems;
+         std::vector<std::unordered_map<uint64_t, ReplacementResolvedPath>> fileSystemResolvedPaths;
+         std::vector<uint32_t> fileSystemHashVersions;
++        std::vector<std::unordered_map<uint64_t, uint64_t>> fileSystemRecolorHashes;
++        std::unordered_map<uint64_t, TextureRecolor::Reference> recolorReferences; // Only used by the upload thread.
+         std::vector<std::unordered_set<std::string>> fileSystemStreamSets;
+         std::vector<std::unordered_multimap<std::string, ReplacementResolvedPath>> fileSystemStreamResolvedPaths;
+         std::vector<ReplacementDirectory> replacementDirectories;
+@@ -236,6 +239,7 @@ namespace RT64 {
+         void queueGPUUploadTMEM(uint64_t hash, uint64_t creationFrame, const uint8_t *bytes, int bytesCount, int width, int height, uint32_t tlut, const LoadTile &loadTile, bool decodeTMEM);
+         void waitForGPUUploads();
+         void addResolvedPaths(uint64_t hash, uint32_t width, uint32_t height, uint32_t tlut, const LoadTile &loadTile, const std::vector<uint8_t> &bytesTMEM, bool decodeTMEM, std::vector<ReplacementResolvedPath> &resolvedPaths, uint64_t exclusiveDbHash = 0);
++        Texture *recolorReplacement(const TextureUpload &upload, ReplacementShift &shift, std::vector<RenderTextureBarrier> &afterCopyBarriers);
+         bool useTexture(uint64_t hash, uint64_t submissionFrame, uint32_t &textureIndex, interop::float2 &textureScale, interop::float3 &textureDimensions, bool &textureReplaced, bool &hasMipmaps, bool &shiftedByHalf);
+         bool useTexture(uint64_t hash, uint64_t submissionFrame, uint32_t &textureIndex);
+         bool addReplacement(uint64_t hash, const std::string &relativePath, ReplacementShift shift);
+diff --git a/src/render/rt64_texture_recolor.h b/src/render/rt64_texture_recolor.h
+new file mode 100644
+index 0000000..64da1e3
+--- /dev/null
++++ b/src/render/rt64_texture_recolor.h
+@@ -0,0 +1,183 @@
++//
++// RT64
++//
++
++#pragma once
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <string>
++#include <vector>
++
++#include "common/rt64_load_types.h"
++
++namespace RT64 {
++    extern const std::string ReplacementRecolorFilename;
++
++    // Games can draw the same CI texture with palettes that are generated at runtime (e.g. car paint chosen by the player), which makes it impossible for
++    // a pack to include a replacement for every possible hash. A pack can list instead one replacement to use as a reference for each set of indices, and
++    // the detail of the reference is transferred to the colors of the original texture.
++    struct TextureRecolor {
++        struct Reference {
++            uint32_t width = 0;
++            uint32_t height = 0;
++            std::vector<uint8_t> pixels;
++        };
++
++        // FNV-1a of the size of the texture and its indices, ignoring the palette. Must match the version used by the tools that make the packs.
++        static uint64_t hashIndices(const uint8_t *TMEM, const LoadTile &loadTile, uint16_t width, uint16_t height) {
++            uint64_t hash = 0xCBF29CE484222325ULL;
++            auto hashByte = [&](uint32_t value) {
++                hash = (hash ^ (value & 0xFFU)) * 0x100000001B3ULL;
++            };
++
++            hashByte(width);
++            hashByte(width >> 8);
++            hashByte(height);
++            hashByte(height >> 8);
++            hashByte(loadTile.siz);
++
++            // Only the lower half of TMEM is used for indices and words are swapped on odd rows.
++            const uint32_t bytesPerRow = std::max(uint32_t(width) << loadTile.siz >> 1U, 1U);
++            for (uint32_t y = 0; y < height; y++) {
++                const uint32_t rowAddress = (loadTile.tmem << 3) + y * (loadTile.line << 3);
++                for (uint32_t x = 0; x < bytesPerRow; x++) {
++                    hashByte(TMEM[((rowAddress + x) ^ ((y & 1) ? 4 : 0)) & 0x7FF]);
++                }
++            }
++
++            return hash;
++        }
++
++        // Every pixel of the result is a mix of the 3x3 closest original pixels. The weights favor the ones that look similar to the reference at that
++        // pixel, so edges follow the reference. The detail that can't be explained by the mix is added as a change in brightness.
++        static bool apply(const Reference &reference, const uint32_t *original, uint32_t width, uint32_t height, std::vector<uint8_t> &result) {
++            if ((reference.width < width) || (reference.height < height) || (reference.width % width) || (reference.height % height)) {
++                return false;
++            }
++
++            const float SpatialFalloff = 1.0f / (2.0f * 0.6f * 0.6f);
++            const float ColorVarianceScale = 0.08f;
++            const float ColorVarianceBase = 6.0f;
++            const uint32_t scaleX = reference.width / width;
++            const uint32_t scaleY = reference.height / height;
++
++            // Average the reference to get the colors it used for each of the original pixels.
++            struct Color {
++                float c[4];
++            };
++
++            std::vector<Color> before(size_t(width) * height, Color{});
++            std::vector<Color> after(size_t(width) * height);
++            const float averageScale = 1.0f / float(scaleX * scaleY);
++            for (uint32_t y = 0; y < reference.height; y++) {
++                const uint8_t *src = &reference.pixels[size_t(y) * reference.width * 4];
++                Color *row = &before[size_t(y / scaleY) * width];
++                for (uint32_t x = 0; x < reference.width; x++) {
++                    for (uint32_t i = 0; i < 4; i++) {
++                        row[x / scaleX].c[i] += src[x * 4 + i] * averageScale;
++                    }
++                }
++            }
++
++            for (size_t p = 0; p < after.size(); p++) {
++                for (uint32_t i = 0; i < 4; i++) {
++                    after[p].c[i] = float((original[p] >> (i * 8)) & 0xFF);
++                }
++            }
++
++            // The distance to the neighbors only depends on the position inside of the original pixel.
++            std::vector<float> spatialWeights(size_t(scaleX) * scaleY * 9);
++            for (uint32_t y = 0; y < scaleY; y++) {
++                for (uint32_t x = 0; x < scaleX; x++) {
++                    for (uint32_t n = 0; n < 9; n++) {
++                        const float dx = float(int32_t(n % 3) - 1) - ((x + 0.5f) / scaleX - 0.5f);
++                        const float dy = float(int32_t(n / 3) - 1) - ((y + 0.5f) / scaleY - 0.5f);
++                        spatialWeights[(size_t(y) * scaleX + x) * 9 + n] = std::exp(-(dx * dx + dy * dy) * SpatialFalloff);
++                    }
++                }
++            }
++
++            auto luminance = [](const float *c) {
++                return c[0] * 0.299f + c[1] * 0.587f + c[2] * 0.114f;
++            };
++
++            result.resize(size_t(reference.width) * reference.height * 4);
++            for (uint32_t cellY = 0; cellY < height; cellY++) {
++                for (uint32_t cellX = 0; cellX < width; cellX++) {
++                    const Color *b[9];
++                    const Color *a[9];
++                    for (uint32_t n = 0; n < 9; n++) {
++                        const uint32_t nx = uint32_t(std::clamp(int32_t(cellX + n % 3) - 1, 0, int32_t(width) - 1));
++                        const uint32_t ny = uint32_t(std::clamp(int32_t(cellY + n / 3) - 1, 0, int32_t(height) - 1));
++                        b[n] = &before[size_t(ny) * width + nx];
++                        a[n] = &after[size_t(ny) * width + nx];
++                    }
++
++                    float low[4], high[4];
++                    float variance = 0.0f;
++                    for (uint32_t i = 0; i < 4; i++) {
++                        float sum = 0.0f, squareSum = 0.0f;
++                        low[i] = high[i] = a[0]->c[i];
++                        for (uint32_t n = 0; n < 9; n++) {
++                            sum += b[n]->c[i];
++                            squareSum += b[n]->c[i] * b[n]->c[i];
++                            low[i] = std::min(low[i], a[n]->c[i]);
++                            high[i] = std::max(high[i], a[n]->c[i]);
++                        }
++
++                        if (i < 3) {
++                            variance += std::max(squareSum / 9.0f - (sum / 9.0f) * (sum / 9.0f), 0.0f);
++                        }
++                    }
++
++                    const float colorFalloff = 1.0f / (2.0f * (variance * ColorVarianceScale + ColorVarianceBase));
++                    for (uint32_t y = 0; y < scaleY; y++) {
++                        for (uint32_t x = 0; x < scaleX; x++) {
++                            const size_t pixel = (size_t(cellY * scaleY + y) * reference.width + cellX * scaleX + x) * 4;
++                            const float *spatial = &spatialWeights[(size_t(y) * scaleX + x) * 9];
++                            float guide[4], mixBefore[4] = {}, mixAfter[4] = {};
++                            float weightSum = 0.0f;
++                            for (uint32_t i = 0; i < 4; i++) {
++                                guide[i] = float(reference.pixels[pixel + i]);
++                            }
++
++                            for (uint32_t n = 0; n < 9; n++) {
++                                const float dr = b[n]->c[0] - guide[0];
++                                const float dg = b[n]->c[1] - guide[1];
++                                const float db = b[n]->c[2] - guide[2];
++
++                                // Cheaper approximation of an exponential falloff.
++                                float falloff = 1.0f / (1.0f + (dr * dr + dg * dg + db * db) * colorFalloff * 0.25f);
++                                falloff *= falloff;
++                                const float weight = spatial[n] * (falloff * falloff + 1e-6f);
++                                weightSum += weight;
++                                for (uint32_t i = 0; i < 4; i++) {
++                                    mixBefore[i] += b[n]->c[i] * weight;
++                                    mixAfter[i] += a[n]->c[i] * weight;
++                                }
++                            }
++
++                            const float weightScale = 1.0f / weightSum;
++                            for (uint32_t i = 0; i < 4; i++) {
++                                mixBefore[i] *= weightScale;
++                                mixAfter[i] *= weightScale;
++                            }
++
++                            const float brightnessBefore = luminance(mixBefore);
++                            const float brightnessScale = std::min((luminance(mixAfter) + 4.0f) / (brightnessBefore + 4.0f), 2.0f);
++                            const float detail = (luminance(guide) - brightnessBefore) * brightnessScale;
++                            for (uint32_t i = 0; i < 4; i++) {
++                                const float value = mixAfter[i] + ((i < 3) ? detail : (guide[3] - mixBefore[3]));
++                                result[pixel + i] = uint8_t(std::clamp(value, low[i], high[i]) + 0.5f);
++                            }
++                        }
++                    }
++                }
++            }
++
++            return true;
++        }
++    };
++};

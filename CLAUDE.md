@@ -69,7 +69,8 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 
 ### À faire
 - [ ] **Netteté des textures** (réglage par défaut ; `--texture-detail original` pour comparer) : en course, décors, route et chiffres plus nets, sans scintillement gênant au loin ni ralentissement.
-- [ ] **Textures par IA** (`--texture-pack build\textures-ia`, tout le jeu) : sur plusieurs pistes, décors, routes, voitures et menus plus fins, sans motif gênant, scintillement ni ralentissement (une voiture repeinte garde sa carrosserie d'origine).
+- [ ] **Textures par IA** (`--texture-pack build\textures-ia`, tout le jeu) : sur plusieurs pistes, décors, routes, voitures et menus plus fins, sans motif gênant, scintillement ni ralentissement.
+- [ ] **Voiture repeinte avec les textures IA** (`--texture-pack build\textures-ia`) : dans Car Select, maintenir Z et changer de couleur, puis faire une course : couleur fidèle, carrosserie aussi nette qu'avec la couleur de base, sans saccade ni texture fausse.
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -124,7 +125,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 19/12/2026 : **Dernier texel des textures en clamp** : RT64 calculait une taille trop petite d'un texel (tuiles du jeu décalées d'un demi-texel) → halo du joueur carré, pastille coupée, marche dans la jauge. Corrigé dans le fork RT64 (`src/hle/rt64_state.cpp`, commit 4d867c2), diff `notes/patches/rt64-clamp-tile-size.diff`. Conforme à ares au départ de course. Rapport `notes/hud-seams-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Trait fin à droite des chiffres et de la flèche de la jauge** : texture du jeu en répétition, le filtre mélangeait le bord opposé. Corrigé dans le fork RT64 (clamp des sprites dessinés sans profondeur, `rect.clampSpriteEdges`, commit cff8015), même diff et même rapport. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Netteté des textures** : réglage `texture_detail` (`--texture-detail original|full`, `graphics.json`) → `textureLOD.scale` de RT64. `full` choisit les mipmaps selon la résolution de rendu. Défaut `full` (demande de l'utilisateur). Rapports `notes/graphics-settings.md`, `notes/hud-seams-eu.md`.
-- 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Limite : voiture repeinte par le joueur. Reste : avis de l'utilisateur. Rapport `notes/texture-pack-ai.md`.
+- 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Voiture repeinte : le fork RT64 recolore les textures du pack à l'exécution (`rt64-recolor.json`, `src/render/rt64_texture_recolor.h`, commit 5ea3485, diff `notes/patches/rt64-texture-recolor.diff`). Reste : avis de l'utilisateur. Rapport `notes/texture-pack-ai.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard

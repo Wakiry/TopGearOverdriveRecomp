@@ -118,6 +118,47 @@ def find_neighbours(pixels, clamped, axis):
     return {n: m for n, m in following.items() if m and previous[m] == n}
 
 
+def hash_indices(tmem, tile, width, height):
+    """Empreinte des pixels sans la palette (FNV-1a), identique a TextureRecolor::hashIndices du fork RT64."""
+    row = max((width << tile["siz"]) >> 1, 1)
+    data = bytearray(width.to_bytes(2, "little") + height.to_bytes(2, "little") + bytes([tile["siz"]]))
+    for y in range(height):
+        start = tile["tmem"] * 8 + y * tile["line"] * 8
+        data += bytes(tmem[(start + x ^ (4 if y & 1 else 0)) & 0x7FF] for x in range(row))
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = (value ^ byte) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return f"{value:016x}"
+
+
+def color_contrast(image):
+    """Plus les couleurs d'une texture sont distinctes, mieux ses contours guident une recoloration."""
+    colors = np.unique(np.asarray(image.convert("RGB")).reshape(-1, 3), axis=0).astype(np.float32)
+    if len(colors) < 2:
+        return 0.0
+    distances = np.sqrt(((colors[:, None] - colors[None]) ** 2).sum(-1))
+    np.fill_diagonal(distances, np.inf)
+    return float(distances.min(1).sum())
+
+
+def write_recolor_references(dump, pack, images):
+    """Textures a palette : une reference par dessin, que le jeu recolore quand la palette est inconnue (peinture des
+    voitures). Demande les fichiers .tmem de l'extraction."""
+    tiles = {path.name[:16]: path for path in dump.glob("*.tile.json")}
+    best = {}
+    for name, image in images.items():
+        info = tiles[name]
+        tmem = info.with_name(info.name.replace(".tile.json", ".tmem"))
+        data = json.loads(info.read_text())
+        if data.get("tlut", "None") in (None, "None") or data["tile"]["siz"] > 1 or not tmem.is_file():
+            continue
+        key = hash_indices(tmem.read_bytes(), data["tile"], *image.size)
+        best[key] = max(best.get(key, (-1.0, "")), (color_contrast(image), name))
+    (pack / "rt64-recolor.json").write_text(json.dumps(
+        {"version": 1, "references": {key: name for key, (_, name) in sorted(best.items())}}, indent=1))
+    return len(best)
+
+
 def lanczos(image):
     return image.resize((image.width * SCALE, image.height * SCALE), Image.LANCZOS)
 
@@ -227,6 +268,8 @@ def main():
         "textures": [{"hashes": {"rt64": name}, "path": name + ".png"} for name, *_ in textures],
     }
     (args.pack / "rt64.json").write_text(json.dumps(database, indent=1))
+    references = write_recolor_references(args.dump, args.pack, {name: image for name, image, *_ in textures})
+    print(f"{references} dessins recolorables")
     print(f"{len(textures)} textures ({len(use_ai)} par IA, {len(parents)} niveaux reduits, "
           f"{len(right) + len(below)} raccords), {skipped} images d'intro ignorees -> {args.pack}")
 

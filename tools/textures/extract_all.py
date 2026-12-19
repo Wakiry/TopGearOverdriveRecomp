@@ -306,9 +306,9 @@ def main():
             match = DUMP_NAME.match(path.name)
             if not match or (args.dump / path.name).exists():
                 continue
-            tile = match[1] + ".tile.json"
             try:
-                os.link(folder / tile, args.dump / tile)
+                for extra in (".tile.json", ".tmem"):
+                    os.link(folder / (match[1] + extra), args.dump / (match[1] + extra))
                 os.link(path, args.dump / path.name)
                 added += 1
             except FileExistsError:

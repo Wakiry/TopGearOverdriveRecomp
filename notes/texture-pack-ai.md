@@ -74,12 +74,29 @@ Contrôles, sur six pistes :
 - Images comparées avec et sans pack : aucune texture fausse ni manquante remarquée. Scintillement en mouvement non évalué.
 
 Limites :
-- Couleur de voiture choisie par le joueur : le jeu recalcule les palettes, donc de nouvelles empreintes. La carrosserie
-  garde alors ses textures d'origine (le reste n'est pas touché).
 - Écran partagé (2 à 4 joueurs) et codes de triche non visités.
 
 - Extraction seule par `extract_all.py` : environ 15 min avec 6 instances, 99 % des textures du pack (le reste vient des essais
   précédents : les adversaires et caméras varient d'un lancement à l'autre).
+
+## Voitures repeintes (19/12/2026)
+Le jeu recalcule les palettes pour la couleur choisie, donc de nouvelles empreintes : aucun pack ne peut toutes les contenir.
+Le fork RT64 recolore donc les textures du pack pendant le jeu.
+- Pack : `rt64-recolor.json`, écrit par `make_pack.py`, associe l'empreinte des pixels sans palette (FNV-1a) à une texture de
+  référence (3 197 dessins). `make_pack.py` a besoin des `.tmem`, que `extract_all.py` garde maintenant.
+- Moteur (`rt64_texture_recolor.h`, `TextureCache::recolorReplacement`) : texture à palette absente du pack → chaque pixel agrandi
+  mélange les 9 pixels d'origine voisins (nouvelles couleurs), pondérés par leur ressemblance à la référence ; le détail
+  restant est ajouté en luminosité. Référence : la version dont les couleurs sont les plus distinctes.
+- Vaut pour toute texture à palette connue, pas seulement les voitures.
+
+Contrôles :
+- 929 textures de 10 couleurs testées : toutes ont une référence dans le pack.
+- Prototype Python, 155 textures : contours proches d'un passage direct par l'IA à l'oeil. L'écart moyen (1,03 sur 255) n'est
+  pas meilleur que celui d'un simple agrandissement (0,80) : cette mesure ne départage pas les méthodes. Le C++ utilise une
+  pondération approchée, jugée sur les images du jeu seulement.
+- En jeu, une voiture (Car Select puis course, couleur rouge) : logo, feux et ligne du coffre nets, en escalier sans recoloration.
+- Cadence identique avec et sans : 16-17 display lists/s pendant le choix de couleur dans les deux cas, 25 ensuite.
+- Non testés : les autres voitures repeintes en course, un PC moins puissant, le mode multijoueur.
 
 ## À faire
 - Avis de l'utilisateur en jeu.
