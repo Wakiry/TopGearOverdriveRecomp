@@ -7,12 +7,16 @@
 
 namespace tgo {
 
+enum class TextureDetail { Original, Full };
+
 struct GraphicsSettings {
     // Auto : suit la hauteur de la fenetre ; Original / Original2x : 1x / 2x la resolution N64.
     ultramodern::renderer::Resolution resolution = ultramodern::renderer::Resolution::Auto;
     // Surechantillonnage : rendu N fois plus fin que la resolution choisie, puis reduit (1, 2 ou 4).
     int supersampling = 1;
     ultramodern::renderer::Antialiasing msaa = ultramodern::renderer::Antialiasing::MSAA4X;
+    // Choix des mipmaps. Original : comme en 320x240 ; Full : selon la resolution de rendu (plus net).
+    TextureDetail texture_detail = TextureDetail::Full;
 };
 
 // Conversions depuis le texte (JSON et ligne de commande). Renvoient false si la valeur est invalide,
@@ -20,8 +24,10 @@ struct GraphicsSettings {
 bool parse_resolution(const char* text, ultramodern::renderer::Resolution& out); // original | 2x | auto
 bool parse_supersampling(const char* text, int& out);                            // 1 | 2 | 4
 bool parse_msaa(const char* text, ultramodern::renderer::Antialiasing& out);     // off | 2 | 4 | 8
+bool parse_texture_detail(const char* text, TextureDetail& out);                 // original | full
 
 const char* to_text(ultramodern::renderer::Resolution value);
+const char* to_text(TextureDetail value);
 int msaa_samples(ultramodern::renderer::Antialiasing value); // 1 = desactive
 
 // Lit le fichier. S'il n'existe pas, il est cree avec les valeurs par defaut. Une valeur invalide est

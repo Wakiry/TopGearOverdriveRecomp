@@ -15,6 +15,7 @@ pour un lancement.
 | `resolution` | `--resolution` | `auto` (suit la fenêtre), `original` (320x240), `2x` | `auto` |
 | `supersampling` | `--supersampling` | `1`, `2`, `4` | `1` |
 | `msaa` | `--msaa` | `off`, `2`, `4`, `8` | `4` |
+| `texture_detail` | `--texture-detail` | `original` (mipmaps choisis comme en 320x240), `full` (selon la résolution de rendu, plus net) | `full` |
 
 - Valeur invalide : message et valeur par défaut (JSON), ou arrêt en code 2 (ligne de commande).
 - MSAA non géré par la carte (nombre d'échantillons ou positions programmables) : coupé, un message le signale.

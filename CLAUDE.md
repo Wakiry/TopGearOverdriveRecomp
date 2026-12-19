@@ -50,7 +50,7 @@
 - Configuration CMake : `cmake -S . -B build -G Ninja`
 - Build : `cmake --build build`
 - Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
-- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`
+- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
@@ -68,10 +68,8 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Couleurs des étincelles selon le terrain** (L3DEX2 / `line3D`, fork RT64) : collisions sur une piste enneigée → traits bleu-blanc ; sur terre/herbe → traits bruns/verts (orange et bleu déjà vus, voir Validés).
-- [ ] **Haute résolution + MSAA x4** (réglages par défaut) : image plus nette qu'avant, bords lisses, sans défaut dans les menus, le HUD ni les courses.
-- [ ] **Fenêtre agrandie ou maximisée** en cours de jeu : l'image s'adapte, sans ralentissement.
-- [ ] **Épaisseur des lignes** (fork RT64, 2,0 px N64) : étincelles un peu plus épaisses qu'avant, sans défaut visible ; à regarder aussi sur la pluie.
+- [ ] **Netteté des textures** (réglage par défaut ; `--texture-detail original` pour comparer) : en course, décors, route et chiffres plus nets, sans scintillement gênant au loin ni ralentissement.
+- [ ] **Textures par IA** (`--texture-pack build\textures-ia`, tout le jeu) : sur plusieurs pistes, décors, routes, voitures et menus plus fins, sans motif gênant, scintillement ni ralentissement (une voiture repeinte garde sa carrosserie d'origine).
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -88,6 +86,10 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 19/12/2026 : plusieurs courses d'affilée, sans crash ni ralentissement progressif.
 - ✅ 19/12/2026 : pluie visible pendant une course complète (vérifiée par Claude, à la demande de l'utilisateur, sur sa vidéo et le journal de la même session : 80 à 100 lignes par image, 25 display lists/s et 50 VI/s stables). Non comparée à ares.
 - ✅ 19/12/2026 : bords des textures en course (halo rond, pastille « 1 » entière, jauge continue, plus de trait fin à droite des chiffres et de la flèche), sans défaut nouveau.
+- ✅ 19/12/2026 : couleurs des étincelles selon le terrain (bleu-blanc sur neige, brun/vert sur terre et herbe).
+- ✅ 19/12/2026 : haute résolution + MSAA x4 (réglages par défaut).
+- ✅ 19/12/2026 : fenêtre agrandie ou maximisée, sans ralentissement.
+- ✅ 19/12/2026 : épaisseur des lignes (étincelles et pluie).
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -121,6 +123,8 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 19/12/2026 : **Transitions entre écrans** : le jeu fait glisser l'image (`hStart`, `func_800016BC`), effet ignoré par RT64, et change de mode vidéo pendant la sortie → deux premières images incomplètes de Car Select visibles (voiture seule, profondeur non effacée). Corrigé : glissement dans le fork RT64 (`src/hle/rt64_vi.cpp`, même diff que la ligne blanche) et image masquée jusqu'au début de l'entrée (hooks 0x800074D0 et 0x80001884, `tgo_transition_*`). Fork : commit 49faf37. Rapport `notes/screen-transition-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Dernier texel des textures en clamp** : RT64 calculait une taille trop petite d'un texel (tuiles du jeu décalées d'un demi-texel) → halo du joueur carré, pastille coupée, marche dans la jauge. Corrigé dans le fork RT64 (`src/hle/rt64_state.cpp`, commit 4d867c2), diff `notes/patches/rt64-clamp-tile-size.diff`. Conforme à ares au départ de course. Rapport `notes/hud-seams-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Trait fin à droite des chiffres et de la flèche de la jauge** : texture du jeu en répétition, le filtre mélangeait le bord opposé. Corrigé dans le fork RT64 (clamp des sprites dessinés sans profondeur, `rect.clampSpriteEdges`, commit cff8015), même diff et même rapport. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 19/12/2026 : **Netteté des textures** : réglage `texture_detail` (`--texture-detail original|full`, `graphics.json`) → `textureLOD.scale` de RT64. `full` choisit les mipmaps selon la résolution de rendu. Défaut `full` (demande de l'utilisateur). Rapports `notes/graphics-settings.md`, `notes/hud-seams-eu.md`.
+- 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Limite : voiture repeinte par le joueur. Reste : avis de l'utilisateur. Rapport `notes/texture-pack-ai.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
@@ -133,9 +137,9 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
-  - **Textures plus nettes en haute résolution** : RT64 choisit les mipmaps comme en 320x240 ; essayer `textureLOD.scale = true` (non testé, cf. `notes/hud-seams-eu.md`).
   - **Écran large / ultrawide** : support RT64 limité selon les jeux → patches du jeu par nom de symbole (commandes GBI étendues RT64).
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
+- **Partage avec les amis de l'utilisateur** (chacun a sa ROM) : liste des fichiers, points à régler et plan dans `notes/partage.md`. Ne jamais donner `userdata/` (copie de la ROM).
 - **Publication** : création du dépôt GitHub ; forks GitHub de N64ModernRuntime et RT64 et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

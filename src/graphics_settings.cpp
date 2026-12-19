@@ -35,6 +35,17 @@ bool parse_msaa(const char* text, Antialiasing& out) {
     return true;
 }
 
+bool parse_texture_detail(const char* text, TextureDetail& out) {
+    if (std::strcmp(text, "original") == 0)  out = TextureDetail::Original;
+    else if (std::strcmp(text, "full") == 0) out = TextureDetail::Full;
+    else return false;
+    return true;
+}
+
+const char* to_text(TextureDetail value) {
+    return value == TextureDetail::Full ? "full" : "original";
+}
+
 const char* to_text(Resolution value) {
     switch (value) {
         case Resolution::Original:   return "original";
@@ -60,6 +71,7 @@ void write_defaults(const std::filesystem::path& path) {
     j["resolution"] = to_text(defaults.resolution);
     j["supersampling"] = std::to_string(defaults.supersampling);
     j["msaa"] = std::to_string(msaa_samples(defaults.msaa));
+    j["texture_detail"] = to_text(defaults.texture_detail);
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
@@ -99,6 +111,7 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     read_value(j, "resolution", parse_resolution, settings.resolution);
     read_value(j, "supersampling", parse_supersampling, settings.supersampling);
     read_value(j, "msaa", parse_msaa, settings.msaa);
+    read_value(j, "texture_detail", parse_texture_detail, settings.texture_detail);
     return settings;
 }
 

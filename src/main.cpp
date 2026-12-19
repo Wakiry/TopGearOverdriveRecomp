@@ -3,6 +3,10 @@
 // Usage : tgo_<ver> [rom] [--null-renderer] [--api auto|d3d12|vulkan]
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
 //                   [--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]
+//                   [--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off]
+//                   [--dump-textures <dossier>]
+//
+// Pack de textures : sans option, userdata/textures/ (avec rt64.json) ou userdata/textures.rtz s'il existe.
 //
 // Les reglages graphiques viennent de userdata/graphics.json ; les options ci-dessus les
 // remplacent pour un lancement, sans modifier le fichier.
@@ -57,6 +61,9 @@ struct Options {
     std::optional<ultramodern::renderer::Resolution> resolution;
     std::optional<int> supersampling;
     std::optional<ultramodern::renderer::Antialiasing> msaa;
+    std::optional<tgo::TextureDetail> texture_detail;
+    std::optional<std::string> texture_pack; // "off" ou un chemin
+    std::optional<fs::path> texture_dump_dir;
 };
 
 Options g_options{};
@@ -64,7 +71,9 @@ Options g_options{};
 void print_usage(const char* argv0) {
     std::printf("Usage : %s [rom] [--null-renderer] [--api auto|d3d12|vulkan] [--quit-after <ms>] "
                 "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
-                "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]\n", argv0);
+                "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
+                "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
+                "[--dump-textures <dossier>]\n", argv0);
 }
 
 // Lit la valeur d'une option graphique. Renvoie false (avec un message) si elle manque ou est invalide.
@@ -127,6 +136,19 @@ bool parse_args(int argc, char** argv, Options& out) {
         }
         else if (std::strcmp(a, "--msaa") == 0) {
             if (!parse_graphics_option(a, need_value(a), tgo::parse_msaa, out.msaa)) return false;
+        }
+        else if (std::strcmp(a, "--texture-detail") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_texture_detail, out.texture_detail)) return false;
+        }
+        else if (std::strcmp(a, "--texture-pack") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.texture_pack = v;
+        }
+        else if (std::strcmp(a, "--dump-textures") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.texture_dump_dir = fs::path(v);
         }
         else if (std::strcmp(a, "--help") == 0 || std::strcmp(a, "-h") == 0) {
             print_usage(argv[0]);
@@ -316,6 +338,31 @@ int main(int argc, char** argv) {
     settings.resolution = g_options.resolution.value_or(settings.resolution);
     settings.supersampling = g_options.supersampling.value_or(settings.supersampling);
     settings.msaa = g_options.msaa.value_or(settings.msaa);
+    settings.texture_detail = g_options.texture_detail.value_or(settings.texture_detail);
+#if TGO_HAS_RT64
+    tgo::renderer::set_full_texture_detail(settings.texture_detail == tgo::TextureDetail::Full);
+    if (!g_options.texture_pack) {
+        for (const fs::path& candidate : { userdata / "textures" / "rt64.json", userdata / "textures.rtz" }) {
+            if (fs::is_regular_file(candidate, ec)) {
+                tgo::renderer::set_texture_pack(candidate.extension() == ".rtz" ? candidate : candidate.parent_path());
+                break;
+            }
+        }
+    }
+    else if (*g_options.texture_pack != "off") {
+        const fs::path pack = *g_options.texture_pack;
+        if (fs::exists(pack, ec)) {
+            tgo::renderer::set_texture_pack(pack);
+        }
+        else {
+            std::fprintf(stderr, "[tgo] Pack de textures introuvable : %s\n", g_options.texture_pack->c_str());
+        }
+    }
+    if (g_options.texture_dump_dir) {
+        fs::create_directories(*g_options.texture_dump_dir, ec);
+        tgo::renderer::set_texture_dump_directory(*g_options.texture_dump_dir);
+    }
+#endif
     ultramodern::renderer::GraphicsConfig gfx{};
     gfx.developer_mode = false;
     gfx.res_option = settings.resolution;

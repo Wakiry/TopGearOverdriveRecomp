@@ -32,7 +32,8 @@ correction) a un petit trait dessous, peut-être le même défaut. Non vérifié
 ## Constat annexe : niveau de mipmap
 RT64 multiplie le niveau de détail par la résolution (`textureLOD.scale = false`) : en haute résolution, les chiffres
 et les décors utilisent donc des versions réduites des textures, comme en 320x240. `textureLOD.scale = true` pourrait
-donner une image plus nette. Non testé.
+donner une image plus nette. Testé le 19/12/2026 (`texture_detail = full`) : décors et
+chiffres nettement plus détaillés au départ de Frigid Peaks, cadence inchangée (50 VI/s, 25 display lists/s).
 
 ## Méthode
 Sondes temporaires dans `RDP::drawTexRect`, `RSP::drawIndexedTri` et `RDP::setTile` et `State::fullSync`, toutes retirées.

@@ -13,6 +13,7 @@
 #include <array>
 #include <atomic>
 #include <cstdio>
+#include <filesystem>
 
 namespace tgo::renderer {
 
@@ -47,6 +48,10 @@ constexpr uint8_t kLine3dOp = 0x08;      // L3DEX2_G_LINE3D
 constexpr uint32_t kUcodeAddressMask = 0xFFFFF8;  // identique a Interpreter::loadUCodeGBI
 
 std::atomic<bool> g_unknown_ucode_logged{false};
+std::atomic<bool> g_full_texture_detail{false};
+// Ecrits avant le demarrage du jeu, lus a la creation du contexte.
+std::filesystem::path g_texture_pack;
+std::filesystem::path g_texture_dump_directory;
 
 void load_ucode_guard(RT64::State* state, RT64::DisplayList** dl);
 void line3d_counter(RT64::State* state, RT64::DisplayList** dl);
@@ -221,6 +226,7 @@ public:
         config_ = ultramodern::renderer::get_graphics_config();
         apply_config(app_->userConfig, config_, window_height_);
         app_->userConfig.developerMode = developer_mode;
+        app_->enhancementConfig.textureLOD.scale = g_full_texture_detail;
 
 #if defined(_WIN32)
         const uint32_t thread_id = window_handle.thread_id;
@@ -242,6 +248,14 @@ public:
             disable_unsupported_msaa();
             if (app_->userConfig.antialiasing != to_rt64_msaa(config_.msaa_option)) {
                 std::fprintf(stderr, "[tgo] MSAA demande non gere par la carte graphique : desactive\n");
+            }
+            if (!g_texture_dump_directory.empty()) {
+                app_->state->dumpingTexturesDirectory = g_texture_dump_directory;
+                std::printf("[tgo] Extraction des textures active\n");
+            }
+            if (!g_texture_pack.empty()) {
+                const bool loaded = app_->textureCache->loadReplacementDirectory(RT64::ReplacementDirectory(g_texture_pack));
+                std::printf("[tgo] Pack de textures : %s\n", loaded ? "charge" : "echec du chargement");
             }
         }
     }
@@ -354,6 +368,18 @@ private:
 };
 
 } // namespace
+
+void set_full_texture_detail(bool enabled) {
+    g_full_texture_detail = enabled;
+}
+
+void set_texture_pack(const std::filesystem::path& path) {
+    g_texture_pack = path;
+}
+
+void set_texture_dump_directory(const std::filesystem::path& path) {
+    g_texture_dump_directory = path;
+}
 
 std::unique_ptr<ultramodern::renderer::RendererContext> create_rt64_context(
     uint8_t* rdram, ultramodern::renderer::WindowHandle window_handle, bool developer_mode) {
