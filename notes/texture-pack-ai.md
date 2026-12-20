@@ -114,3 +114,13 @@ Contrôles :
   touchées et leurs niveaux de mipmap. Avant correction, le recalcul redonnait le pack actuel à l'identique.
 - Vérifié sur deux pistes (0 et 9) : plus de trait, rien d'autre de changé à l'oeil. Un pack entièrement refabriqué avec
   l'outil corrigé n'a pas été testé.
+
+## Points alignés en colonnes dans le menu principal (corrigé le 20/12/2026)
+- Symptôme : petits points gris régulièrement espacés sur le fond du menu. Absents sans le pack.
+- Cause : les niveaux de mipmap sont tirés de la grande texture agrandie. Pour une tuile de texte vide à ce niveau, il
+  restait quelques pixels opaques.
+- Correction : `keep_solid` dans `make_pack.py`. Là où l'original est entièrement transparent (ou opaque), voisins compris,
+  le pack l'est aussi. Transparence recalculée sur le pack existant : 1 945 textures touchées, dont 300 nettement (écart
+  supérieur à 25 sur 255), toutes des niveaux de mipmap.
+- Vérifié : menu, démo, pistes 0 et 14. Les deux copies du pack sont à jour.
+- Damier qui dépasse du fond sur les bords du menu : d'origine, identique dans ares v148.

@@ -29,6 +29,9 @@ Ne pas modifier l'aspect de la projection (`D_80102A5C`) : RT64 l'élargit déj�
 (défaut antérieur à l'écran large). Hook 0x80006BE8 : la course passe par le mode 320x240, quel que soit `aspect`. Pas de
 perte, le rendu PC étant déjà plus fin.
 
+**Démo en bande étroite** (signalé par l'utilisateur le 20/12/2026) : une des trois démos (`D_8011D7E8` = 1) utilise le mode 1,
+640x120, affiché comme une bande écrasée par RT64. Le même hook la fait passer par le mode normal. Vérifié à l'écran.
+
 ## Contrôles (captures automatiques, RTX 4080)
 - 1 joueur, 16:9 : 8 combinaisons piste/météo (0, 2, 5, 9, 14, 20, 26 et démo), rien de manquant remarqué. Compteurs
   aux bords, menu pause et résultats centrés. Caméras de la démo correctes.

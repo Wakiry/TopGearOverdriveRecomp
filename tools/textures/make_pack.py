@@ -82,6 +82,18 @@ def pad(image, mode_s, mode_t, left=None, right=None, top=None, bottom=None):
     return Image.fromarray(out)
 
 
+def keep_solid(alpha, original):
+    """Une zone entierement transparente (ou opaque) dans l'original, voisins compris, le reste dans le pack : un niveau
+    reduit ou un filtre y laisserait des points isoles (tuiles vides des menus). `original` garde son bord de PAD."""
+    a = np.asarray(original)
+    shifts = [(y, x) for y in (-1, 0, 1) for x in (-1, 0, 1)]
+    around = np.stack([np.roll(a, shift, (0, 1)) for shift in shifts])[:, PAD:-PAD, PAD:-PAD]
+    empty, full = (np.kron(m, np.ones((SCALE, SCALE), bool)) for m in (around.max(0) == 0, around.min(0) == 255))
+    result = np.asarray(alpha).copy()
+    result[empty], result[full] = 0, 255
+    return Image.fromarray(result)
+
+
 def find_mip_parents(pixels):
     """Chaque niveau de mipmap a sa propre empreinte : retrouve par le contenu le niveau deux fois plus grand."""
     by_size = {}
@@ -277,6 +289,7 @@ def main():
         smaller = half(np.asarray(results[parents[name]]).astype(np.float32))
         results[name] = Image.fromarray((smaller + 0.5).astype(np.uint8))
     for name, result in results.items():
+        result.putalpha(keep_solid(result.getchannel("A"), padded(name, lambda i: i.getchannel("A"), alpha_modes)))
         result.save(args.pack / (name + ".png"))
 
     database = {

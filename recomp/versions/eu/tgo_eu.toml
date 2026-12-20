@@ -288,8 +288,9 @@ before_vram = 0x8002C80C
 text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 1); }"
 
 [[patches.hook]]
-# 0x80006BE8 - option "haute resolution" du jeu (s0 = 2, course en 640x240) : RT64 l'affiche ecrasee, et le rendu PC
-# est deja plus fin. La course passe par le mode normal ; l'option enregistree n'est pas modifiee.
+# 0x80006BE8 - modes speciaux de course (s0) : option "haute resolution" du jeu (2, 640x240) et une des trois demos
+# (1, bande de 640x120). RT64 les affiche ecrases, et le rendu PC est deja plus fin : mode normal dans tous les cas.
+# L'option enregistree n'est pas modifiee.
 func = "func_80006AC0"
 before_vram = 0x80006BE8
-text = "if ((uint32_t)ctx->r16 == 2) { ctx->r16 = 0; }"
+text = "ctx->r16 = 0;"

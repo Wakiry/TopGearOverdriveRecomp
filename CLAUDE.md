@@ -95,6 +95,8 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 20/12/2026 : écran large à 1 joueur : compteurs aux bords, pause et résultats au centre, étincelles et neige sur les côtés, conduite des adversaires (« semble OK »), 21:9 et fenêtre redimensionnée en course.
 - ✅ 20/12/2026 : écran large : aucun décor qui apparaît ou disparaît sur les côtés en roulant.
 - ✅ 20/12/2026 : flèche du compteur, plus de petit trait dessous (pack IA).
+- ✅ 20/12/2026 : menu principal sans points sur le fond (pack IA).
+- ✅ 20/12/2026 : démo automatique en plein écran.
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -132,10 +134,12 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Voiture repeinte : le fork RT64 recolore les textures du pack à l'exécution (`rt64-recolor.json`, `src/render/rt64_texture_recolor.h`, commit 5ea3485, diff `notes/patches/rt64-texture-recolor.diff`). Rapport `notes/texture-pack-ai.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 20/12/2026 : **Trait sous la flèche du compteur** (signalé par l'utilisateur) : défaut du pack IA, pas du jeu. `make_pack.py` prolongeait la transparence avec le bord opposé de l'image, même pour un sprite qui ne se répète pas. Corrigé (`alpha_modes`), transparence recalculée sans relancer l'IA (chiffres, flèche, drapeaux, feuillages… ; les deux copies du pack sont à jour). Détail dans `notes/texture-pack-ai.md`.
 - 🔧 19/12/2026 : **Écran large** : réglage `aspect` (défaut `expand` depuis le 20/12/2026 ; `--aspect original` pour le 4:3), `src/widescreen.cpp` + hooks `tgo_wide_*`. 1 et 2 joueurs : image, compteurs et particules jusqu'aux bords, IA au champ de vision d'origine ; 16:9 et 21:9, cadence inchangée. 3-4 joueurs et menus restent en 4:3. L'option « haute résolution » du jeu (course en 640x240, affichée écrasée) passe désormais par le mode normal. Rapport `notes/widescreen-eu.md`. ✅ Validé à 1 joueur par l'utilisateur le 20/12/2026 ; 2 joueurs à tester quand plusieurs manettes seront gérées.
+- 🔧 20/12/2026 : **Points dans le menu principal et démo en bande étroite** (signalés par l'utilisateur) : le premier venait du pack IA (`keep_solid`, `make_pack.py`), la seconde d'un mode vidéo 640x120 du jeu (hook 0x80006BE8, mode normal). Le damier qui dépasse sur les bords du menu est d'origine (identique dans ares). Notes `notes/texture-pack-ai.md` et `notes/widescreen-eu.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
 - **Correctifs connus**
+  - 🐞 **Adversaires dans les murs** (signalé par l'utilisateur le 20/12/2026) : parfois, ils foncent dans les murs dans les virages. Comportement du jeu d'origine : mesuré identique en 4:3 et en 16:9. Le corriger serait modifier la conduite du jeu (à décider). `notes/ai-walls-eu.md`.
   - Limite connue de l'arrêt : un thread du jeu qui boucle sans jamais appeler libultra ne peut pas être arrêté (jamais observé).
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
