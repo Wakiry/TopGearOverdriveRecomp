@@ -8,6 +8,7 @@
 namespace tgo {
 
 using ultramodern::renderer::Antialiasing;
+using ultramodern::renderer::AspectRatio;
 using ultramodern::renderer::Resolution;
 
 bool parse_resolution(const char* text, Resolution& out) {
@@ -42,6 +43,17 @@ bool parse_texture_detail(const char* text, TextureDetail& out) {
     return true;
 }
 
+bool parse_aspect(const char* text, AspectRatio& out) {
+    if (std::strcmp(text, "original") == 0)    out = AspectRatio::Original;
+    else if (std::strcmp(text, "expand") == 0) out = AspectRatio::Expand;
+    else return false;
+    return true;
+}
+
+const char* to_text(AspectRatio value) {
+    return value == AspectRatio::Expand ? "expand" : "original";
+}
+
 const char* to_text(TextureDetail value) {
     return value == TextureDetail::Full ? "full" : "original";
 }
@@ -72,6 +84,7 @@ void write_defaults(const std::filesystem::path& path) {
     j["supersampling"] = std::to_string(defaults.supersampling);
     j["msaa"] = std::to_string(msaa_samples(defaults.msaa));
     j["texture_detail"] = to_text(defaults.texture_detail);
+    j["aspect"] = to_text(defaults.aspect);
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
@@ -112,6 +125,7 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     read_value(j, "supersampling", parse_supersampling, settings.supersampling);
     read_value(j, "msaa", parse_msaa, settings.msaa);
     read_value(j, "texture_detail", parse_texture_detail, settings.texture_detail);
+    read_value(j, "aspect", parse_aspect, settings.aspect);
     return settings;
 }
 

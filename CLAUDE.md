@@ -50,11 +50,12 @@
 - Configuration CMake : `cmake -S . -B build -G Ninja`
 - Build : `cmake --build build`
 - Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
-- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`
+- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
 - Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
+- Pack IA : chargé d'office depuis `build/bin/userdata/textures/` (copie de `build/textures-ia/`, à recopier après chaque nouvelle fabrication) ; `--texture-pack off` pour les textures d'origine
 - Lancer le jeu : `build\bin\tgo_eu.exe` (ROM lue dans `baserom/`, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
 
 ## Règles techniques acquises
@@ -68,9 +69,8 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Netteté des textures** (réglage par défaut ; `--texture-detail original` pour comparer) : en course, décors, route et chiffres plus nets, sans scintillement gênant au loin ni ralentissement.
-- [ ] **Textures par IA** (`--texture-pack build\textures-ia`, tout le jeu) : sur plusieurs pistes, décors, routes, voitures et menus plus fins, sans motif gênant, scintillement ni ralentissement.
-- [ ] **Voiture repeinte avec les textures IA** (`--texture-pack build\textures-ia`) : dans Car Select, maintenir Z et changer de couleur, puis faire une course : couleur fidèle, carrosserie aussi nette qu'avec la couleur de base, sans saccade ni texture fausse.
+- [ ] **Écran large à 2 joueurs** : plus tard, quand la version PC gérera plusieurs manettes.
+- [ ] **Option « haute résolution » du jeu** (à activer dans les réglages du jeu ; pas encore testée en connaissance de cause) : course affichée normalement, plus écrasée.
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -91,6 +91,10 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 19/12/2026 : haute résolution + MSAA x4 (réglages par défaut).
 - ✅ 19/12/2026 : fenêtre agrandie ou maximisée, sans ralentissement.
 - ✅ 19/12/2026 : épaisseur des lignes (étincelles et pluie).
+- ✅ 19/12/2026 : netteté des textures, textures par IA et voiture repeinte (avis global : « ça a l'air tout bon »).
+- ✅ 20/12/2026 : écran large à 1 joueur : compteurs aux bords, pause et résultats au centre, étincelles et neige sur les côtés, conduite des adversaires (« semble OK »), 21:9 et fenêtre redimensionnée en course.
+- ✅ 20/12/2026 : écran large : aucun décor qui apparaît ou disparaît sur les côtés en roulant.
+- ✅ 20/12/2026 : flèche du compteur, plus de petit trait dessous (pack IA).
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -125,7 +129,9 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 19/12/2026 : **Dernier texel des textures en clamp** : RT64 calculait une taille trop petite d'un texel (tuiles du jeu décalées d'un demi-texel) → halo du joueur carré, pastille coupée, marche dans la jauge. Corrigé dans le fork RT64 (`src/hle/rt64_state.cpp`, commit 4d867c2), diff `notes/patches/rt64-clamp-tile-size.diff`. Conforme à ares au départ de course. Rapport `notes/hud-seams-eu.md`. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Trait fin à droite des chiffres et de la flèche de la jauge** : texture du jeu en répétition, le filtre mélangeait le bord opposé. Corrigé dans le fork RT64 (clamp des sprites dessinés sans profondeur, `rect.clampSpriteEdges`, commit cff8015), même diff et même rapport. ✅ Validé par l'utilisateur le 19/12/2026.
 - 🔧 19/12/2026 : **Netteté des textures** : réglage `texture_detail` (`--texture-detail original|full`, `graphics.json`) → `textureLOD.scale` de RT64. `full` choisit les mipmaps selon la résolution de rendu. Défaut `full` (demande de l'utilisateur). Rapports `notes/graphics-settings.md`, `notes/hud-seams-eu.md`.
-- 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Voiture repeinte : le fork RT64 recolore les textures du pack à l'exécution (`rt64-recolor.json`, `src/render/rt64_texture_recolor.h`, commit 5ea3485, diff `notes/patches/rt64-texture-recolor.diff`). Reste : avis de l'utilisateur. Rapport `notes/texture-pack-ai.md`.
+- 🔧 19/12/2026 : **Textures refaites par IA** : extraction automatique de tout le jeu (`tools/textures/extract_all.py`, 29 combinaisons piste/météo, voitures, menus), fabrication (`tools/textures/make_pack.py`, Real-ESRGAN dans `../tools/realesrgan-ncnn-vulkan/`, hors dépôt), chargement (`--texture-pack <dossier|.rtz>|off`, sinon `userdata/textures/`). Pack `build/textures-ia/` : 13 080 textures, cadence pleine mesurée sur six pistes. Voiture repeinte : le fork RT64 recolore les textures du pack à l'exécution (`rt64-recolor.json`, `src/render/rt64_texture_recolor.h`, commit 5ea3485, diff `notes/patches/rt64-texture-recolor.diff`). Rapport `notes/texture-pack-ai.md`. ✅ Validé par l'utilisateur le 19/12/2026.
+- 🔧 20/12/2026 : **Trait sous la flèche du compteur** (signalé par l'utilisateur) : défaut du pack IA, pas du jeu. `make_pack.py` prolongeait la transparence avec le bord opposé de l'image, même pour un sprite qui ne se répète pas. Corrigé (`alpha_modes`), transparence recalculée sans relancer l'IA (chiffres, flèche, drapeaux, feuillages… ; les deux copies du pack sont à jour). Détail dans `notes/texture-pack-ai.md`.
+- 🔧 19/12/2026 : **Écran large** : réglage `aspect` (défaut `expand` depuis le 20/12/2026 ; `--aspect original` pour le 4:3), `src/widescreen.cpp` + hooks `tgo_wide_*`. 1 et 2 joueurs : image, compteurs et particules jusqu'aux bords, IA au champ de vision d'origine ; 16:9 et 21:9, cadence inchangée. 3-4 joueurs et menus restent en 4:3. L'option « haute résolution » du jeu (course en 640x240, affichée écrasée) passe désormais par le mode normal. Rapport `notes/widescreen-eu.md`. ✅ Validé à 1 joueur par l'utilisateur le 20/12/2026 ; 2 joueurs à tester quand plusieurs manettes seront gérées.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
@@ -138,9 +144,11 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
-  - **Écran large / ultrawide** : support RT64 limité selon les jeux → patches du jeu par nom de symbole (commandes GBI étendues RT64).
+  - **Écran large / ultrawide** : fait, activé par défaut ; voir « En cours ».
   - **60 FPS et plus (interpolation HFR)** : idem, patches du jeu par nom de symbole ; attention à la logique de jeu cadencée sur les VI (lien avec la cadence PAL).
   - **Réduction de la latence d'entrée** : options RT64.
+  - **Petit launcher** (demande de l'utilisateur, 19/12/2026) : fenêtre avant le jeu pour choisir les options graphiques (résolution, suréchantillonnage, MSAA, netteté des textures, pack IA, puis écran large et images/s quand ils existeront) et lancer la partie. Doit enregistrer les choix dans `graphics.json` ; aujourd'hui le choix du pack n'y est pas (seulement `--texture-pack` ou `userdata/textures/`).
+  - **Plusieurs manettes** : la version PC n'en gère qu'une (`get_input`, `src/platform_sdl.cpp`), donc pas encore d'écran partagé jouable.
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
 - **Partage avec les amis de l'utilisateur** (chacun a sa ROM) : liste des fichiers, points à régler et plan dans `notes/partage.md`. Ne jamais donner `userdata/` (copie de la ROM).
 - **Publication** : création du dépôt GitHub ; forks GitHub de N64ModernRuntime et RT64 et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

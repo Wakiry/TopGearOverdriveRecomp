@@ -7,6 +7,7 @@
 #include "gbi/rt64_gbi_rdp.h"
 
 #include "renderer.hpp"
+#include "widescreen.hpp"
 #include "platform_sdl.hpp"
 
 #include <algorithm>
@@ -172,6 +173,9 @@ void apply_resolution(RT64::UserConfiguration& uc, const ultramodern::renderer::
 void apply_config(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg, uint32_t window_height) {
     uc.graphicsAPI = to_rt64_api(cfg.api_option);
     uc.developerMode = cfg.developer_mode;
+    uc.aspectRatio = (cfg.ar_option == ultramodern::renderer::AspectRatio::Expand)
+        ? RT64::UserConfiguration::AspectRatio::Expand
+        : RT64::UserConfiguration::AspectRatio::Original;
     uc.antialiasing = to_rt64_msaa(cfg.msaa_option);
     apply_resolution(uc, cfg, window_height);
 }
@@ -343,6 +347,10 @@ private:
             std::scoped_lock lock{ app_->sharedQueueResources->configurationMutex };
             width = app_->sharedQueueResources->swapChainWidth;
             height = app_->sharedQueueResources->swapChainHeight;
+        }
+        if (height != 0) {
+            const bool wide = config_.ar_option == ultramodern::renderer::AspectRatio::Expand;
+            tgo::widescreen::set_aspect(wide ? static_cast<float>(width) / static_cast<float>(height) : 0.0f);
         }
         if (height == 0 || height == window_height_) {
             return;

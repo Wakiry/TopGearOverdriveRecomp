@@ -17,6 +17,8 @@ struct GraphicsSettings {
     ultramodern::renderer::Antialiasing msaa = ultramodern::renderer::Antialiasing::MSAA4X;
     // Choix des mipmaps. Original : comme en 320x240 ; Full : selon la resolution de rendu (plus net).
     TextureDetail texture_detail = TextureDetail::Full;
+    // Original : 4:3 ; Expand : la vue 3D s'elargit au format de la fenetre (course a 1 joueur).
+    ultramodern::renderer::AspectRatio aspect = ultramodern::renderer::AspectRatio::Expand;
 };
 
 // Conversions depuis le texte (JSON et ligne de commande). Renvoient false si la valeur est invalide,
@@ -25,7 +27,9 @@ bool parse_resolution(const char* text, ultramodern::renderer::Resolution& out);
 bool parse_supersampling(const char* text, int& out);                            // 1 | 2 | 4
 bool parse_msaa(const char* text, ultramodern::renderer::Antialiasing& out);     // off | 2 | 4 | 8
 bool parse_texture_detail(const char* text, TextureDetail& out);                 // original | full
+bool parse_aspect(const char* text, ultramodern::renderer::AspectRatio& out);             // original | expand
 
+const char* to_text(ultramodern::renderer::AspectRatio value);
 const char* to_text(ultramodern::renderer::Resolution value);
 const char* to_text(TextureDetail value);
 int msaa_samples(ultramodern::renderer::Antialiasing value); // 1 = desactive

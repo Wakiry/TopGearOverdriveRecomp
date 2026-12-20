@@ -195,3 +195,101 @@ text = "{ extern void tgo_transition_mode_set(uint8_t*); tgo_transition_mode_set
 func = "func_800016BC"
 before_vram = 0x80001884
 text = "{ extern uint32_t tgo_transition_hregion(uint8_t*, uint32_t); ctx->r2 = (int32_t)tgo_transition_hregion(rdram, (uint32_t)ctx->r2); }"
+
+# Ecran large (src/widescreen.cpp, sans effet si le reglage aspect vaut original). Cf. notes/widescreen-eu.md.
+[[patches.hook]]
+# 0x80006AC0 - choix du mode video : cadre de course plein ecran
+func = "func_80006AC0"
+before_vram = 0x80006AC0
+text = "{ extern void tgo_wide_mode(uint8_t*); tgo_wide_mode(rdram); }"
+
+[[patches.hook]]
+# 0x800023B0 - marges x (a2) et y (a3) de l'effacement de la profondeur ; a1 : prochaine commande
+func = "func_80001FE4"
+before_vram = 0x800023B0
+text = "{ extern void tgo_wide_depth_clear(uint8_t*, uint32_t, uint64_t*, uint64_t*); tgo_wide_depth_clear(rdram, (uint32_t)ctx->r5, &ctx->r6, &ctx->r7); }"
+
+[[patches.hook]]
+# 0x80002698 - marges x (a2) et y (a3) du fond uni
+func = "func_80001FE4"
+before_vram = 0x80002698
+text = "{ extern void tgo_wide_background(const uint8_t*, uint64_t*, uint64_t*); tgo_wide_background(rdram, &ctx->r6, &ctx->r7); }"
+
+[[patches.hook]]
+# 0x80003EA4 - les 4 rectangles de bordure viennent d'etre ecrits a partir de v1
+func = "func_80001FE4"
+before_vram = 0x80003EA4
+text = "{ extern void tgo_wide_borders(uint8_t*, uint32_t); tgo_wide_borders(rdram, (uint32_t)ctx->r3); }"
+
+[[patches.hook]]
+# 0x800123B0 - demi-angle horizontal (f20) calcule depuis le demi-angle vertical (f26)
+func = "func_80012258"
+before_vram = 0x800123B0
+text = "{ extern float tgo_wide_cull_angle(float, float); ctx->f20.fl = tgo_wide_cull_angle(ctx->f26.fl, ctx->f20.fl); }"
+
+[[patches.hook]]
+# 0x800057A8 - projection (a0) d'un objet de l'interface (s2)
+func = "func_80004AD4"
+before_vram = 0x800057A8
+text = "{ extern void tgo_wide_hud_projection(uint8_t*, uint32_t, uint64_t*); tgo_wide_hud_projection(rdram, (uint32_t)ctx->r18, &ctx->r4); }"
+
+[[patches.hook]]
+# 0x80002B4C - avant le dessin de chaque vue : commandes etendues pour les particules
+func = "func_80001FE4"
+before_vram = 0x80002B4C
+text = "{ extern void tgo_wide_particles_begin(uint8_t*); tgo_wide_particles_begin(rdram); }"
+
+[[patches.hook]]
+# 0x8000D908 - limite laterale des particules (f0)
+func = "func_8000D7F8"
+before_vram = 0x8000D908
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000D92C - limite laterale des particules (f0)
+func = "func_8000D7F8"
+before_vram = 0x8000D92C
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E200 - limite laterale des particules (f0)
+func = "func_8000E188"
+before_vram = 0x8000E200
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E224 - limite laterale des particules (f0)
+func = "func_8000E188"
+before_vram = 0x8000E224
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E16C - rectangle de particule ecrit (derniere commande : a0)
+func = "func_8000D7F8"
+before_vram = 0x8000E16C
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint32_t, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, (uint32_t)ctx->r4, 2.0f * ctx->f6.fl, 2.0f * ctx->f6.fl); }"
+
+[[patches.hook]]
+# 0x8000E61C - idem, taille dans f20
+func = "func_8000E188"
+before_vram = 0x8000E61C
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint32_t, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, (uint32_t)ctx->r4, 2.0f * ctx->f20.fl, 2.0f * ctx->f20.fl); }"
+
+[[patches.hook]]
+# 0x8002C804 - adversaires : angle de vue d'origine pour le test de visibilite (vue : s0)
+func = "func_8002C77C"
+before_vram = 0x8002C804
+text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 0); }"
+
+[[patches.hook]]
+# 0x8002C80C - adversaires : angle elargi remis
+func = "func_8002C77C"
+before_vram = 0x8002C80C
+text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 1); }"
+
+[[patches.hook]]
+# 0x80006BE8 - option "haute resolution" du jeu (s0 = 2, course en 640x240) : RT64 l'affiche ecrasee, et le rendu PC
+# est deja plus fin. La course passe par le mode normal ; l'option enregistree n'est pas modifiee.
+func = "func_80006AC0"
+before_vram = 0x80006BE8
+text = "if ((uint32_t)ctx->r16 == 2) { ctx->r16 = 0; }"

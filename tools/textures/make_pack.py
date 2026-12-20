@@ -25,6 +25,7 @@ MIN_AI_AREA = 1024     # en dessous (32x32), l'IA deforme l'image (billes du pla
 MAX_MIP_ERROR = 8      # ecart moyen (0-255) entre un niveau de mipmap et la moyenne 2x2 du niveau superieur
 MAX_EDGE_ERROR = 8     # ecart moyen entre les bords de deux tuiles voisines
 EDGE_AMBIGUITY = 0.7   # le meilleur voisin doit etre nettement meilleur que le deuxieme
+MAX_WRAP_STEP = 1.8    # ecart entre bords opposes, rapporte au plus grand ecart entre rangees voisines
 DUMP_NAME = re.compile(r"^([0-9a-f]{16})\.v(\d+)\.png$")
 
 
@@ -45,6 +46,21 @@ def source_index(i, size, mode):
         i %= 2 * size
         return i if i < size else 2 * size - 1 - i
     return min(max(i, 0), size - 1)
+
+
+def alpha_modes(alpha, mode_s, mode_t):
+    """Un sprite declare en repetition ne se repete pas toujours a l'ecran : prolonger sa transparence avec le bord
+    oppose laisserait un trait pale du cote vide (fleche du compteur). Repetition ecartee si un seul des deux bords est
+    vide, ou s'ils different nettement plus que les rangees voisines de l'image (fleche : 1,9 fois ; eau : 1,8 au plus)."""
+    def mode(current, a):
+        if current != "wrap" or len(a) < 2:
+            return current
+        first, last = a[0], a[-1]
+        one_empty = (first.max() == 0) != (last.max() == 0)
+        return "clamp" if one_empty or np.abs(first - last).mean() > MAX_WRAP_STEP * np.abs(np.diff(a, axis=0)).mean(1).max() else current
+
+    a = np.asarray(alpha).astype(np.float32)
+    return mode(mode_s, a.T), mode(mode_t, a)
 
 
 def pad(image, mode_s, mode_t, left=None, right=None, top=None, bottom=None):
@@ -222,10 +238,11 @@ def main():
     right, below = find_neighbours(pixels, clamped, 1), find_neighbours(pixels, clamped, 0)
     left, above = {b: a for a, b in right.items()}, {b: a for a, b in below.items()}
 
-    def padded(name, convert):
+    def padded(name, convert, modes=lambda image, ms, mt: (ms, mt)):
         image, ms, mt = by_name[name]
         around = [by_name[d[name]][0] if name in d else None for d in (left, right, above, below)]
-        return pad(convert(image), ms, mt, *[n and convert(n) for n in around])
+        source = convert(image)
+        return pad(source, *modes(source, ms, mt), *[n and convert(n) for n in around])
 
     args.pack.mkdir(parents=True, exist_ok=True)
     results, use_ai = {}, set()
@@ -252,7 +269,7 @@ def main():
                 ai = make_faithful(Image.open(dst / (name + ".png")).convert("RGB"), color, args.fidelity)
                 big = Image.blend(big, ai, args.strength)
             result = crop_pad(big)
-            result.putalpha(crop_pad(lanczos(padded(name, lambda i: i.getchannel("A")))))
+            result.putalpha(crop_pad(lanczos(padded(name, lambda i: i.getchannel("A"), alpha_modes))))
             results[name] = result
 
     # Niveaux de mipmaps : reduits depuis le niveau superieur, pour que le motif reste le meme de pres et de loin.

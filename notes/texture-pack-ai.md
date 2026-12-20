@@ -102,3 +102,15 @@ Contrôles :
 - Avis de l'utilisateur en jeu.
 - PNG → DDS BC7 (mémoire, temps de chargement), puis `.rtz`.
 - Version à partager : intégrer l'extraction et la fabrication au lancement (aujourd'hui : Python, Pillow et numpy).
+
+## Trait pâle au bord des sprites (corrigé le 20/12/2026)
+- Symptôme : trait fin sous la flèche du compteur quand elle tourne. Absent avec `--texture-pack off`, présent en 4:3 et en 16:9.
+- Cause : la flèche (`830eb8319bad32a2`, 16x16) est déclarée en répétition. Avant l'agrandissement Lanczos, `pad` prolongeait
+  donc sa transparence avec le bord opposé : la base de la flèche débordait du côté de la pointe.
+- Correction : `alpha_modes` dans `tools/textures/make_pack.py`. Pour la transparence seulement, la répétition est remplacée
+  par un prolongement du bord si un seul des deux bords opposés est vide, ou si leur écart dépasse 1,8 fois le plus grand
+  écart entre rangées voisines (flèche 1,91 ; textures d'eau 1,0 à 1,78, laissées en répétition).
+- Pack existant : seule la transparence a été recalculée, avec les mêmes fonctions (couleurs de l'IA intactes). 37 textures
+  touchées et leurs niveaux de mipmap. Avant correction, le recalcul redonnait le pack actuel à l'identique.
+- Vérifié sur deux pistes (0 et 9) : plus de trait, rien d'autre de changé à l'oeil. Un pack entièrement refabriqué avec
+  l'outil corrigé n'a pas été testé.

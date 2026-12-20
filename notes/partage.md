@@ -17,7 +17,8 @@ sauvegardes.
    statiquement.
 2. L'exécutable contient des chemins de compilation avec le nom d'utilisateur Windows : `/pdbaltpath` et
    `-ffile-prefix-map` (ou équivalent clang-cl).
-3. ROM : recherche dans `baserom/` ou en argument. Prévoir un choix de fichier au premier lancement.
+3. ROM : recherche dans `baserom/` ou en argument. Prévoir un choix de fichier au premier lancement, dans le petit launcher
+   demandé par l'utilisateur (options graphiques, pack IA ; voir `CLAUDE.md`, Améliorations).
 4. Licences des composants (N64ModernRuntime, RT64, N64Recomp, SDL2) à joindre, et sources à fournir selon leurs termes.
 5. L'exécutable contient le code du jeu recompilé, donc dérivé de la ROM : point à décider par l'utilisateur. Autre
    possibilité : donner les sources et laisser chacun recompiler avec sa ROM.
