@@ -1,0 +1,164 @@
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+index 2afdfe2..7421174 100644
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -391,8 +391,15 @@ namespace RT64 {
+ 
+             if (presentFrame && swapChainValid) {
+                 // Wait until the approximate time the next present should be at the current intended rate.
++                // The time is computed from the previous intended time and not from the time of the previous present so delays don't accumulate.
++                Timestamp nextTimestamp = Timer::current();
+                 if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
+-                    Timer::preciseSleepUntil(presentTimestamp + std::chrono::nanoseconds(1'000'000'000 / targetRate));
++                    const std::chrono::nanoseconds targetPeriod(1'000'000'000 / targetRate);
++                    const Timestamp intendedTimestamp = presentTimestamp + targetPeriod;
++                    if (nextTimestamp < (intendedTimestamp + targetPeriod / 4)) {
++                        nextTimestamp = intendedTimestamp;
++                        Timer::preciseSleepUntil(intendedTimestamp);
++                    }
+                 }
+ 
+                 if (ext.swapChainPresentWaitEnabled) {
+@@ -400,7 +407,7 @@ namespace RT64 {
+                 }
+ 
+                 RenderCommandSemaphore *waitSemaphore = drawSemaphores[swapChainIndex].get();
+-                presentTimestamp = Timer::current();
++                presentTimestamp = nextTimestamp;
+                 swapChainValid = ext.swapChain->present(swapChainIndex, &waitSemaphore, 1);
+                 presentProfiler.logAndRestart();
+             }
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+index e655626..382aaef 100644
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -891,6 +891,7 @@ namespace RT64 {
+         uint32_t displayRateForTicks = 0;
+         int processCursor = -1;
+         bool frameReduction = false;
++        uint32_t lastOriginalRate = 0;
+         while (threadsRunning) {
+             {
+                 std::unique_lock<std::mutex> cursorLock(cursorMutex);
+@@ -978,6 +979,13 @@ namespace RT64 {
+                 float deltaTimeMs = 1.0f / 30.0f;
+                 const bool requiresFrameMatching = (workloadConfig.targetRate > 0) || workloadConfig.raytracingEnabled;
+                 bool generateInterpolatedFrames = false;
++
++                // When the game asks for a frame to not be interpolated (rate of 0), keep using the last known rate and show the new frame as is
++                // during its whole duration. The amount of presented frames and the pacing of the present queue are unaffected that way.
++                const bool holdFrame = !workload.paused && (workload.viOriginalRate == 0) && (lastOriginalRate > 0);
++                const uint32_t originalRate = holdFrame ? lastOriginalRate : workload.viOriginalRate;
++                lastOriginalRate = originalRate;
++
+                 bool velocityUploaderUsed = false;
+                 bool tileInterpolationUsed = false;
+                 bool lookAtInterpolationUsed = false;
+@@ -988,14 +996,14 @@ namespace RT64 {
+                     matchingProfiler.end();
+                     matchingProfiler.log();
+ 
+-                    const bool displayRateAboveOriginal = (workload.viOriginalRate > 0) && (workloadConfig.targetRate > workload.viOriginalRate);
++                    const bool displayRateAboveOriginal = (originalRate > 0) && (workloadConfig.targetRate > originalRate);
+                     generateInterpolatedFrames = !workload.paused && displayRateAboveOriginal && !interpolationTargetKey.isEmpty();
+ 
+-                    const bool resetTicks = !generateInterpolatedFrames || (originalRateForTicks != workload.viOriginalRate) || (displayRateForTicks != workloadConfig.targetRate) || !displayRateAboveOriginal;
++                    const bool resetTicks = !generateInterpolatedFrames || (originalRateForTicks != originalRate) || (displayRateForTicks != workloadConfig.targetRate) || !displayRateAboveOriginal;
+                     if (resetTicks) {
+                         logicalTicks = 0;
+                         displayTicks = 0;
+-                        originalRateForTicks = workload.viOriginalRate;
++                        originalRateForTicks = originalRate;
+                         displayRateForTicks = workloadConfig.targetRate;
+                     }
+                 }
+@@ -1004,24 +1012,24 @@ namespace RT64 {
+                 uint32_t displayFrames = 1;
+                 if (generateInterpolatedFrames) {
+                     logicalTicks += workloadConfig.targetRate;
+-                    displayFrames = uint32_t((logicalTicks - displayTicks) / workload.viOriginalRate);
++                    displayFrames = uint32_t((logicalTicks - displayTicks) / originalRate);
+                     deltaTimeMs = 1.0f / float(workloadConfig.targetRate);
+ 
+                     if ((displayFrames > 1) && frameReduction) {
+-                        displayTicks += workload.viOriginalRate;
++                        displayTicks += originalRate;
+                         displayFrames--;
+                         frameReduction = false;
+                     }
+ 
+                     assert((logicalTicks > displayTicks) && "Logical ticks must always remain bigger than the display ticks.");
+-                    assert(((logicalTicks - displayTicks) <= (workloadConfig.targetRate + workload.viOriginalRate)) && "The gap between logical ticks and display ticks can't be bigger than the target rate.");
++                    assert(((logicalTicks - displayTicks) <= (workloadConfig.targetRate + originalRate)) && "The gap between logical ticks and display ticks can't be bigger than the target rate.");
+                     assert((displayFrames > 0) && "At least one display frame must be generated.");
+                 }
+-                else if (workload.viOriginalRate > 0) {
+-                    deltaTimeMs = 1.0f / float(workload.viOriginalRate);
++                else if (originalRate > 0) {
++                    deltaTimeMs = 1.0f / float(originalRate);
+                 }
+ 
+-                ext.sharedResources->viOriginalRate = workload.viOriginalRate;
++                ext.sharedResources->viOriginalRate = originalRate;
+                 
+                 // Get the current and previous set of frame counters. The other set can be in use by the present queue. Skip if no new present event has arrived before this workload event.
+                 InterpolatedFrameCounters &prevFrameCounters = ext.sharedResources->interpolatedFrames[ext.sharedResources->interpolatedFramesIndex];
+@@ -1058,7 +1066,7 @@ namespace RT64 {
+                     }
+                 }
+                 
+-                const int64_t originalTimeMicro = (workload.viOriginalRate > 0) ? (1000000 / workload.viOriginalRate) : 0;
++                const int64_t originalTimeMicro = (originalRate > 0) ? (1000000 / originalRate) : 0;
+                 const int64_t setupTimeMicro = workloadTimer.elapsedMicroseconds();
+                 const int64_t adjustedTimeWindowMicro = originalTimeMicro - setupTimeMicro;
+                 const int64_t maxTimePerFrameMicro = adjustedTimeWindowMicro / displayFrames;
+@@ -1074,7 +1082,7 @@ namespace RT64 {
+                         const int64_t expectedTimeMicro = frame * maxTimePerFrameMicro;
+                         const int64_t measuredFrameMicro = renderTimeTotalMicro / framesRendered;
+                         if ((currentTimeMicro > expectedTimeMicro) || ((currentTimeMicro + measuredFrameMicro) > adjustedTimeWindowMicro)) {
+-                            displayTicks += workload.viOriginalRate;
++                            displayTicks += originalRate;
+                             skippedFrames = true;
+                             continue;
+                         }
+@@ -1084,9 +1092,14 @@ namespace RT64 {
+                     uint32_t overrideModifier = 0;
+                     if (generateInterpolatedFrames) {
+                         prevFrameWeight = std::clamp((workloadConfig.targetRate + displayTicks - logicalTicks) / float(workloadConfig.targetRate), 0.0f, 1.0f);
+-                        displayTicks += workload.viOriginalRate;
++                        displayTicks += originalRate;
+                         curFrameWeight = std::clamp((workloadConfig.targetRate + displayTicks - logicalTicks) / float(workloadConfig.targetRate), 0.0f, 1.0f);
+ 
++                        if (holdFrame) {
++                            prevFrameWeight = 0.0f;
++                            curFrameWeight = 1.0f;
++                        }
++
+                         // Override the render target.
+                         if (usingMSAA || (frame > 0)) {
+                             overrideTarget = interpolatedTargets[targetIndex].get();
+@@ -1095,8 +1108,14 @@ namespace RT64 {
+                             if (useDifferentCounters && (prevFrameCounters.available > 0) && (targetIndex < prevFrameCounters.available)) {
+                                 // Wait until the target has finished presenting if the alternate frame counter (used by the present queue) is making use of this target.
+                                 std::unique_lock<std::mutex> interpolatedLock(ext.sharedResources->interpolatedMutex);
++
++                                // Only generate one less frame next time if the present queue is behind by more than half of the previous set. A smaller
++                                // delay is expected and is what absorbs the variations in the arrival time of the workloads.
++                                if ((targetIndex == 0) && ((prevFrameCounters.presented + ((prevFrameCounters.available + 1) / 2)) < prevFrameCounters.available)) {
++                                    frameReduction = true;
++                                }
++
+                                 ext.sharedResources->interpolatedCondition.wait(interpolatedLock, [&]() {
+-                                    frameReduction = frameReduction || (prevFrameCounters.presented <= targetIndex);
+                                     return prevFrameCounters.presented > targetIndex;
+                                 });
+                             }
+@@ -1146,7 +1165,7 @@ namespace RT64 {
+ 
+                         // Add the amount of display ticks that correspond to the remaining frames.
+                         if (skipWorkloadNow) {
+-                            displayTicks += workload.viOriginalRate * (displayFrames - (frame + 1));
++                            displayTicks += originalRate * (displayFrames - (frame + 1));
+                         }
+ 
+                         ext.sharedResources->interpolatedCondition.notify_all();

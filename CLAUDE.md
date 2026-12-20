@@ -75,6 +75,11 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
   - [ ] changement de vue (C-bas) jusqu'à la vue avec rétroviseur : rétroviseur fluide, sans clignotement ;
   - [ ] piste pluvieuse et collisions : pluie et étincelles sans clignotement ni déformation ;
   - [ ] vitesse du jeu et son inchangés.
+- [ ] **120 et 240 images/s** (`build\bin\tgo_eu.exe --framerate 120`, puis `--framerate 240`) :
+  - [ ] une course complète à 120 : fluide et régulière, vue arrière (R) et rétroviseur compris ;
+  - [ ] la même à 240 ;
+  - [ ] commandes : aussi réactives qu'avec `--framerate original` (jusqu'à environ 25 ms de retard en plus, estimé) ;
+  - [ ] menus et changements de caméra de la démo sans image fausse ni saccade gênante.
 - [ ] **Écran large à 2 joueurs** : plus tard, quand la version PC gérera plusieurs manettes.
 - [ ] **Option « haute résolution » du jeu** (à activer dans les réglages du jeu ; pas encore testée en connaissance de cause) : course affichée normalement, plus écrasée.
 
@@ -141,7 +146,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 20/12/2026 : **Trait sous la flèche du compteur** (signalé par l'utilisateur) : défaut du pack IA, pas du jeu. `make_pack.py` prolongeait la transparence avec le bord opposé de l'image, même pour un sprite qui ne se répète pas. Corrigé (`alpha_modes`), transparence recalculée sans relancer l'IA (chiffres, flèche, drapeaux, feuillages… ; les deux copies du pack sont à jour). Détail dans `notes/texture-pack-ai.md`.
 - 🔧 19/12/2026 : **Écran large** : réglage `aspect` (défaut `expand` depuis le 20/12/2026 ; `--aspect original` pour le 4:3), `src/widescreen.cpp` + hooks `tgo_wide_*`. 1 et 2 joueurs : image, compteurs et particules jusqu'aux bords, IA au champ de vision d'origine ; 16:9 et 21:9, cadence inchangée. 3-4 joueurs et menus restent en 4:3. L'option « haute résolution » du jeu (course en 640x240, affichée écrasée) passe désormais par le mode normal. Rapport `notes/widescreen-eu.md`. ✅ Validé à 1 joueur par l'utilisateur le 20/12/2026 ; 2 joueurs à tester quand plusieurs manettes seront gérées.
 - 🔧 20/12/2026 : **Points dans le menu principal et démo en bande étroite** (signalés par l'utilisateur) : le premier venait du pack IA (`keep_solid`, `make_pack.py`), la seconde d'un mode vidéo 640x120 du jeu (hook 0x80006BE8, mode normal). Le damier qui dépasse sur les bords du menu est d'origine (identique dans ares). Notes `notes/texture-pack-ai.md` et `notes/widescreen-eu.md`.
-- 🔧 20/12/2026 : **60 images/s** : images intermédiaires de RT64, réglage `framerate` (défaut 60 depuis l'essai de l'utilisateur : « pas mal » ; `original` = 25). Vitesse et son inchangés. `src/frame_interpolation.cpp` : suspension aux sauts de caméra, un identifiant par matrice (fork RT64, commit 083e3f3, diff `notes/patches/rt64-shared-transform-ids.diff`), cadence exacte du jeu transmise à RT64 (les pertes signalées venaient de sa détection automatique ; à revalider). Rapport `notes/60fps-eu.md`.
+- 🔧 20/12/2026 : **60 images/s** : images intermédiaires de RT64, réglage `framerate` (défaut 60 depuis l'essai de l'utilisateur : « pas mal » ; `original` = 25). Vitesse et son inchangés. `src/frame_interpolation.cpp` : suspension aux sauts de caméra, un identifiant par matrice (fork RT64, commit 083e3f3, diff `notes/patches/rt64-shared-transform-ids.diff`), cadence exacte du jeu transmise à RT64 (les pertes signalées venaient de sa détection automatique ; à revalider). Cadence exacte à 60, 120 et 240 en course : fork RT64, commit e5abb08, diff `notes/patches/rt64-frame-pacing.diff`. Rapport `notes/60fps-eu.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard

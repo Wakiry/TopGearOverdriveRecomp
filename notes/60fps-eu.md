@@ -77,6 +77,38 @@ Correction : le hook donne la cadence exacte, fréquence VI de la version / `D_8
 Piste 20 : 59 à 60 en course. Menus : baisse brève pendant les chargements, présente aussi en `original`.
 `--timing-log` affiche désormais `img=` (images affichées) et `ecart_max=` (ms, pris au dessin : surestime l'écart réel).
 
+## 120, 240 et sans limite (20/12/2026)
+Piste 0, vue arrière et rétroviseur compris, RTX 4080, écran 240 Hz, 25 images du jeu/s et sortie code 0 dans les trois cas :
+| `--framerate` (avant la correction suivante) | images affichées/s en course (`img=`) |
+|---|---|
+| 120 | 107 à 117 |
+| 240 | 209 à 238 |
+| display | 216 à 240 |
+
+- Sans limite : RT64 plafonne à la fréquence de l'écran (`rt64_workload_queue.cpp`) et affiche avec synchronisation verticale.
+  Dépasser l'écran demanderait de modifier le fork, sans image visible en plus ni réaction plus rapide : les images
+  ajoutées sont calculées entre deux images du jeu. `display` est donc le maximum utile.
+
+## Cadence exacte : 60 = 60, 120 = 120, 240 = 240 (20/12/2026)
+Les 2 à 10 % d'images manquantes ne venaient pas du PC (aucune image sautée par manque de temps) : RT64 supprimait une
+image intermédiaire dès que le calcul attendait l'affichage, même un instant (5 à 20 par seconde).
+Fork RT64 (`rt64_workload_queue.cpp`, `rt64_present_queue.cpp`, diff `notes/patches/rt64-frame-pacing.diff`) :
+1. une image n'est supprimée que si l'affichage a plus d'un demi-groupe de retard (un groupe = une image du jeu) ;
+2. l'heure de chaque image part de l'heure prévue de la précédente, plus de son heure réelle : les retards ne s'ajoutent plus ;
+3. à un changement de caméra, la nouvelle image est répétée au même rythme au lieu d'un trou de 40 ms.
+
+Piste 0, vue arrière et rétroviseur compris, sonde temporaire, hors première seconde de course :
+| `--framerate` | images/s | écart le plus long |
+|---|---|---|
+| 60 | 60,0 | 17,4 ms |
+| 120 | 120,0 | 9,5 ms |
+| 240 | 240,0 | 5,3 ms |
+
+- 240 sans MSAA : 239 à 241 par seconde. Démo à 240 : idem, mêmes coupures de caméra qu'en `original`, toutes nettes.
+- Menus à 240 : environ 225 par seconde (le jeu y tourne à 50 images/s), baisses pendant les chargements.
+- Contrepartie : l'affichage peut garder jusqu'à 20 à 25 ms d'avance en réserve, donc de retard en plus (estimé, non mesuré).
+- Non testés : PC moins puissant (il ne tiendra pas forcément ces valeurs), Vulkan, carte AMD ou Intel, écran à 60, 144 ou 165 Hz.
+
 ## Ordre conseillé
 Particules et pluie si elles gênent.
 L'image affichée reste en retard sur le jeu : l'interpolation attend l'image suivante (retard non mesuré).
