@@ -46,7 +46,7 @@ perte, le rendu PC étant déjà plus fin.
 - 3-4 joueurs : 4:3, RT64 n'élargit pas les vues en demi-largeur.
 - Menus : 4:3 (fond et panneaux conçus pour ce format).
 - Plusieurs joueurs : la version PC ne gère qu'une manette (`get_input`, `src/platform_sdl.cpp`).
-- Rétroviseur : aucun code de course ne l'active (caméra de type 6, écrite seulement par `menu.s`).
+- Rétroviseur : visible en course dans l'une des vues (caméra de type 2), dessiné comme une deuxième vue (caméra de type 6).
 
 ## Adresses utiles (analyse statique)
 - Projection : `func_80001FE4`, 4 appels guPerspective ; 0x80002744 pour le HUD (fovy 70, 4/3 en dur), 0x80002998, 0x80002A24

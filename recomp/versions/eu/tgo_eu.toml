@@ -294,3 +294,60 @@ text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_p
 func = "func_80006AC0"
 before_vram = 0x80006BE8
 text = "ctx->r16 = 0;"
+
+# Images intermediaires (src/frame_interpolation.cpp, sans effet si framerate vaut original). Cf. notes/60fps-eu.md.
+[[patches.hook]]
+# 0x80002B34 - avant le dessin de chaque vue (s4) : interpolation suspendue si la camera saute
+func = "func_80001FE4"
+before_vram = 0x80002B34
+text = "{ extern void tgo_interpolation_view(uint8_t*, uint32_t); tgo_interpolation_view(rdram, (uint32_t)ctx->r20); }"
+
+# Interpolation : un identifiant par matrice (src/frame_interpolation.cpp), avant la lecture du pointeur de display list
+
+[[patches.hook]]
+# 0x8000424C - matrice de vue de la piste
+func = "func_80004044"
+before_vram = 0x8000424C
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
+
+[[patches.hook]]
+# 0x80004420 - troncon mobile (s1 deja avance de 8)
+func = "func_80004044"
+before_vram = 0x80004420
+text = "{ extern void tgo_interpolation_segment(uint8_t*, uint32_t); tgo_interpolation_segment(rdram, (uint32_t)MEM_H(-8, ctx->r17)); }"
+
+[[patches.hook]]
+# 0x80004468 - retour a la matrice de la piste
+func = "func_80004044"
+before_vram = 0x80004468
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
+
+[[patches.hook]]
+# 0x8000580C - objet du compteur (s2)
+func = "func_80004AD4"
+before_vram = 0x8000580C
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x800058D8 - caractere d'un texte (s2)
+func = "func_80004AD4"
+before_vram = 0x800058D8
+text = "{ extern void tgo_interpolation_glyph(uint8_t*, uint32_t); tgo_interpolation_glyph(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x80005A44 - objet face a la camera (s2)
+func = "func_80004AD4"
+before_vram = 0x80005A44
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x80005B8C - objet rigide (s2)
+func = "func_80004AD4"
+before_vram = 0x80005B8C
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x8000E704 - lignes (etincelles, pluie)
+func = "func_8000E638"
+before_vram = 0x8000E704
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 2); }"

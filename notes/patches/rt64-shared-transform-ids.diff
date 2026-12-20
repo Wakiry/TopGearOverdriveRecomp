@@ -1,0 +1,29 @@
+diff --git a/src/hle/rt64_game_frame.cpp b/src/hle/rt64_game_frame.cpp
+index 87392d0..24aef75 100644
+--- a/src/hle/rt64_game_frame.cpp
++++ b/src/hle/rt64_game_frame.cpp
+@@ -301,8 +301,14 @@ namespace RT64 {
+             auto curIt = curWorkload.transformIdMap.begin();
+             auto prevIt = prevWorkload.transformIdMap.begin();
+             bool modifiedVelocityBuffer = false;
+-            while ((curIt != curWorkload.transformIdMap.end()) && (prevIt != prevWorkload.transformIdMap.end())) {
+-                if (curIt->first < prevIt->first) {
++            auto lastPrevIt = prevWorkload.transformIdMap.end();
++            while (curIt != curWorkload.transformIdMap.end()) {
++                if ((prevIt == prevWorkload.transformIdMap.end()) || (curIt->first < prevIt->first)) {
++                    // The ID was used more times than in the previous frame. Reuse its last match so the extra transforms move along with the others.
++                    if ((lastPrevIt != prevWorkload.transformIdMap.end()) && (lastPrevIt->first == curIt->first)) {
++                        matchTransform(curWorkload, prevWorkload, curWorkloadMap, prevWorkloadMap, curIt->second, lastPrevIt->second, modifiedBuffers);
++                    }
++
+                     curIt++;
+                 }
+                 else if (curIt->first > prevIt->first) {
+@@ -310,6 +316,7 @@ namespace RT64 {
+                 }
+                 else {
+                     matchTransform(curWorkload, prevWorkload, curWorkloadMap, prevWorkloadMap, curIt->second, prevIt->second, modifiedBuffers);
++                    lastPrevIt = prevIt;
+                     curIt++;
+                     prevIt++;
+                 }

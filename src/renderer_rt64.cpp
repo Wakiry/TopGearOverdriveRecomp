@@ -177,6 +177,10 @@ void apply_config(RT64::UserConfiguration& uc, const ultramodern::renderer::Grap
         ? RT64::UserConfiguration::AspectRatio::Expand
         : RT64::UserConfiguration::AspectRatio::Original;
     uc.antialiasing = to_rt64_msaa(cfg.msaa_option);
+    uc.refreshRate = cfg.rr_option == ultramodern::renderer::RefreshRate::Display ? RT64::UserConfiguration::RefreshRate::Display
+        : cfg.rr_option == ultramodern::renderer::RefreshRate::Manual ? RT64::UserConfiguration::RefreshRate::Manual
+        : RT64::UserConfiguration::RefreshRate::Original;
+    uc.refreshRateTarget = cfg.rr_manual_value;
     apply_resolution(uc, cfg, window_height);
 }
 

@@ -117,6 +117,7 @@ add_library(tgo_host STATIC
     src/graphics_settings.cpp
     src/main.cpp
     src/platform_sdl.cpp
+    src/frame_interpolation.cpp
     src/widescreen.cpp
     src/rom_id.cpp
     src/renderer_null.cpp

@@ -1,6 +1,7 @@
 #include "graphics_settings.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <string>
@@ -50,6 +51,16 @@ bool parse_aspect(const char* text, AspectRatio& out) {
     return true;
 }
 
+bool parse_framerate(const char* text, int& out) {
+    if (std::strcmp(text, "original") == 0)     { out = 0; return true; }
+    if (std::strcmp(text, "display") == 0)      { out = -1; return true; }
+    char* end = nullptr;
+    const long value = std::strtol(text, &end, 10);
+    if (end == text || *end != '\0' || value < 30 || value > 360) return false;
+    out = static_cast<int>(value);
+    return true;
+}
+
 const char* to_text(AspectRatio value) {
     return value == AspectRatio::Expand ? "expand" : "original";
 }
@@ -85,6 +96,7 @@ void write_defaults(const std::filesystem::path& path) {
     j["msaa"] = std::to_string(msaa_samples(defaults.msaa));
     j["texture_detail"] = to_text(defaults.texture_detail);
     j["aspect"] = to_text(defaults.aspect);
+    j["framerate"] = "original";
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
@@ -126,6 +138,7 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     read_value(j, "msaa", parse_msaa, settings.msaa);
     read_value(j, "texture_detail", parse_texture_detail, settings.texture_detail);
     read_value(j, "aspect", parse_aspect, settings.aspect);
+    read_value(j, "framerate", parse_framerate, settings.framerate);
     return settings;
 }
 

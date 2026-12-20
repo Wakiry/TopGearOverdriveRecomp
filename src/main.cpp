@@ -37,6 +37,7 @@
 #include <ultramodern/config.hpp>
 
 #include "game_version.hpp"
+#include "frame_interpolation.hpp"
 #include "graphics_settings.hpp"
 #include "platform_sdl.hpp"
 #include "renderer.hpp"
@@ -63,6 +64,7 @@ struct Options {
     std::optional<ultramodern::renderer::Antialiasing> msaa;
     std::optional<tgo::TextureDetail> texture_detail;
     std::optional<ultramodern::renderer::AspectRatio> aspect;
+    std::optional<int> framerate;
     std::optional<std::string> texture_pack; // "off" ou un chemin
     std::optional<fs::path> texture_dump_dir;
 };
@@ -74,7 +76,7 @@ void print_usage(const char* argv0) {
                 "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
                 "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
                 "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
-                "[--aspect original|expand] [--dump-textures <dossier>]\n", argv0);
+                "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>]\n", argv0);
 }
 
 // Lit la valeur d'une option graphique. Renvoie false (avec un message) si elle manque ou est invalide.
@@ -143,6 +145,9 @@ bool parse_args(int argc, char** argv, Options& out) {
         }
         else if (std::strcmp(a, "--aspect") == 0) {
             if (!parse_graphics_option(a, need_value(a), tgo::parse_aspect, out.aspect)) return false;
+        }
+        else if (std::strcmp(a, "--framerate") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_framerate, out.framerate)) return false;
         }
         else if (std::strcmp(a, "--texture-pack") == 0) {
             const char* v = need_value(a);
@@ -344,6 +349,7 @@ int main(int argc, char** argv) {
     settings.msaa = g_options.msaa.value_or(settings.msaa);
     settings.texture_detail = g_options.texture_detail.value_or(settings.texture_detail);
     settings.aspect = g_options.aspect.value_or(settings.aspect);
+    settings.framerate = g_options.framerate.value_or(settings.framerate);
 #if TGO_HAS_RT64
     tgo::renderer::set_full_texture_detail(settings.texture_detail == tgo::TextureDetail::Full);
     if (!g_options.texture_pack) {
@@ -376,9 +382,11 @@ int main(int argc, char** argv) {
     gfx.api_option = g_options.api;
     gfx.ar_option = settings.aspect;
     gfx.msaa_option = settings.msaa;
-    gfx.rr_option = ultramodern::renderer::RefreshRate::Original;
+    tgo::frame_interpolation::set_enabled(settings.framerate != 0);
+    gfx.rr_option = settings.framerate == 0 ? ultramodern::renderer::RefreshRate::Original
+        : settings.framerate < 0 ? ultramodern::renderer::RefreshRate::Display : ultramodern::renderer::RefreshRate::Manual;
     gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
-    gfx.rr_manual_value = 60;
+    gfx.rr_manual_value = settings.framerate > 0 ? settings.framerate : 60;
     gfx.ds_option = settings.supersampling;
     ultramodern::renderer::set_graphics_config(gfx);
 
