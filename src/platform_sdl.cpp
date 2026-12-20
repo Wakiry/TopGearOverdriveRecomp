@@ -31,6 +31,8 @@ bool g_quit_requested = false;
 std::atomic<uint8_t*> g_probe_rdram{nullptr};
 bool g_probe_enabled = false;
 std::atomic<uint64_t> g_dl_count{0};
+std::atomic<uint32_t> g_presented{0};        // images affichees depuis la ligne precedente
+std::atomic<int64_t> g_present_gap_us{0};    // plus long ecart entre deux images affichees, idem
 // Lignes L3DEX2 : cumuls (recues / dessinees) et maximum de lignes dessinees par display list
 // (une display list par image), remis a zero a chaque ligne de journal.
 std::atomic<uint64_t> g_l3d_emitted{0};
@@ -359,15 +361,29 @@ void on_vi() {
     // l3d=dessinees/recues (cumuls), l3d_max=maximum dessine par image depuis la ligne precedente.
     // sdlq = trames stereo en attente dans la file SDL (latence audio hors tampon du peripherique),
     // ai = AI_STATUS simule par ultramodern (8 = FIFO pleine, 4 = un seul tampon, 0 = vide).
-    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X since_finish=%.3f scene_timer=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u\n",
+    // img = images affichees depuis la ligne precedente, ecart_max = plus long ecart entre deux d'entre elles (ms).
+    std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X since_finish=%.3f scene_timer=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u img=%u ecart_max=%.1f\n",
         t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
         sdl_queued_frames, ai_status >> 28,
         rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u),
         static_cast<unsigned long long>(g_l3d_drawn.load()), static_cast<unsigned long long>(g_l3d_emitted.load()),
-        g_l3d_drawn_max_dl.exchange(0));
+        g_l3d_drawn_max_dl.exchange(0), g_presented.exchange(0), g_present_gap_us.exchange(0) / 1000.0);
 }
 void enable_timing_probe(bool enabled) { g_probe_enabled = enabled; }
 void set_probe_rdram(uint8_t* rdram) { g_probe_rdram.store(rdram); }
+void count_presented_frame() {
+    // Appele par le seul thread de presentation de RT64.
+    static std::chrono::steady_clock::time_point previous{};
+    const auto now = std::chrono::steady_clock::now();
+    if (previous != std::chrono::steady_clock::time_point{}) {
+        const int64_t gap = std::chrono::duration_cast<std::chrono::microseconds>(now - previous).count();
+        if (gap > g_present_gap_us.load()) {
+            g_present_gap_us.store(gap);
+        }
+    }
+    previous = now;
+    g_presented.fetch_add(1, std::memory_order_relaxed);
+}
 void count_display_list() {
     g_dl_count.fetch_add(1, std::memory_order_relaxed);
     // Appele par le thread graphique avant chaque display list : cloture le compte de l'image precedente.

@@ -18,12 +18,12 @@ constexpr uint32_t kCommandPointer = 0x8011DCCC; // prochaine commande de la dis
 constexpr uint32_t kCameras = 0x801004D8;        // une camera par vue
 constexpr uint32_t kCameraSize = 0x90;
 constexpr uint32_t kScene = 0x80118524;
+constexpr uint32_t kVisPerFrame = 0x800521F4;    // float : 1 dans les menus, 2 en course
 constexpr uint32_t kMaxViews = 4;
 constexpr uint16_t kRearView = 0x200;
 constexpr uint8_t kTracksideCamera = 4;
 
 constexpr uint16_t kNoInterpolation = 0;    // cadence d'origine inconnue : RT64 affiche l'image telle quelle
-constexpr uint16_t kDefaultRate = 0xFFFF;   // cadence detectee par RT64
 
 // Seuils larges : une suspension de trop ne coute qu'une image a la cadence d'origine.
 constexpr float kMaxMove = 400.0f;
@@ -50,6 +50,7 @@ struct Object {
 constexpr uint32_t kMaxObjects = 4096; // au-dela, les objets disparus sont oublies
 
 bool g_enabled = false;
+uint32_t g_vi_rate = 60;
 uint32_t g_frame = 0;
 uint32_t g_view = 0;
 uint32_t g_glyph_object = 0;
@@ -89,6 +90,13 @@ bool jumped(const Camera& now, const Camera& before) {
     }
     return std::hypot(now.position[0] - before.position[0], now.position[1] - before.position[1],
         now.position[2] - before.position[2]) > kMaxMove;
+}
+
+// Images du jeu par seconde. La detection de RT64 suppose 60 VI/s et coupe l'interpolation pendant plusieurs images des
+// qu'une image arrive un VI trop tot ou trop tard.
+uint32_t game_rate(const uint8_t* rdram) {
+    const float vis = read<float>(rdram, kVisPerFrame);
+    return vis >= 1.0f && vis <= 10.0f ? static_cast<uint32_t>(std::lround(static_cast<float>(g_vi_rate) / vis)) : g_vi_rate;
 }
 
 // Identifiant stable d'une image a l'autre (melange FNV-1a). 0 et 0xFFFFFFFF sont reserves par RT64.
@@ -139,7 +147,10 @@ uint32_t object_generation(const uint8_t* rdram, uint32_t object) {
 
 namespace tgo::frame_interpolation {
 
-void set_enabled(bool value) { g_enabled = value; }
+void configure(bool enabled, uint32_t vi_rate_hz) {
+    g_enabled = enabled;
+    g_vi_rate = vi_rate_hz;
+}
 
 } // namespace tgo::frame_interpolation
 
@@ -167,7 +178,7 @@ extern "C" void tgo_interpolation_view(uint8_t* rdram, uint32_t view) {
     write_u32(rdram, commands, 0xE0525464u); // gEXEnable, code 0x64
     write_u32(rdram, commands + 4, 0x10000064u);
     write_u32(rdram, commands + 8, 0x64000009u); // gEXSetRefreshRate
-    write_u32(rdram, commands + 12, cut ? kNoInterpolation : kDefaultRate);
+    write_u32(rdram, commands + 12, cut ? kNoInterpolation : game_rate(rdram));
     write_u32(rdram, kCommandPointer, commands + 16);
 }
 

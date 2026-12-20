@@ -34,6 +34,7 @@ void on_vi();
 void enable_timing_probe(bool enabled);
 void set_probe_rdram(uint8_t* rdram);
 void count_display_list();
+void count_presented_frame(); // images affichees, intermediaires comprises
 // Lignes G_LINE3D (L3DEX2) : appele par le renderer RT64 pour chaque ligne recue,
 // drawn = la ligne a produit des triangles (non rejetee par le clipping).
 void count_l3d_line(bool drawn);

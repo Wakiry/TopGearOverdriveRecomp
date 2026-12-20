@@ -21,7 +21,7 @@ struct GraphicsSettings {
     ultramodern::renderer::AspectRatio aspect = ultramodern::renderer::AspectRatio::Expand;
     // Images affichees par seconde (images intermediaires calculees par RT64, vitesse du jeu inchangee).
     // 0 : cadence du jeu ; -1 : celle de l'ecran ; sinon valeur voulue, limitee a celle de l'ecran.
-    int framerate = 0;
+    int framerate = 60;
 };
 
 // Conversions depuis le texte (JSON et ligne de commande). Renvoient false si la valeur est invalide,

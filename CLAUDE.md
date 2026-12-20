@@ -50,7 +50,7 @@
 - Configuration CMake : `cmake -S . -B build -G Ninja`
 - Build : `cmake --build build`
 - Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
-- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`, `--framerate original|display|<n>` (expérimental)
+- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`, `--framerate original|display|<n>` (défaut 60)
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
@@ -69,7 +69,12 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Images intermédiaires (60 images/s)** : lancer avec `--framerate 60`, puis regarder une course et la démo : changements de vue, vue arrière, rétroviseur, pluie et étincelles. Rien ne doit clignoter ni se déformer.
+- [ ] **60 images/s, fluidité** (activé par défaut, lancer `build\bin\tgo_eu.exe` sans option) :
+  - [ ] une course complète : pas de perte de fluidité (sinon noter la piste et le moment) ;
+  - [ ] vue arrière (R) maintenue plusieurs secondes, puis relâchée : fluide, sans image fausse au changement ;
+  - [ ] changement de vue (C-bas) jusqu'à la vue avec rétroviseur : rétroviseur fluide, sans clignotement ;
+  - [ ] piste pluvieuse et collisions : pluie et étincelles sans clignotement ni déformation ;
+  - [ ] vitesse du jeu et son inchangés.
 - [ ] **Écran large à 2 joueurs** : plus tard, quand la version PC gérera plusieurs manettes.
 - [ ] **Option « haute résolution » du jeu** (à activer dans les réglages du jeu ; pas encore testée en connaissance de cause) : course affichée normalement, plus écrasée.
 
@@ -136,7 +141,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 20/12/2026 : **Trait sous la flèche du compteur** (signalé par l'utilisateur) : défaut du pack IA, pas du jeu. `make_pack.py` prolongeait la transparence avec le bord opposé de l'image, même pour un sprite qui ne se répète pas. Corrigé (`alpha_modes`), transparence recalculée sans relancer l'IA (chiffres, flèche, drapeaux, feuillages… ; les deux copies du pack sont à jour). Détail dans `notes/texture-pack-ai.md`.
 - 🔧 19/12/2026 : **Écran large** : réglage `aspect` (défaut `expand` depuis le 20/12/2026 ; `--aspect original` pour le 4:3), `src/widescreen.cpp` + hooks `tgo_wide_*`. 1 et 2 joueurs : image, compteurs et particules jusqu'aux bords, IA au champ de vision d'origine ; 16:9 et 21:9, cadence inchangée. 3-4 joueurs et menus restent en 4:3. L'option « haute résolution » du jeu (course en 640x240, affichée écrasée) passe désormais par le mode normal. Rapport `notes/widescreen-eu.md`. ✅ Validé à 1 joueur par l'utilisateur le 20/12/2026 ; 2 joueurs à tester quand plusieurs manettes seront gérées.
 - 🔧 20/12/2026 : **Points dans le menu principal et démo en bande étroite** (signalés par l'utilisateur) : le premier venait du pack IA (`keep_solid`, `make_pack.py`), la seconde d'un mode vidéo 640x120 du jeu (hook 0x80006BE8, mode normal). Le damier qui dépasse sur les bords du menu est d'origine (identique dans ares). Notes `notes/texture-pack-ai.md` et `notes/widescreen-eu.md`.
-- 🔧 20/12/2026 : **Plus de 25 images/s (étude)** : interpolation de RT64 par l'option expérimentale `framerate` (défaut `original`). Vitesse et son inchangés, course propre ; images fausses aux changements de caméra et avec le rétroviseur corrigées (`src/frame_interpolation.cpp`, un identifiant par matrice ; fork RT64, commit 083e3f3, diff `notes/patches/rt64-shared-transform-ids.diff`). À valider par l'utilisateur. Rapport `notes/60fps-eu.md`.
+- 🔧 20/12/2026 : **60 images/s** : images intermédiaires de RT64, réglage `framerate` (défaut 60 depuis l'essai de l'utilisateur : « pas mal » ; `original` = 25). Vitesse et son inchangés. `src/frame_interpolation.cpp` : suspension aux sauts de caméra, un identifiant par matrice (fork RT64, commit 083e3f3, diff `notes/patches/rt64-shared-transform-ids.diff`), cadence exacte du jeu transmise à RT64 (les pertes signalées venaient de sa détection automatique ; à revalider). Rapport `notes/60fps-eu.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
@@ -151,7 +156,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
   - **Écran large / ultrawide** : fait, activé par défaut ; voir « En cours ».
-  - **60 FPS et plus (interpolation)** : voir « En cours » ; restent l'essai de l'utilisateur, les particules et la pluie, puis l'activation par défaut.
+  - **60 FPS et plus (interpolation)** : fait, activé par défaut, voir « En cours » ; restent les particules (25 images/s) et la pluie à examiner.
   - **Réduction de la latence d'entrée** : options RT64.
   - **Petit launcher** (demande de l'utilisateur, 19/12/2026) : fenêtre avant le jeu pour choisir les options graphiques (résolution, suréchantillonnage, MSAA, netteté des textures, pack IA, puis écran large et images/s quand ils existeront) et lancer la partie. Doit enregistrer les choix dans `graphics.json` ; aujourd'hui le choix du pack n'y est pas (seulement `--texture-pack` ou `userdata/textures/`).
   - **Plusieurs manettes** : la version PC n'en gère qu'une (`get_input`, `src/platform_sdl.cpp`), donc pas encore d'écran partagé jouable.

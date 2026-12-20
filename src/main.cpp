@@ -382,7 +382,7 @@ int main(int argc, char** argv) {
     gfx.api_option = g_options.api;
     gfx.ar_option = settings.aspect;
     gfx.msaa_option = settings.msaa;
-    tgo::frame_interpolation::set_enabled(settings.framerate != 0);
+    tgo::frame_interpolation::configure(settings.framerate != 0, version.vi_rate_hz);
     gfx.rr_option = settings.framerate == 0 ? ultramodern::renderer::RefreshRate::Original
         : settings.framerate < 0 ? ultramodern::renderer::RefreshRate::Display : ultramodern::renderer::RefreshRate::Manual;
     gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;

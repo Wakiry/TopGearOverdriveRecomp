@@ -96,7 +96,7 @@ void write_defaults(const std::filesystem::path& path) {
     j["msaa"] = std::to_string(msaa_samples(defaults.msaa));
     j["texture_detail"] = to_text(defaults.texture_detail);
     j["aspect"] = to_text(defaults.aspect);
-    j["framerate"] = "original";
+    j["framerate"] = std::to_string(defaults.framerate);
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {

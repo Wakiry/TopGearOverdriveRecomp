@@ -4,6 +4,7 @@
 // l'inclure.
 #include "hle/rt64_application.h"
 #include "hle/rt64_interpreter.h"
+#include "rhi/rt64_render_hooks.h"
 #include "gbi/rt64_gbi_rdp.h"
 
 #include "renderer.hpp"
@@ -230,6 +231,10 @@ public:
         app_config.detectDataPath = false;
         app_config.useConfigurationFile = false;
 
+        // Appele pour chaque image affichee : compteur de --timing-log.
+        RT64::SetRenderHooks(nullptr, [](RenderCommandList*, RenderFramebuffer*) {
+            tgo::platform::count_presented_frame();
+        }, nullptr);
         app_ = std::make_unique<RT64::Application>(core, app_config);
         config_ = ultramodern::renderer::get_graphics_config();
         apply_config(app_->userConfig, config_, window_height_);

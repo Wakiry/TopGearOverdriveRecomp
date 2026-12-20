@@ -1,10 +1,11 @@
 # Plus de 25 images par seconde : étude (20/12/2026)
 
 **Conclusion : faisable sans toucher à la vitesse ni à la conduite.** RT64 calcule des images intermédiaires entre deux images
-du jeu. Essai direct concluant en course. Changements de caméra corrigés le 20/12/2026 (voir plus bas) ; reste l'essai
-en jeu par l'utilisateur.
+du jeu. Essai direct concluant en course. Changements de caméra puis pertes de fluidité corrigés le 20/12/2026
+(voir plus bas).
 
-Option expérimentale : `--framerate original|display|<30 à 360>` ou `"framerate"` dans `graphics.json`. Défaut `original`.
+Option : `--framerate original|display|<30 à 360>` ou `"framerate"` dans `graphics.json`. Défaut `60` depuis le 20/12/2026
+(demande de l'utilisateur) ; `original` redonne 25 images/s.
 `display` suit l'écran ; une valeur fixe est limitée à la fréquence de l'écran.
 
 ## Pourquoi l'interpolation
@@ -61,6 +62,21 @@ Code : `src/frame_interpolation.cpp`, hooks `tgo_interpolation_*` du TOML. Rien 
 - Le pilote audio muet des tests tombe parfois à 32 768 éch./s au lieu d'environ 43 000. Ce palier (minuterie Windows à
   15,6 ms) existe aussi dans des essais antérieurs sans interpolation ; il ne concerne pas le jeu.
 
+## Pertes de fluidité en course et en vue arrière (20/12/2026)
+Signalées par l'utilisateur à `--framerate 60`. Cause : le hook laissait RT64 deviner la cadence du jeu
+(`VIHistory::logicalRateFromFactors`). Il suppose 60 VI/s, donc 30 images/s au lieu de 25, et abandonne l'interpolation
+tant que les trois derniers écarts ne sont pas égaux : une image décalée d'un VI suffit.
+Correction : le hook donne la cadence exacte, fréquence VI de la version / `D_800521F4` (float, VI par image).
+
+Écarts entre images affichées, piste 0, vue arrière et rétroviseur compris (sonde temporaire dans RT64) :
+| Cadence | images/s en course | écarts de plus de 36 ms |
+|---|---|---|
+| devinée par RT64 | 46 à 51 | 0 à 7 par seconde |
+| exacte | 57 à 60 | 0, sauf 1 à certains changements de caméra |
+
+Piste 20 : 59 à 60 en course. Menus : baisse brève pendant les chargements, présente aussi en `original`.
+`--timing-log` affiche désormais `img=` (images affichées) et `ecart_max=` (ms, pris au dessin : surestime l'écart réel).
+
 ## Ordre conseillé
-Essai en jeu par l'utilisateur, puis particules et pluie si elles gênent, puis activation par défaut.
+Particules et pluie si elles gênent.
 L'image affichée reste en retard sur le jeu : l'interpolation attend l'image suivante (retard non mesuré).
