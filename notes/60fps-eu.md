@@ -109,6 +109,35 @@ Piste 0, vue arrière et rétroviseur compris, sonde temporaire, hors première 
 - Contrepartie : l'affichage peut garder jusqu'à 20 à 25 ms d'avance en réserve, donc de retard en plus (estimé, non mesuré).
 - Non testés : PC moins puissant (il ne tiendra pas forcément ces valeurs), Vulkan, carte AMD ou Intel, écran à 60, 144 ou 165 Hz.
 
+## Sensation de saut à 120 (20/12/2026)
+Signalée par l'utilisateur à 120, pas à 60 ni à 240. Les mesures précédentes ne portaient que sur le rythme d'envoi. Une sonde
+temporaire a mesuré la durée réelle de chaque image à l'écran (`IDXGISwapChain::GetFrameStatistics`) et la position du
+mouvement dans chaque image. Trois défauts, corrigés dans le fork RT64 (`rt64_present_queue.*`, diff
+`notes/patches/rt64-display-sync.diff`) :
+1. **Envoi non calé sur l'écran** : par périodes de plusieurs secondes, environ 10 images par seconde restaient
+   3 rafraîchissements au lieu de 2. L'envoi est ramené peu à peu au milieu de deux rafraîchissements (`alignToDisplay`), si la
+   fréquence de l'écran est un multiple du réglage. Direct3D 12 seulement.
+2. **Affichage en double sauté** : deux affichages en file pour la même image du jeu. RT64 sautait le premier en marquant les
+   images intermédiaires comme montrées ; le calcul suivant les écrasait pendant leur affichage : avance de 40 ms puis retour
+   en arrière, 1 à 6 fois par tranche de 2 s. Présent aussi à 60 et 240. La version précédente (commit e5abb08), qui garde plus
+   de réserve, a pu le rendre plus fréquent (non vérifié).
+3. **Affichage en double non sauté** : le groupe d'images était rejoué depuis le début. Il est ignoré, ou réduit à sa dernière
+   image si le cadrage a changé (transitions des menus).
+
+Après correction, piste 0, 52 s de course par réglage :
+| `--framerate` | retours en arrière | durée des images à l'écran |
+|---|---|---|
+| 60 | 0 | 4 rafraîchissements ; 0 à 2 images avancées ou retardées d'un rafraîchissement par tranche de 2 s |
+| 120 | 0 | 2 rafraîchissements, 2 écarts en 52 s |
+| 240 | 0 | 1 rafraîchissement, 6 écarts en 52 s |
+
+- Calage tenu à 10 microsecondes. À 60, les écarts vont surtout avec un réveil du jeu par Windows en retard de 2 ms.
+- Certains essais ont eu plusieurs secondes perturbées (trous de 30 ms à 60, 109 images/s à 120). Même version, essais suivants
+  sans ce défaut : attribué à la charge du PC, sans preuve directe.
+- Menus à 120 : 111 à 120 par seconde hors chargements ; à 240 : 220 à 235.
+- Non testés : G-Sync / FreeSync (le calage s'y désactive en principe), écran qui n'est pas un multiple du réglage (120 sur
+  144 Hz : durées inégales inévitables), plusieurs écrans.
+
 ## Ordre conseillé
 Particules et pluie si elles gênent.
 L'image affichée reste en retard sur le jeu : l'interpolation attend l'image suivante (retard non mesuré).

@@ -1,0 +1,211 @@
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+index 7421174..7a5efc8 100644
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -9,6 +9,13 @@
+ 
+ #include "rt64_workload_queue.h"
+ 
++#ifdef _WIN32
++#   ifndef NOMINMAX
++#       define NOMINMAX
++#   endif
++#   include "contrib/plume/plume_d3d12.h"
++#endif
++
+ namespace RT64 {
+     // PresentQueue
+ 
+@@ -103,6 +110,7 @@ namespace RT64 {
+         UserConfiguration::Filtering filtering;
+         uint32_t viOriginalRate;
+         uint32_t targetRate;
++        uint32_t displayRate;
+         {
+             std::scoped_lock<std::mutex> configurationLock(ext.sharedResources->configurationMutex);
+             resolutionScale = ext.sharedResources->resolutionScale;
+@@ -112,11 +120,13 @@ namespace RT64 {
+             filtering = ext.sharedResources->userConfig.filtering;
+             viOriginalRate = ext.sharedResources->viOriginalRate;
+             targetRate = ext.sharedResources->targetRate;
++            displayRate = ext.sharedResources->swapChainRate;
+         }
+ 
+         RenderTarget *colorTarget = nullptr;
+         int32_t framesToPresent = 1;
+         bool lockedWorkloadMutex = false;
++        bool repeatedWorkload = false;
+         InterpolatedFrameCounters &frameCounters = ext.sharedResources->interpolatedFrames[ext.sharedResources->interpolatedFramesIndex];
+ 
+         // TODO: There's a possible race condition interactions that can happen while the workload
+@@ -190,6 +200,11 @@ namespace RT64 {
+ 
+                 if (presentFb->interpolationEnabled) {
+                     framesToPresent = frameCounters.count;
++
++                    // All the interpolated frames of this workload were already shown by a previous present event. Showing them again would go back
++                    // in time, so only the last one can be used.
++                    repeatedWorkload = !present.paused && (framesToPresent > 1) && (present.workloadId == interpolatedWorkloadId);
++                    interpolatedWorkloadId = (framesToPresent > 1) ? present.workloadId : 0;
+                 }
+                 else {
+                     lockedWorkloadMutex = true;
+@@ -217,6 +232,23 @@ namespace RT64 {
+                 if (!present.paused && (viHistory.top().vi != present.screenVI)) {
+                     viHistory.pushVI(present.screenVI, viFb->width);
+                 }
++
++                if (repeatedWorkload) {
++                    // There's nothing new to show if the VI is also equivalent.
++                    if (interpolatedVI.compatibleWith(present.screenVI)) {
++                        notifyPresentId(present);
++                        return;
++                    }
++
++                    framesToPresent = 1;
++
++                    const std::scoped_lock<std::mutex> interpolatedLock(ext.sharedResources->interpolatedMutex);
++                    if (frameCounters.available > 0) {
++                        colorTarget = ext.sharedResources->interpolatedColorTargets[frameCounters.available - 1].get();
++                    }
++                }
++
++                interpolatedVI = present.screenVI;
+             }
+             else {
+                 uint32_t fbAddress = present.screenVI.fbAddress();
+@@ -395,8 +427,9 @@ namespace RT64 {
+                 Timestamp nextTimestamp = Timer::current();
+                 if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
+                     const std::chrono::nanoseconds targetPeriod(1'000'000'000 / targetRate);
+-                    const Timestamp intendedTimestamp = presentTimestamp + targetPeriod;
++                    Timestamp intendedTimestamp = presentTimestamp + targetPeriod;
+                     if (nextTimestamp < (intendedTimestamp + targetPeriod / 4)) {
++                        alignToDisplay(intendedTimestamp, targetRate, displayRate);
+                         nextTimestamp = intendedTimestamp;
+                         Timer::preciseSleepUntil(intendedTimestamp);
+                     }
+@@ -414,6 +447,62 @@ namespace RT64 {
+         }
+     }
+ 
++    void PresentQueue::alignToDisplay(Timestamp &intendedTimestamp, uint32_t targetRate, uint32_t displayRate) {
++#   ifdef _WIN32
++        // When the target rate is a divisor of the display's rate, every frame should stay on screen for the same amount of refreshes. That can't be
++        // guaranteed if the presents happen too close to a refresh, as any small variation will make them miss it. Slowly move the intended time
++        // towards the middle point between two refreshes to avoid it.
++        D3D12SwapChain *swapChain = dynamic_cast<D3D12SwapChain *>(ext.swapChain);
++        if ((swapChain == nullptr) || (swapChain->d3d == nullptr) || (displayRate == 0) || ((displayRate % targetRate) != 0)) {
++            return;
++        }
++
++        DXGI_FRAME_STATISTICS statistics = {};
++        if (FAILED(swapChain->d3d->GetFrameStatistics(&statistics)) || (statistics.SyncQPCTime.QuadPart == 0)) {
++            return;
++        }
++
++        // The high resolution clock is based on the same counter as the statistics.
++        LARGE_INTEGER frequency;
++        QueryPerformanceFrequency(&frequency);
++        const int64_t counter = statistics.SyncQPCTime.QuadPart;
++        const std::chrono::nanoseconds refreshTime((counter / frequency.QuadPart) * 1'000'000'000 + ((counter % frequency.QuadPart) * 1'000'000'000) / frequency.QuadPart);
++        const Timestamp refreshTimestamp(std::chrono::duration_cast<Timestamp::duration>(refreshTime));
++
++        // Measure the real duration of a refresh.
++        const uint32_t refreshCount = statistics.SyncRefreshCount - displaySync.baseCount;
++        if ((displaySync.baseTimestamp == Timestamp()) || (refreshCount > (displayRate * 8))) {
++            displaySync.baseTimestamp = refreshTimestamp;
++            displaySync.baseCount = statistics.SyncRefreshCount;
++        }
++        else if (refreshCount >= (displayRate / 4)) {
++            displaySync.periodNs = std::chrono::duration<double, std::nano>(refreshTimestamp - displaySync.baseTimestamp).count() / refreshCount;
++        }
++
++        // Ignore the measurement if it's too old or if it doesn't correspond to the expected rate (e.g. variable refresh rate).
++        const double periodNs = displaySync.periodNs;
++        const double sinceRefreshNs = std::chrono::duration<double, std::nano>(intendedTimestamp - refreshTimestamp).count();
++        const bool validPeriod = std::abs((periodNs * displayRate) / 1'000'000'000.0 - 1.0) < 0.01;
++        if (!validPeriod || (sinceRefreshNs < 0.0) || (sinceRefreshNs > 100'000'000.0)) {
++            return;
++        }
++
++        // Give up for a while if the alignment doesn't converge, as it means the refreshes follow the presents.
++        const double errorNs = periodNs * 0.5 - std::fmod(sinceRefreshNs, periodNs);
++        displaySync.misalignedCount = (std::abs(errorNs) > (periodNs * 0.25)) ? (displaySync.misalignedCount + 1) : 0;
++        if (displaySync.misalignedCount > targetRate) {
++            if (displaySync.misalignedCount > (targetRate * 10)) {
++                displaySync.misalignedCount = 0;
++            }
++
++            return;
++        }
++
++        const double maxStepNs = 10'000'000.0 / targetRate;
++        intendedTimestamp += std::chrono::nanoseconds(int64_t(std::clamp(errorNs * 0.1, -maxStepNs, maxStepNs)));
++#   endif
++    }
++
+     void PresentQueue::skipInterpolation() {
+         {
+             std::unique_lock<std::mutex> interpolatedLock(ext.sharedResources->interpolatedMutex);
+@@ -451,6 +540,7 @@ namespace RT64 {
+ 
+         int processCursor = -1;
+         bool skipPresent = false;
++        uint64_t nextWorkloadId = 0;
+         uint32_t displayTimingRate = UINT32_MAX;
+         const bool displayTiming = ext.device->getCapabilities().displayTiming;
+         bool swapChainValid = !ext.swapChain->needsResize();
+@@ -465,6 +555,7 @@ namespace RT64 {
+                     processCursor = threadCursor;
+                     threadCursor = (threadCursor + 1) % presents.size();
+                     skipPresent = (writeCursor != threadCursor);
++                    nextWorkloadId = skipPresent ? presents[threadCursor].workloadId : 0;
+                 }
+             }
+ 
+@@ -516,7 +607,12 @@ namespace RT64 {
+                 }
+ 
+                 if (skipPresent) {
+-                    skipInterpolation();
++                    // The interpolated frames must remain available if the next present event will show the same workload. Marking them as
++                    // presented would allow the workload queue to overwrite them while they're being shown.
++                    if (ext.swapChain->isEmpty() || (nextWorkloadId != present.workloadId)) {
++                        skipInterpolation();
++                    }
++
+                     notifyPresentId(present);
+                 }
+                 else {
+diff --git a/src/hle/rt64_present_queue.h b/src/hle/rt64_present_queue.h
+index d4b64c4..fc5a537 100644
+--- a/src/hle/rt64_present_queue.h
++++ b/src/hle/rt64_present_queue.h
+@@ -56,6 +56,18 @@ namespace RT64 {
+         std::unique_ptr<Inspector> inspector;
+         ProfilingTimer presentProfiler = ProfilingTimer(120);
+         Timestamp presentTimestamp;
++
++        // Last workload shown with interpolated frames and the VI used for it.
++        uint64_t interpolatedWorkloadId = 0;
++        VI interpolatedVI;
++
++        // Measured timing of the display, used to align the presents to its refreshes.
++        struct {
++            Timestamp baseTimestamp;
++            uint32_t baseCount = 0;
++            double periodNs = 0.0;
++            uint32_t misalignedCount = 0;
++        } displaySync;
+         VIHistory viHistory;
+ 
+         PresentQueue();
+@@ -69,6 +81,7 @@ namespace RT64 {
+         void setup(const External &ext);
+         void threadPresent(const Present &present, bool &swapChainValid);
+         void skipInterpolation();
++        void alignToDisplay(Timestamp &intendedTimestamp, uint32_t targetRate, uint32_t displayRate);
+         void notifyPresentId(const Present &present);
+         void threadAdvanceBarrier();
+         void threadLoop();
