@@ -69,6 +69,12 @@ static unsigned char* tgo_zlib_compress(unsigned char* data, int data_len, int* 
 #define STBI_NO_STDIO
 #include <stb_image.h>
 
+// Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
+static std::string path_text(const std::filesystem::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
 namespace tgo::texture_pack {
 
 namespace fs = std::filesystem;
@@ -110,7 +116,7 @@ struct ImageF {  // une seule composante (mode "F" de Pillow)
 std::vector<uint8_t> read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
-        throw std::runtime_error("lecture impossible : " + path.string());
+        throw std::runtime_error("lecture impossible : " + path_text(path));
     }
     return std::vector<uint8_t>(std::istreambuf_iterator<char>(in), {});
 }
@@ -120,7 +126,7 @@ Image8 load_png(const fs::path& path, int comp) {
     int w = 0, h = 0, n = 0;
     stbi_uc* data = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &w, &h, &n, comp);
     if (data == nullptr) {
-        throw std::runtime_error("PNG illisible : " + path.string() + " (" + stbi_failure_reason() + ")");
+        throw std::runtime_error("PNG illisible : " + path_text(path) + " (" + stbi_failure_reason() + ")");
     }
     Image8 image(w, h, comp);
     std::memcpy(image.px.data(), data, image.px.size());
@@ -139,12 +145,12 @@ void save_png(const fs::path& path, const Image8& image, int level) {
         &bytes, image.w, image.h, image.c, image.px.data(), image.w * image.c);
     tl_png_level = -1;
     if (!ok) {
-        throw std::runtime_error("encodage PNG impossible : " + path.string());
+        throw std::runtime_error("encodage PNG impossible : " + path_text(path));
     }
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     if (!out) {
-        throw std::runtime_error("ecriture impossible : " + path.string());
+        throw std::runtime_error("ecriture impossible : " + path_text(path));
     }
 }
 
@@ -881,7 +887,7 @@ void write_text(const fs::path& path, const std::string& text) {
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     file.write(out.data(), static_cast<std::streamsize>(out.size()));
     if (!file) {
-        throw std::runtime_error("ecriture impossible : " + path.string());
+        throw std::runtime_error("ecriture impossible : " + path_text(path));
     }
 }
 
@@ -1004,7 +1010,7 @@ void run_upscaler(const MakePackOptions& options, const fs::path& in, const fs::
         CloseHandle(null_handle);
     }
     if (!ok) {
-        throw std::runtime_error("lancement impossible de " + exe.string() + " (erreur " +
+        throw std::runtime_error("lancement impossible de " + path_text(exe) + " (erreur " +
             std::to_string(GetLastError()) + ")");
     }
     CloseHandle(pi.hThread);
@@ -1041,17 +1047,18 @@ void run_upscaler(const MakePackOptions& options, const fs::path& in, const fs::
 #endif
 }
 
-// Dossier temporaire propre a cette fabrication, supprime a la fin.
+// Dossier temporaire propre a cette fabrication, supprime a la fin. Range a cote du pack (pas dans %TEMP%) :
+// RecompLauncher demande que le jeu n'ecrive que dans son dossier et celui de ses donnees.
 struct TempDir {
     fs::path path;
-    TempDir() {
+    explicit TempDir(const fs::path& base) {
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
 #if defined(_WIN32)
         const unsigned long pid = GetCurrentProcessId();
 #else
         const unsigned long pid = 0;
 #endif
-        path = fs::temp_directory_path() / ("tgo_make_pack_" + std::to_string(pid) + "_" + std::to_string(stamp));
+        path = base / ("tgo_make_pack_" + std::to_string(pid) + "_" + std::to_string(stamp));
         fs::create_directories(path);
     }
     ~TempDir() {
@@ -1121,7 +1128,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         // --- Lecture de l'extraction ---
         begin(0, "Lecture des textures");
         if (!fs::is_directory(options.dump)) {
-            throw std::runtime_error("dossier d'extraction introuvable : " + options.dump.string());
+            throw std::runtime_error("dossier d'extraction introuvable : " + path_text(options.dump));
         }
         const std::regex dump_name(R"(^([0-9a-f]{16})\.v(\d+)\.png$)");
         std::vector<std::string> files;
@@ -1167,7 +1174,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
             }
         }
         if (textures.empty()) {
-            throw std::runtime_error("aucune texture trouvee dans " + options.dump.string());
+            throw std::runtime_error("aucune texture trouvee dans " + path_text(options.dump));
         }
         if (versions.size() != 1) {
             std::string list;
@@ -1219,7 +1226,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         };
 
         fs::create_directories(options.pack);
-        TempDir tmp;
+        TempDir tmp(fs::absolute(options.pack).parent_path());
 
         // --- Entrees de l'IA ---
         begin(2, "Preparation");
@@ -1359,7 +1366,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         std::ostringstream summary;
         summary << n << " textures (" << ai_list.size() << " par IA, " << mip_count << " niveaux reduits, " << joins
                 << " raccords), " << skipped << " images d'intro ignorees, " << references
-                << " dessins recolorables -> " << options.pack.string();
+                << " dessins recolorables -> " << path_text(options.pack);
         if (progress) {
             progress({summary.str(), 1.0f});
         }

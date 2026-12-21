@@ -25,6 +25,12 @@
 #include <windows.h>
 #endif
 
+// Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
+static std::string path_text(const std::filesystem::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
 namespace tgo::texture_pack {
 
 namespace fs = std::filesystem;
@@ -369,7 +375,7 @@ bool spawn(const ExtractOptions& o, Child& c, std::vector<wchar_t>& env, std::st
     std::error_code ec;
     fs::remove_all(c.folder, ec);
     fs::create_directories(c.folder, ec);
-    c.userdata = fs::temp_directory_path(ec) / ("tgo_extract_" + std::to_string(GetCurrentProcessId()) + "_" + c.name);
+    c.userdata = o.dump / "tmp" / c.name; // dans le dossier de l'extraction, pas dans %TEMP% (regle RecompLauncher)
     fs::remove_all(c.userdata, ec);
     fs::create_directories(c.userdata, ec);
     const std::wstring cmd = quote(o.exe.wstring()) + L" " + quote(o.rom.wstring()) +
@@ -539,9 +545,10 @@ bool extract_all(const ExtractOptions& o, const std::function<void(const Extract
     if (!failed.empty()) {
         error = "taches en echec :";
         for (const std::string& f : failed) error += " " + f;
-        error += " (journaux dans " + parts.string() + ")";
+        error += " (journaux dans " + path_text(parts) + ")";
         return false;
     }
+    fs::remove_all(o.dump / "tmp", ec);
     std::ofstream{ o.dump / "complete.txt" } << names.size() << " taches\n";
     return true;
 #else

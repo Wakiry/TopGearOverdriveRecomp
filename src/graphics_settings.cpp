@@ -6,6 +6,12 @@
 #include <fstream>
 #include <string>
 
+// Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
+static std::string path_text(const std::filesystem::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
 namespace tgo {
 
 using ultramodern::renderer::Antialiasing;
@@ -118,7 +124,7 @@ bool save_graphics_settings(const std::filesystem::path& path, const GraphicsSet
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
-        std::fprintf(stderr, "[tgo] Ecriture impossible : %s\n", path.string().c_str());
+        std::fprintf(stderr, "[tgo] Ecriture impossible : %s\n", path_text(path).c_str());
         return false;
     }
     return true;

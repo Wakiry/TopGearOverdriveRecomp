@@ -22,6 +22,12 @@
 
 #include "texture_pack/build_pack.hpp"
 
+// Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
+static std::string path_text(const std::filesystem::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
 namespace tgo::launcher {
 
 namespace fs = std::filesystem;
@@ -579,7 +585,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
             settings.rom.clear(); // ROM trouvee dans baserom/ : rien a retenir
         }
         if (save_graphics_settings(context.settings_file, settings)) {
-            std::printf("[tgo] Launcher : reglages enregistres dans %s\n", context.settings_file.string().c_str());
+            std::printf("[tgo] Launcher : reglages enregistres dans %s\n", path_text(context.settings_file).c_str());
         }
     }
 

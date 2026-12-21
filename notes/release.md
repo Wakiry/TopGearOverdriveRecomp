@@ -1,0 +1,44 @@
+# Release Windows et RecompLauncher (21/12/2026)
+
+## RecompLauncher (recomplauncher.com, elripalda/RecompLauncher)
+- Listage : soumettre le dépôt GitHub public sur https://recomplauncher.com/submit?platform=pc (compte développeur
+  gratuit https://recomplauncher.com/developers?signup=1). Ensuite, chaque release GitHub portant un
+  `recomplauncher.json` à la racine du zip est prise en compte. Doc : docs/DEVELOPERS.md, schéma
+  docs/recomplauncher.schema.json.
+- Règles appliquées : zip portable `<Nom>-v<ver>-Windows-x64.zip` (un dossier racine, déballé), pas d'installeur,
+  pas de ROM ni de données, écritures seulement dans le dossier du jeu et `{data}` (`{install}/recompdata`,
+  variable `RECOMPLAUNCHER_DATA`), option `--game <ROM>`, réglages lisibles (JSON), pas d'admin, pas de
+  téléchargement au premier lancement. Fichiers avec `pdb`/`symbols` dans le nom ignorés par le launcher.
+- `tools/release/recomplauncher.json` : entrée `game` (z64/n64/v64), contrôle `ids: ["NRCP"]`, `n64_id: "RC"`
+  (en-tête 0x3B), démarrage `tgo_eu.exe --game {input:game}`, sauvegardes `{data}/saves`. Pas de champ `repo`
+  (dépôt non publié) ni de `dumps` (valeurs à prendre dans No-Intro, jamais inventées).
+- Vérification : dans RecompLauncher, Paramètres > Developers > Developer tools, « Add a build » sur le dossier
+  décompressé (rouge = erreur, jaune = avertissement). Non fait : nécessite d'installer RecompLauncher.
+
+## Changements du jeu
+- `/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup` (CMakeLists) + `attach_parent_console()` (main.cpp) : pas de console
+  au double-clic ; depuis un terminal la sortie s'affiche, et une redirection (`> log`) fonctionne comme avant.
+- `--game <ROM>` ; le launcher s'ouvre si seule la ROM est donnée (`only_rom`).
+- `RECOMPLAUNCHER_DATA` remplace `userdata/` à côté de l'exe (sauf `--userdata`).
+- Chemins Unicode : ROM et `--userdata` relus en UTF-16 (`CommandLineToArgvW`) ; messages via `path_text()`
+  (`path::string()` levait une exception → sortie silencieuse avec un chemin non latin, ex. `jeu_ж`).
+- Extraction : instances dans `<extraction>/tmp/<tâche>` (supprimé à la fin) ; IA dans `userdata/tgo_make_pack_*`.
+
+## Contenu du zip 0.1.0 (48,2 Mo ; symboles 14,3 Mo à part)
+tgo_eu.exe, SDL2.dll, dxcompiler.dll, dxil.dll, runtime VC app-local (msvcp140*, vcruntime140*), realesrgan/
+(exe, vcomp140.dll, modèle realesrgan-x4plus seul), recomplauncher.json, README.txt, LICENSES/ (22 fichiers).
+Testé : décompressé dans un dossier vierge, lancé comme RecompLauncher (`RECOMPLAUNCHER_DATA`, `--game`) 60 s,
+code 0, données créées dans `recompdata/`. Garde-fou du script : arrêt si ROM, .pdb, .tmem ou userdata dans le zip.
+Non testé : PC sans Visual Studio, cartes AMD/Intel, validateur de RecompLauncher.
+
+## Bloquants avant publication (décisions de l'utilisateur)
+1. Licence : ✅ GPL-3.0 adoptée le 21/12/2026 (`LICENSE` à la racine, texte officiel identique au COPYING de
+   N64ModernRuntime). Rappel : N64ModernRuntime est GPL-3.0 et lié statiquement → l'exe est distribué sous GPL-3.0 ; le dépôt
+   doit avoir une licence compatible (GPL-3.0) et le source correspondant doit être publié (dépôt + forks
+   N64ModernRuntime/RT64 `tgo-fixes`). README.txt contient `{SOURCE_URL}` (`--source-url`).
+2. dxil.dll : licence non trouvée dans le dépôt DXC (NCSA pour le source) ; d'autres recomps le distribuent.
+   À confirmer (licence du SDK Windows / release DXC).
+3. Poids realesrgan-x4plus : aucune licence explicite (code BSD-3). Alternative : ne pas livrer le modèle et le
+   télécharger… interdit par RecompLauncher au premier lancement ; à trancher.
+4. Anciens dossiers %TEMP%\tgo_extract_hgheney2 et _poftd521 (19/12, script Python, copies de la ROM) :
+   supprimés le 21/12/2026 avec l'accord de l'utilisateur.

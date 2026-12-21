@@ -210,6 +210,10 @@ function(tgo_add_executable ver)
         target_sources(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/runtime_fixes/thread_queue.cpp")
     endif()
     target_link_libraries(${target} PRIVATE tgo_host tgo_recomp_${ver})
+    if (WIN32)
+        # Application fenetree : pas de console noire au double-clic ; main() reste le point d'entree.
+        target_link_options(${target} PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
+    endif()
     set_target_properties(${target} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     # DLL a cote de l'executable : SDL2 (+ dxcompiler/dxil pour RT64 sous D3D12).

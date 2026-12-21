@@ -1,6 +1,6 @@
 // Top Gear Overdrive - point d'entree PC (librecomp + ultramodern).
 //
-// Usage : tgo_<ver> [rom] [--null-renderer] [--api auto|d3d12|vulkan]
+// Usage : tgo_<ver> [rom | --game <rom>] [--null-renderer] [--api auto|d3d12|vulkan]
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
 //                   [--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8]
 //                   [--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off]
@@ -15,6 +15,9 @@
 // Launcher (src/launcher.cpp) : affiche quand le jeu est lance sans option (double-clic), si "launcher" vaut
 // true dans graphics.json, si Maj est enfoncee au lancement, ou si aucune ROM n'est trouvee ; --launcher le force,
 // --no-launcher l'empeche.
+//
+// RecompLauncher : --game <ROM> (le launcher s'ouvre comme au double-clic) ; donnees dans RECOMPLAUNCHER_DATA
+// au lieu de userdata/ a cote de l'exe. Application fenetree : pas de console, sauf lancee depuis un terminal.
 //
 // Sans chemin de ROM, cherche une ROM dont le SHA-1 correspond dans baserom/
 // (dossier courant puis dossiers parents de l'executable).
@@ -53,9 +56,16 @@
 
 #if defined(_WIN32)
 #   include <Windows.h>
+#   include <shellapi.h>
 #endif
 
 namespace fs = std::filesystem;
+
+// Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
+static std::string path_text(const std::filesystem::path& p) {
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
 
 namespace {
 
@@ -82,6 +92,7 @@ struct Options {
     bool hidden = false;                // --hidden : fenetre invisible (extraction des textures)
     std::optional<fs::path> extract_all; // --extract-all <dossier> : extraction complete puis sortie
     int jobs = 0;                        // --jobs <n> (0 = automatique)
+    bool only_rom = true;                // aucune option hors de la ROM (double-clic, RecompLauncher) : launcher possible
     bool make_texture_pack = false;      // --make-texture-pack : pack HD complet dans userdata, puis sortie
 };
 
@@ -89,7 +100,7 @@ Options g_options{};
 
 void print_usage(const char* argv0) {
     std::printf("Usage : %s [rom] [--null-renderer] [--api auto|d3d12|vulkan] [--quit-after <ms>] "
-                "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
+                "[--game <rom>] [--userdata <dossier>] [--no-dialogs] [--timing-log] "
                 "[--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
                 "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
                 "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>] "
@@ -111,9 +122,32 @@ bool parse_graphics_option(const char* name, const char* value, bool (*parse)(co
     return true;
 }
 
+// Chemin passe en argument. Windows : relu en UTF-16 depuis la ligne de commande (argv est dans la page de code
+// ANSI, qui perd les caracteres hors de cette page : dossiers accentues ou non latins).
+fs::path arg_path(char** argv, int i) {
+#if defined(_WIN32)
+    static const std::vector<std::wstring> wide = [] {
+        std::vector<std::wstring> v;
+        int n = 0;
+        if (LPWSTR* w = CommandLineToArgvW(GetCommandLineW(), &n)) {
+            for (int k = 0; k < n; k++) v.emplace_back(w[k]);
+            LocalFree(w);
+        }
+        return v;
+    }();
+    if (i < static_cast<int>(wide.size())) {
+        return fs::path(wide[i]);
+    }
+#endif
+    return fs::path(argv[i]);
+}
+
 bool parse_args(int argc, char** argv, Options& out) {
     for (int i = 1; i < argc; i++) {
         const char* a = argv[i];
+        if (a[0] == '-' && std::strcmp(a, "--game") != 0) {
+            out.only_rom = false;
+        }
         auto need_value = [&](const char* name) -> const char* {
             if (i + 1 >= argc) {
                 std::fprintf(stderr, "Valeur manquante pour %s\n", name);
@@ -138,7 +172,7 @@ bool parse_args(int argc, char** argv, Options& out) {
         else if (std::strcmp(a, "--userdata") == 0) {
             const char* v = need_value(a);
             if (!v) return false;
-            out.userdata_dir = fs::path(v);
+            out.userdata_dir = arg_path(argv, i);
         }
         else if (std::strcmp(a, "--api") == 0) {
             const char* v = need_value(a);
@@ -207,6 +241,11 @@ bool parse_args(int argc, char** argv, Options& out) {
             if (!v) return false;
             out.extract_all = fs::path(v);
         }
+        else if (std::strcmp(a, "--game") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.rom_path = arg_path(argv, i);
+        }
         else if (std::strcmp(a, "--make-texture-pack") == 0) {
             out.make_texture_pack = true;
         }
@@ -227,7 +266,7 @@ bool parse_args(int argc, char** argv, Options& out) {
             return false;
         }
         else {
-            out.rom_path = fs::path(a);
+            out.rom_path = arg_path(argv, i);
         }
     }
     return true;
@@ -273,11 +312,11 @@ fs::path executable_dir() {
 bool rom_matches(const fs::path& path, const tgo::GameVersion& v, bool verbose) {
     std::vector<uint8_t> rom = tgo::read_whole_file(path);
     if (rom.empty()) {
-        if (verbose) std::fprintf(stderr, "[tgo] Lecture impossible : %s\n", path.string().c_str());
+        if (verbose) std::fprintf(stderr, "[tgo] Lecture impossible : %s\n", path_text(path).c_str());
         return false;
     }
     if (!tgo::normalize_to_z64(rom)) {
-        if (verbose) std::fprintf(stderr, "[tgo] Pas une ROM N64 : %s\n", path.string().c_str());
+        if (verbose) std::fprintf(stderr, "[tgo] Pas une ROM N64 : %s\n", path_text(path).c_str());
         return false;
     }
     const auto sha1 = tgo::sha1_hex(rom);
@@ -288,7 +327,7 @@ bool rom_matches(const fs::path& path, const tgo::GameVersion& v, bool verbose) 
     if (*sha1 != v.sha1_z64) {
         if (verbose) {
             std::fprintf(stderr, "[tgo] ROM non reconnue : %s\n  SHA-1 (z64) %s\n  attendu     %s (%s %s)\n",
-                path.string().c_str(), sha1->c_str(), v.sha1_z64.c_str(), v.display_name.c_str(), v.rom_code.c_str());
+                path_text(path).c_str(), sha1->c_str(), v.sha1_z64.c_str(), v.display_name.c_str(), v.rom_code.c_str());
         }
         return false;
     }
@@ -360,7 +399,29 @@ void start_game_when_vi_ready() {
 
 } // namespace
 
+#if defined(_WIN32)
+// L'exe est une application fenetree (pas de console noire au double-clic). Lance depuis un terminal sans
+// redirection, il ecrit dans la console de ce terminal ; avec une redirection, les poignees recues servent telles quelles.
+void attach_parent_console() {
+    const auto usable = [](DWORD id) {
+        const HANDLE h = GetStdHandle(id);
+        return h != nullptr && h != INVALID_HANDLE_VALUE && GetFileType(h) != FILE_TYPE_UNKNOWN;
+    };
+    const bool out_ok = usable(STD_OUTPUT_HANDLE);
+    const bool err_ok = usable(STD_ERROR_HANDLE);
+    if ((out_ok && err_ok) || !AttachConsole(ATTACH_PARENT_PROCESS)) {
+        return;
+    }
+    FILE* f = nullptr;
+    if (!out_ok) freopen_s(&f, "CONOUT$", "w", stdout);
+    if (!err_ok) freopen_s(&f, "CONOUT$", "w", stderr);
+}
+#endif
+
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+    attach_parent_console();
+#endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::setvbuf(stderr, nullptr, _IONBF, 0);
 
@@ -373,7 +434,19 @@ int main(int argc, char** argv) {
     std::printf("[tgo] %s (%s)\n", version.display_name.c_str(), version.rom_code.c_str());
 
     // 1. Dossier des donnees utilisateur (copie de la ROM, sauvegardes, reglages) et reglages enregistres.
-    const fs::path userdata = g_options.userdata_dir.value_or(executable_dir() / "userdata");
+    // Lance par RecompLauncher : dossier de donnees impose (RECOMPLAUNCHER_DATA, {install}/recompdata).
+    fs::path default_userdata = executable_dir() / "userdata";
+#if defined(_WIN32)
+    if (!g_options.userdata_dir) {
+        wchar_t* env = nullptr;
+        size_t len = 0;
+        if (_wdupenv_s(&env, &len, L"RECOMPLAUNCHER_DATA") == 0 && env != nullptr) {
+            if (env[0] != L'\0') default_userdata = fs::path(env);
+            free(env);
+        }
+    }
+#endif
+    const fs::path userdata = g_options.userdata_dir.value_or(default_userdata);
     std::error_code ec;
     fs::create_directories(userdata, ec);
     const fs::path settings_file = userdata / "graphics.json";
@@ -434,9 +507,10 @@ int main(int argc, char** argv) {
     }
 
     // 3. Launcher.
-    bool show_launcher = argc == 1 && settings.launcher;
+    // Sans option (double-clic) ou avec la ROM seule (RecompLauncher : --game <ROM>).
+    bool show_launcher = g_options.only_rom && settings.launcher;
 #if defined(_WIN32)
-    show_launcher = show_launcher || (argc == 1 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
+    show_launcher = show_launcher || (g_options.only_rom && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
 #endif
     show_launcher = show_launcher || !rom; // aucune ROM : le launcher permet de la choisir
     show_launcher = g_options.launcher.value_or(show_launcher);
@@ -465,7 +539,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     const fs::path rom_path = *rom;
-    std::printf("[tgo] ROM : %s (SHA-1 OK)\n", rom_path.string().c_str());
+    std::printf("[tgo] ROM : %s (SHA-1 OK)\n", path_text(rom_path).c_str());
     recomp::register_config_path(userdata);
 
     // 4. Enregistrement du jeu aupres de librecomp.

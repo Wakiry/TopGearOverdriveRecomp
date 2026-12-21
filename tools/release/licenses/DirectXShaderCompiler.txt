@@ -1,0 +1,7 @@
+DirectX Shader Compiler (dxcompiler.dll, dxil.dll)
+https://github.com/microsoft/DirectXShaderCompiler
+
+DirectX Shader Compiler is distributed under the University of Illinois/NCSA Open Source License,
+Copyright (c) 2003-2015 University of Illinois at Urbana-Champaign.
+Full text: https://github.com/microsoft/DirectXShaderCompiler/blob/main/LICENSE.TXT
+Third-party notices: https://github.com/microsoft/DirectXShaderCompiler/blob/main/ThirdPartyNotices.txt
