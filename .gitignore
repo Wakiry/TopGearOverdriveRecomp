@@ -4,6 +4,11 @@ baserom/
 *.n64
 *.v64
 *.rom
+# Donnees du joueur (copie de la ROM, sauvegardes, reglages) et textures tirees de la ROM, ou qu'elles soient
+userdata/
+textures-extraites/
+textures-ia/
+*.tmem
 
 # Sorties de splat (code et données extraits de la ROM)
 asm/

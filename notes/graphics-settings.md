@@ -47,3 +47,21 @@ Diff : `notes/patches/rt64-window-scale-ssaa.diff`.
 ## Reconfigurer CMake
 L'ajout d'un fichier source relance CMake, qui a besoin de `vcvars64.bat` et de `C:\Program Files\LLVM\bin` dans le PATH.
 Sinon, la configuration échoue et vide les options du cache (`/EHsc`) : refaire la configuration avec `cmake --fresh`.
+
+## Saccades avec le suréchantillonnage x4 (21/12/2026)
+Signalé par l'utilisateur : jeu saccadé en Car Select, pire en course. Réglages enregistrés par le launcher :
+suréchantillonnage x4, MSAA x4, résolution auto, images/s = écran (239 Hz). Vitesse du jeu intacte (50 VI/s, 25 DL/s).
+Images affichées par seconde en course (démo, RTX 4080, 240 visées) :
+
+| Configuration | Image calculée | Avant | Après plafond x12 |
+|---|---|---|---|
+| Fenêtre 1920x1080, x4 | 6400x4800 (x20) | 60-75 | 3200x2400 (x10) : ~156 |
+| Plein écran 4K, x4 | 5760x4320 (x18) | 100-125 | 2880x2160 (x9) : 208-233 |
+| Plein écran 4K, x1 | 2880x2160 (x9) | 234-240 | inchangé |
+
+- Plafond `kMaxRenderScale` 20 → 12 (3840x2880) dans `src/renderer_rt64.cpp` : le suréchantillonnage est abaissé
+  au-delà. Le launcher indique le coût (x2 = 4 fois plus de pixels, x4 = 16 fois plus) et conseille « Non ».
+- Réglage de l'utilisateur remis à `"supersampling": "1"` (avec son accord).
+- Non expliqué : en fenêtre (lancée depuis le terminal, peut-être sans le focus), la cadence plafonne vers 110-138
+  images/s quels que soient la charge (x1, sans MSAA) et la cible (120 → 110, écart jusqu'à 28 ms). Plein écran : 240.
+  À confirmer par l'utilisateur en jouant (test « Fluidité » de CLAUDE.md).

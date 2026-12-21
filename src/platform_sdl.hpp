@@ -10,6 +10,8 @@ struct WindowOptions {
     const char* title = "Top Gear Overdrive";
     int width = 1280;
     int height = 720;
+    bool fullscreen = false; // plein ecran (bureau) ; F11 bascule en cours de partie
+    bool hidden = false;     // extraction des textures : fenetre invisible (ni ecran ni barre des taches)
 };
 
 void set_window_options(const WindowOptions& options);
@@ -48,6 +50,12 @@ void log_vi_regs_if_changed();
 
 // Arret automatique apres N millisecondes (0 = desactive). Pour les tests courts.
 void set_auto_quit_ms(uint32_t ms);
+
+// Pilotage automatique (extraction des textures, src/texture_pack/extract.cpp), depuis n'importe quel thread :
+// entrees ajoutees a celles du joueur 1, demande d'arret, RDRAM du jeu (nullptr avant le demarrage).
+void set_scripted_input(uint16_t buttons, float x, float y);
+void request_quit();
+uint8_t* game_rdram();
 
 void shutdown();
 

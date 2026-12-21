@@ -141,8 +141,12 @@ RT64::UserConfiguration::Antialiasing to_rt64_msaa(ultramodern::renderer::Antial
     }
 }
 
+int g_resolution_scale = 1; // set_resolution_scale
+
 constexpr int kNativeHeight = 240;
-constexpr int kMaxRenderScale = 20; // 6400x4800 pour une image 320x240
+// 3840x2880 pour une image 320x240. Mesure RTX 4080, course a 240 images/s visees : x10 tient 170 a 200 images/s,
+// x18 100 a 125, x20 60 a 75 (saccades). Au-dela de x12, le surechantillonnage est abaisse.
+constexpr int kMaxRenderScale = 12;
 
 // Plus petit multiple entier de 320x240 qui couvre la hauteur de la fenetre (regle de WindowIntegerScale).
 int window_scale(uint32_t window_height) {
@@ -152,12 +156,12 @@ int window_scale(uint32_t window_height) {
 void apply_resolution(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg, uint32_t window_height) {
     int scale = 1;
     switch (cfg.res_option) {
-        case ultramodern::renderer::Resolution::Original:   scale = 1; break;
+        case ultramodern::renderer::Resolution::Original:   scale = std::max(g_resolution_scale, 1); break; // x1 a x8
         case ultramodern::renderer::Resolution::Original2x: scale = 2; break;
         default:                                            scale = window_scale(window_height); break;
     }
     // Surechantillonnage : RT64 rend a scale * N puis reduit d'un facteur N. N est abaisse si le
-    // total depasse kMaxRenderScale (memoire video).
+    // total depasse kMaxRenderScale (cout GPU, voir plus haut).
     int supersampling = std::max(cfg.ds_option, 1);
     while (supersampling > 1 && scale * supersampling > kMaxRenderScale) {
         supersampling /= 2;
@@ -385,6 +389,10 @@ private:
 };
 
 } // namespace
+
+void set_resolution_scale(int scale) {
+    g_resolution_scale = scale;
+}
 
 void set_full_texture_detail(bool enabled) {
     g_full_texture_detail = enabled;

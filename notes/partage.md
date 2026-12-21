@@ -31,3 +31,6 @@ extraction, agrandissement par un modèle local, assemblage du pack RT64. Contra
 redistribution, fonctionnement hors GPU NVIDIA, résultat identique d'un PC à l'autre (mêmes empreintes de textures).
 État au 19/12/2026 : les deux étapes existent (`tools/textures/extract_all.py` puis `make_pack.py`) et couvrent tout le jeu,
 mais demandent Python, Pillow, numpy et Real-ESRGAN. À intégrer pour la version partagée.
+21/12/2026 : intégré à l'exe (bouton « Créer le pack HD… » du launcher, `--make-texture-pack`), sans Python. À livrer avec
+la release : le dossier `realesrgan/` à côté de `tgo_eu.exe` (exe, DLL, `models/`). Reste à vérifier la licence du modèle
+`realesrgan-x4plus` avant de le distribuer, et le fonctionnement sur une carte AMD ou Intel.

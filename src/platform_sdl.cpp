@@ -1,5 +1,6 @@
 #include "platform_sdl.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -75,6 +76,9 @@ std::mutex g_controller_mutex;
 SDL_GameController* g_controllers[kMaxPlayers]{};
 int g_keyboard_slot = 0; // --keyboard-player, 0 = joueur 1
 bool g_test_pads_active = false; // TGO_TEST_PADS
+std::atomic<uint32_t> g_scripted_buttons{0};          // set_scripted_input : boutons du joueur 1
+std::atomic<uint64_t> g_scripted_axes{0};             // x et y (float) du joueur 1
+std::atomic<bool> g_quit_from_thread{false};          // request_quit
 
 float axis_to_float(Sint16 v) {
     const float f = (v < 0) ? (v / 32768.0f) : (v / 32767.0f);
@@ -193,6 +197,16 @@ void sample_inputs() {
         if (g_controllers[slot] != nullptr) {
             read_controller(g_controllers[slot], s[slot]);
         }
+    }
+    if (const uint32_t scripted = g_scripted_buttons.load(); scripted != 0 || g_scripted_axes.load() != 0) {
+        const uint64_t axes = g_scripted_axes.load();
+        float x, y;
+        const uint32_t xb = static_cast<uint32_t>(axes), yb = static_cast<uint32_t>(axes >> 32);
+        std::memcpy(&x, &xb, 4);
+        std::memcpy(&y, &yb, 4);
+        s[0].buttons |= static_cast<uint16_t>(scripted);
+        s[0].x = std::clamp(s[0].x + x, -1.0f, 1.0f);
+        s[0].y = std::clamp(s[0].y + y, -1.0f, 1.0f);
     }
     std::lock_guard lock{ g_pad_mutex };
     for (int slot = 0; slot < kMaxPlayers; slot++) {
@@ -487,7 +501,8 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
     g_window = SDL_CreateWindow(g_window_options.title,
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         g_window_options.width, g_window_options.height,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (g_window_options.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) |
+        (g_window_options.hidden ? SDL_WINDOW_HIDDEN : 0));
     if (g_window == nullptr) {
         std::fprintf(stderr, "[tgo] SDL_CreateWindow : %s\n", SDL_GetError());
         return {};
@@ -521,6 +536,10 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
                 g_quit_requested = true;
                 break;
             case SDL_KEYDOWN:
+                if (ev.key.repeat == 0 && ev.key.keysym.scancode == SDL_SCANCODE_F11 && g_window != nullptr) {
+                    const bool full = (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP;
+                    SDL_SetWindowFullscreen(g_window, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+                }
                 // F5 a F8 : le clavier commande le joueur 1 a 4 (par exemple pour regler la
                 // voiture du joueur 2 au clavier, la manette restant au joueur 1 dans les menus).
                 if (ev.key.repeat == 0 && ev.key.keysym.scancode >= SDL_SCANCODE_F5 && ev.key.keysym.scancode <= SDL_SCANCODE_F8) {
@@ -541,6 +560,9 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
     }
     sample_inputs();
 
+    if (g_quit_from_thread.exchange(false)) {
+        g_quit_requested = true;
+    }
     if (g_auto_quit_ms != 0 && !g_quit_requested) {
         const auto elapsed = std::chrono::steady_clock::now() - g_start_time;
         if (elapsed >= std::chrono::milliseconds(g_auto_quit_ms)) {
@@ -670,6 +692,15 @@ void log_vi_regs_if_changed() {
     std::fflush(stdout);
 }
 void set_auto_quit_ms(uint32_t ms) { g_auto_quit_ms = ms; }
+void set_scripted_input(uint16_t buttons, float x, float y) {
+    uint32_t xb, yb;
+    std::memcpy(&xb, &x, 4);
+    std::memcpy(&yb, &y, 4);
+    g_scripted_axes.store(static_cast<uint64_t>(yb) << 32 | xb);
+    g_scripted_buttons.store(buttons);
+}
+void request_quit() { g_quit_from_thread.store(true); }
+uint8_t* game_rdram() { return g_probe_rdram.load(); }
 
 ultramodern::gfx_callbacks_t gfx_callbacks() {
     return { .create_gfx = create_gfx, .create_window = create_window, .update_gfx = update_gfx };

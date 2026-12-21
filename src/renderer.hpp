@@ -16,6 +16,9 @@ std::unique_ptr<ultramodern::renderer::RendererContext> create_null_context(
 std::unique_ptr<ultramodern::renderer::RendererContext> create_rt64_context(
     uint8_t* rdram, ultramodern::renderer::WindowHandle window_handle, bool developer_mode);
 
+// Resolution fixe : multiple de l'image N64 (0 = suit la fenetre). A appeler avant create_rt64_context.
+void set_resolution_scale(int scale);
+
 // Mipmaps choisis selon la resolution de rendu au lieu de 320x240. A appeler avant create_rt64_context.
 void set_full_texture_detail(bool enabled);
 

@@ -133,7 +133,14 @@ if (WIN32)
 endif()
 
 if (TGO_WITH_RT64)
-    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp)
+    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp src/launcher.cpp src/texture_pack/extract.cpp src/texture_pack/build_pack.cpp
+        external/RT64/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp)
+    if (MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        # SDL_endian.h (SDL 2.26) definit _m_prefetch, builtin pour clang recent, sauf si <intrin.h> est deja inclus.
+        set_source_files_properties(src/launcher.cpp
+            external/RT64/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp
+            PROPERTIES COMPILE_OPTIONS "/FIintrin.h")
+    endif()
     target_compile_definitions(tgo_host PUBLIC TGO_HAS_RT64=1)
     # rt64 declare ses chemins d'inclusion au niveau du dossier (include_directories),
     # pas sur la cible : on les reprend ici.
@@ -152,6 +159,46 @@ if (TGO_WITH_RT64)
     target_link_libraries(tgo_host PUBLIC rt64)
 else()
     target_compile_definitions(tgo_host PUBLIC TGO_HAS_RT64=0)
+endif()
+
+# ---------------------------------------------------------------------------
+# Fabrication du pack de textures IA (portage de tools/textures/make_pack.py) :
+# dans le jeu (launcher) et en ligne de commande (tgo_make_pack).
+# ---------------------------------------------------------------------------
+add_library(tgo_make_pack_deps INTERFACE)
+target_include_directories(tgo_make_pack_deps INTERFACE
+    "${CMAKE_SOURCE_DIR}/external/RT64/src/contrib/stb"
+    "${CMAKE_SOURCE_DIR}/external/N64ModernRuntime/thirdparty")   # json/json.hpp
+target_link_libraries(tgo_make_pack_deps INTERFACE miniz)
+if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    # Arrondis identiques a Pillow (Image.blend) : pas de fusion multiplication-addition.
+    set_source_files_properties(src/texture_pack/make_pack.cpp PROPERTIES COMPILE_OPTIONS
+        "$<IF:$<BOOL:${MSVC}>,/clang:-ffp-contract=off,-ffp-contract=off>")
+endif()
+target_sources(tgo_host PRIVATE src/texture_pack/make_pack.cpp)
+target_link_libraries(tgo_host PRIVATE tgo_make_pack_deps)
+
+add_executable(tgo_make_pack src/texture_pack/make_pack_main.cpp src/texture_pack/make_pack.cpp)
+target_link_libraries(tgo_make_pack PRIVATE tgo_make_pack_deps)
+set_target_properties(tgo_make_pack PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+# Real-ESRGAN (hors depot, jamais telecharge) : copie dans bin/realesrgan/ s'il est present a cote du depot.
+set(TGO_REALESRGAN_DIR "${CMAKE_SOURCE_DIR}/../tools/realesrgan-ncnn-vulkan/extracted" CACHE PATH
+    "Dossier de realesrgan-ncnn-vulkan.exe (et models/)")
+if (EXISTS "${TGO_REALESRGAN_DIR}/realesrgan-ncnn-vulkan.exe")
+    file(GLOB tgo_realesrgan_files CONFIGURE_DEPENDS
+        "${TGO_REALESRGAN_DIR}/realesrgan-ncnn-vulkan.exe" "${TGO_REALESRGAN_DIR}/*.dll")
+    file(GLOB tgo_realesrgan_models CONFIGURE_DEPENDS "${TGO_REALESRGAN_DIR}/models/*")
+    set(tgo_realesrgan_stamp "${CMAKE_BINARY_DIR}/bin/realesrgan/.copied")
+    add_custom_command(OUTPUT "${tgo_realesrgan_stamp}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/bin/realesrgan/models"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${tgo_realesrgan_files} "${CMAKE_BINARY_DIR}/bin/realesrgan"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${tgo_realesrgan_models} "${CMAKE_BINARY_DIR}/bin/realesrgan/models"
+        COMMAND ${CMAKE_COMMAND} -E touch "${tgo_realesrgan_stamp}"
+        DEPENDS ${tgo_realesrgan_files} ${tgo_realesrgan_models}
+        VERBATIM)
+    add_custom_target(tgo_realesrgan ALL DEPENDS "${tgo_realesrgan_stamp}")
+    add_dependencies(tgo_make_pack tgo_realesrgan)
 endif()
 
 function(tgo_add_executable ver)

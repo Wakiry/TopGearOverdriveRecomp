@@ -50,14 +50,16 @@
 - Configuration CMake : `cmake -S . -B build -G Ninja`
 - Build : `cmake --build build`
 - Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
-- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`, `--framerate original|display|<n>` (défaut 60)
+- Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x|3x|4x|6x|8x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`, `--framerate original|display|<n>` (défaut 60)
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
 - Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
+- Pack HD fabriqué par l'exe (sans Python) : bouton « Créer le pack HD… » du launcher, ou `tgo_eu.exe --make-texture-pack` (extraction dans `userdata/textures-extraites/`, pack dans `userdata/textures/`) ; `--extract-all <dossier>` pour l'extraction seule, `build\bin\tgo_make_pack.exe <extraction> <pack>` pour l'assemblage seul ; Real-ESRGAN copié dans `build/bin/realesrgan/` au build
 - Pack IA : chargé d'office depuis `build/bin/userdata/textures/` (copie de `build/textures-ia/`, à recopier après chaque nouvelle fabrication) ; `--texture-pack off` pour les textures d'origine
 - Manettes : jusqu'à 4, joueurs attribués dans l'ordre de branchement ; clavier = joueur 1, `--keyboard-player 1|2|3|4` ou F5 à F8 en cours de partie.
-- Lancer le jeu : `build\bin\tgo_eu.exe` (ROM lue dans `baserom/`, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
+- Launcher : s'ouvre quand le jeu est lancé sans option (double-clic), si `"launcher": true` dans `graphics.json` ou si Maj est enfoncée ; `--launcher` le force, `--no-launcher` l'empêche. Plein écran : `--fullscreen`/`--windowed`, F11 en jeu
+- Lancer le jeu : `build\bin\tgo_eu.exe` (ROM lue dans `baserom/`, ou celle choisie dans le launcher, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
 
 ## Règles techniques acquises
 - splat : toute frontière de subsegment .text doit être alignée sur 16 octets (sinon `as` insère du padding et la ROM ne matche plus).
@@ -70,9 +72,7 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Plusieurs manettes** : Versus à 2 joueurs (ou plus) avec une manette par joueur ; chaque joueur choisit sa voiture et conduit la sienne, vibrations de chacun, manette branchée ou débranchée pendant la partie. Sans 2e manette : manette en joueur 1 et clavier en joueur 2 (`--keyboard-player 2`, ou F5/F6 pour passer le clavier au joueur 1/2).
-- [ ] **Écran large à 2 joueurs, en jouant** : conduite à deux et décor sur les côtés de la vue du joueur 2 (vérifié avec des manettes virtuelles le 21/12/2026).
-- [ ] **3 et 4 joueurs** : côtés de l'écran noirs (plus de texte de Track Select), en écran large et en `--aspect original`. Vérifié avec des manettes virtuelles le 21/12/2026.
+- (aucun test en attente)
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -104,6 +104,13 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 20/12/2026 : images intermédiaires : rétroviseur, pluie et étincelles sans clignotement ni déformation, commandes aussi réactives qu'en `original`, menus et démo sans image fausse ni saccade gênante.
 - ✅ 21/12/2026 : option « Hi-Res » du jeu (Setup, Half et Full) : course affichée normalement, pas écrasée.
 - ✅ 21/12/2026 : écran large à 2 joueurs sur images (course forcée en mémoire, joueur 2 sans pilote, 16:9 et 21:9) : deux vues pleine largeur, compteurs et minicarte aux bords, pause et arrivée correctes. Captures `notes/screens/2joueurs/`.
+- ✅ 21/12/2026 : fluidité après le plafond du suréchantillonnage (Car Select et course, en fenêtre et en plein écran).
+- ✅ 21/12/2026 : launcher à la souris (options, Jouer, réglages retrouvés au lancement suivant, « Choisir la ROM… », « Autre pack… », F11, Entrée/Start, Échap, Maj au lancement).
+- ✅ 21/12/2026 : résolutions fixes x3 à x8 choisies dans le launcher.
+- ✅ 21/12/2026 : pack HD fabriqué par le launcher jusqu'au bout, vérifié en jeu, et « Arrêter ».
+- ✅ 21/12/2026 : plusieurs manettes (Versus avec une manette par joueur, vibrations, débranchement et rebranchement).
+- ✅ 21/12/2026 : écran large à 2 joueurs en jouant.
+- ✅ 21/12/2026 : 3 et 4 joueurs, côtés de l'écran noirs : validé à la demande de l'utilisateur (pas assez de manettes pour jouer à 3-4) sur la foi du test de Claude avec des manettes virtuelles (écran large et `--aspect original`).
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -144,11 +151,12 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - 🔧 20/12/2026 : **Points dans le menu principal et démo en bande étroite** (signalés par l'utilisateur) : le premier venait du pack IA (`keep_solid`, `make_pack.py`), la seconde d'un mode vidéo 640x120 du jeu (hook 0x80006BE8, mode normal). Le damier qui dépasse sur les bords du menu est d'origine (identique dans ares). Notes `notes/texture-pack-ai.md` et `notes/widescreen-eu.md`.
 - 🔧 20/12/2026 : **60 images/s** : images intermédiaires de RT64, réglage `framerate` (défaut 60 depuis l'essai de l'utilisateur : « pas mal » ; `original` = 25). Vitesse et son inchangés. `src/frame_interpolation.cpp` : suspension aux sauts de caméra, un identifiant par matrice (fork RT64, commit 083e3f3, diff `notes/patches/rt64-shared-transform-ids.diff`), cadence exacte du jeu transmise à RT64 (les pertes signalées venaient de sa détection automatique ; à revalider). Cadence exacte à 60, 120 et 240 en course : fork RT64, commit e5abb08, diff `notes/patches/rt64-frame-pacing.diff`. Sauts ressentis à 120 : images calées sur les rafraîchissements de l'écran et affichages en double corrigés (fork RT64, commit 7765c0e, diff `notes/patches/rt64-display-sync.diff` ; ✅ validé par l'utilisateur le 20/12/2026). Rapport `notes/60fps-eu.md`.
 - 🔧 21/12/2026 : **Plusieurs manettes** : jusqu'à 4 manettes (joueurs dans l'ordre de branchement, vibration par joueur), les 4 ports toujours déclarés au jeu (il ne les interroge qu'au démarrage), clavier sur le joueur de son choix (`--keyboard-player`, F5 à F8). Manettes virtuelles de test (`TGO_TEST_PADS=<fichier>`) : Versus à 2, 3 et 4 joueurs, pause, vibrations, débranchement et rebranchement en course vérifiés automatiquement. Défaut trouvé au passage : à 3-4 joueurs, les côtés gardaient le texte de Track Select ; corrigé en activant l'effacement d'image prévu par le jeu (hook 0x80002498, `tgo_wide_frame_clear`). `src/platform_sdl.cpp`, `src/widescreen.cpp`, rapport `notes/multi-controller-eu.md`.
+- 🔧 21/12/2026 : **Launcher** : fenêtre avant le jeu (`src/launcher.cpp`, ImGui de RT64 sur SDL_Renderer, police Segoe UI, sélecteurs de fichiers natifs). ROM (reconnue ou à choisir, vérifiée par SHA-1), mode fenêtre/plein écran (F11 en jeu), format, images/s, résolution, suréchantillonnage, MSAA, netteté, pack de textures (HD, d'origine ou autre dossier/.rtz), joueur au clavier, touches affichées selon la disposition du clavier. Tout est enregistré dans `graphics.json` (nouvelles clés `texture_pack`, `fullscreen`, `keyboard_player`, `launcher`, `rom`). Vérifié automatiquement : Jouer au clavier, réglages enregistrés puis appliqués (ROM hors `baserom/` dans un dossier accentué, plein écran 3840x2160, 4:3, textures d'origine). Note `notes/launcher.md`.
+- 🔧 21/12/2026 : **Pack HD fabriqué par l'exe** (demande de l'utilisateur : « comme un recomp, on laisse travailler le launcher ») : extraction en C++ (`src/texture_pack/extract.cpp`, le jeu se relance lui-même en fenêtres cachées avec `--extract-task`, entrées simulées et écritures en RDRAM comme l'ancien script) et assemblage en C++ (`src/texture_pack/make_pack.cpp`, sous-agent : pack identique au pixel près au Python, 8 à 10 s hors IA). Chaîne commune `src/texture_pack/build_pack.cpp` (bouton du launcher, `--make-texture-pack`). Extraction complète mesurée : 14 min 30, 48/48 tâches, 13 038 textures (≈ 99 % de la référence, comme le Python). Chaîne complète `--make-texture-pack` : 26 min sur RTX 4080 (extraction ~17 min, IA + assemblage ~9 min), pack de 13 002 textures, 124 Mo, chargé et affiché en jeu. Textures parasites de l'éclat du soleil (bruit chargé depuis une mémoire réutilisée, jusqu'à 839 par extraction) écartées à l'extraction. Notes `notes/launcher.md`, `notes/make-pack-cpp.md`.
 - Tests utilisateur : voir la section « Tests en jeu ».
 
 ### À faire plus tard
 - **Correctifs connus**
-  - 🐞 **Adversaires dans les murs** (signalé par l'utilisateur le 20/12/2026) : parfois, ils foncent dans les murs dans les virages. Comportement du jeu d'origine : mesuré identique en 4:3 et en 16:9. Le corriger serait modifier la conduite du jeu (à décider). `notes/ai-walls-eu.md`.
   - Limite connue de l'arrêt : un thread du jeu qui boucle sans jamais appeler libultra ne peut pas être arrêté (jamais observé).
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
@@ -160,7 +168,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - **Écran large / ultrawide** : fait, activé par défaut ; voir « En cours ».
   - **60 FPS et plus (interpolation)** : fait, activé par défaut, voir « En cours » ; restent les particules (25 images/s) et la pluie à examiner.
   - **Réduction de la latence d'entrée** : options RT64.
-  - **Petit launcher** (demande de l'utilisateur, 19/12/2026) : fenêtre avant le jeu pour choisir les options graphiques (résolution, suréchantillonnage, MSAA, netteté des textures, pack IA, puis écran large et images/s quand ils existeront) et lancer la partie. Doit enregistrer les choix dans `graphics.json` ; aujourd'hui le choix du pack n'y est pas (seulement `--texture-pack` ou `userdata/textures/`).
+  - **Petit launcher** : fait, voir « En cours ».
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
 - **Partage avec les amis de l'utilisateur** (chacun a sa ROM) : liste des fichiers, points à régler et plan dans `notes/partage.md`. Ne jamais donner `userdata/` (copie de la ROM).
 - **Publication** : création du dépôt GitHub ; forks GitHub de N64ModernRuntime et RT64 et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).

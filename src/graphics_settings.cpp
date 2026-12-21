@@ -12,11 +12,25 @@ using ultramodern::renderer::Antialiasing;
 using ultramodern::renderer::AspectRatio;
 using ultramodern::renderer::Resolution;
 
-bool parse_resolution(const char* text, Resolution& out) {
-    if (std::strcmp(text, "auto") == 0)          out = Resolution::Auto;
-    else if (std::strcmp(text, "original") == 0) out = Resolution::Original;
-    else if (std::strcmp(text, "2x") == 0)       out = Resolution::Original2x;
-    else return false;
+bool parse_resolution(const char* text, int& out) {
+    if (std::strcmp(text, "auto") == 0) {
+        out = 0;
+        return true;
+    }
+    if (std::strcmp(text, "original") == 0) {
+        out = 1;
+        return true;
+    }
+    // 3x, x3 ou 3
+    std::string digits;
+    for (const char* p = text; *p != '\0'; p++) {
+        if (*p >= '0' && *p <= '9') digits += *p;
+        else if (*p != 'x' && *p != 'X') return false;
+    }
+    if (digits.empty()) return false;
+    const int n = std::atoi(digits.c_str());
+    if (n != 1 && n != 2 && n != 3 && n != 4 && n != 6 && n != 8) return false;
+    out = n;
     return true;
 }
 
@@ -69,12 +83,10 @@ const char* to_text(TextureDetail value) {
     return value == TextureDetail::Full ? "full" : "original";
 }
 
-const char* to_text(Resolution value) {
-    switch (value) {
-        case Resolution::Original:   return "original";
-        case Resolution::Original2x: return "2x";
-        default:                     return "auto";
-    }
+std::string resolution_text(int resolution) {
+    if (resolution <= 0) return "auto";
+    if (resolution == 1) return "original";
+    return std::to_string(resolution) + "x";
 }
 
 int msaa_samples(Antialiasing value) {
@@ -86,22 +98,36 @@ int msaa_samples(Antialiasing value) {
     }
 }
 
-namespace {
+std::string framerate_text(int framerate) {
+    return framerate == 0 ? "original" : framerate < 0 ? "display" : std::to_string(framerate);
+}
 
-void write_defaults(const std::filesystem::path& path) {
-    const GraphicsSettings defaults{};
+bool save_graphics_settings(const std::filesystem::path& path, const GraphicsSettings& s) {
     nlohmann::ordered_json j;
-    j["resolution"] = to_text(defaults.resolution);
-    j["supersampling"] = std::to_string(defaults.supersampling);
-    j["msaa"] = std::to_string(msaa_samples(defaults.msaa));
-    j["texture_detail"] = to_text(defaults.texture_detail);
-    j["aspect"] = to_text(defaults.aspect);
-    j["framerate"] = std::to_string(defaults.framerate);
+    j["resolution"] = resolution_text(s.resolution);
+    j["supersampling"] = std::to_string(s.supersampling);
+    j["msaa"] = msaa_samples(s.msaa) == 1 ? std::string("off") : std::to_string(msaa_samples(s.msaa));
+    j["texture_detail"] = to_text(s.texture_detail);
+    j["aspect"] = to_text(s.aspect);
+    j["framerate"] = framerate_text(s.framerate);
+    j["texture_pack"] = s.texture_pack;
+    j["fullscreen"] = s.fullscreen;
+    j["keyboard_player"] = s.keyboard_player;
+    j["launcher"] = s.launcher;
+    j["rom"] = s.rom;
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
         std::fprintf(stderr, "[tgo] Ecriture impossible : %s\n", path.string().c_str());
+        return false;
     }
+    return true;
+}
+
+namespace {
+
+void write_defaults(const std::filesystem::path& path) {
+    save_graphics_settings(path, GraphicsSettings{});
 }
 
 // Accepte un texte ou un nombre ("4" ou 4).
@@ -139,6 +165,22 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     read_value(j, "texture_detail", parse_texture_detail, settings.texture_detail);
     read_value(j, "aspect", parse_aspect, settings.aspect);
     read_value(j, "framerate", parse_framerate, settings.framerate);
+    if (const auto it = j.find("texture_pack"); it != j.end() && it->is_string() && !it->get<std::string>().empty()) {
+        settings.texture_pack = it->get<std::string>();
+    }
+    if (const auto it = j.find("fullscreen"); it != j.end() && it->is_boolean()) {
+        settings.fullscreen = it->get<bool>();
+    }
+    if (const auto it = j.find("keyboard_player"); it != j.end() && it->is_number_integer()) {
+        const int player = it->get<int>();
+        settings.keyboard_player = (player >= 1 && player <= 4) ? player : 1;
+    }
+    if (const auto it = j.find("launcher"); it != j.end() && it->is_boolean()) {
+        settings.launcher = it->get<bool>();
+    }
+    if (const auto it = j.find("rom"); it != j.end() && it->is_string()) {
+        settings.rom = it->get<std::string>();
+    }
     return settings;
 }
 

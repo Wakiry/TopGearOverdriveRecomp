@@ -2,14 +2,19 @@
 //
 // Usage : tgo_<ver> [rom] [--null-renderer] [--api auto|d3d12|vulkan]
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
-//                   [--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]
+//                   [--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8]
 //                   [--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off]
 //                   [--aspect original|expand] [--dump-textures <dossier>] [--keyboard-player 1|2|3|4]
+//                   [--fullscreen|--windowed] [--launcher|--no-launcher]
 //
 // Pack de textures : sans option, userdata/textures/ (avec rt64.json) ou userdata/textures.rtz s'il existe.
 //
 // Les reglages graphiques viennent de userdata/graphics.json ; les options ci-dessus les
 // remplacent pour un lancement, sans modifier le fichier.
+//
+// Launcher (src/launcher.cpp) : affiche quand le jeu est lance sans option (double-clic), si "launcher" vaut
+// true dans graphics.json, si Maj est enfoncee au lancement, ou si aucune ROM n'est trouvee ; --launcher le force,
+// --no-launcher l'empeche.
 //
 // Sans chemin de ROM, cherche une ROM dont le SHA-1 correspond dans baserom/
 // (dossier courant puis dossiers parents de l'executable).
@@ -37,6 +42,9 @@
 #include <ultramodern/config.hpp>
 
 #include "game_version.hpp"
+#include "launcher.hpp"
+#include "texture_pack/extract.hpp"
+#include "texture_pack/build_pack.hpp"
 #include "frame_interpolation.hpp"
 #include "graphics_settings.hpp"
 #include "platform_sdl.hpp"
@@ -59,7 +67,7 @@ struct Options {
     bool timing_log = false;
     uint32_t quit_after_ms = 0;
     ultramodern::renderer::GraphicsApi api = ultramodern::renderer::GraphicsApi::Auto;
-    std::optional<ultramodern::renderer::Resolution> resolution;
+    std::optional<int> resolution;
     std::optional<int> supersampling;
     std::optional<ultramodern::renderer::Antialiasing> msaa;
     std::optional<tgo::TextureDetail> texture_detail;
@@ -67,7 +75,14 @@ struct Options {
     std::optional<int> framerate;
     std::optional<std::string> texture_pack; // "off" ou un chemin
     std::optional<fs::path> texture_dump_dir;
-    int keyboard_player = 1; // joueur commande par le clavier
+    std::optional<int> keyboard_player; // joueur commande par le clavier
+    std::optional<bool> fullscreen;
+    std::optional<bool> launcher;       // --launcher / --no-launcher
+    std::optional<std::string> extract_task; // --extract-task <nom> (lance par le launcher, voir texture_pack/extract.hpp)
+    bool hidden = false;                // --hidden : fenetre invisible (extraction des textures)
+    std::optional<fs::path> extract_all; // --extract-all <dossier> : extraction complete puis sortie
+    int jobs = 0;                        // --jobs <n> (0 = automatique)
+    bool make_texture_pack = false;      // --make-texture-pack : pack HD complet dans userdata, puis sortie
 };
 
 Options g_options{};
@@ -75,10 +90,10 @@ Options g_options{};
 void print_usage(const char* argv0) {
     std::printf("Usage : %s [rom] [--null-renderer] [--api auto|d3d12|vulkan] [--quit-after <ms>] "
                 "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
-                "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
+                "[--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
                 "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
                 "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>] "
-                "[--keyboard-player 1|2|3|4]\n", argv0);
+                "[--keyboard-player 1|2|3|4] [--fullscreen|--windowed] [--launcher|--no-launcher]\n", argv0);
 }
 
 // Lit la valeur d'une option graphique. Renvoie false (avec un message) si elle manque ou est invalide.
@@ -170,6 +185,39 @@ bool parse_args(int argc, char** argv, Options& out) {
             }
             out.keyboard_player = v[0] - '0';
         }
+        else if (std::strcmp(a, "--fullscreen") == 0) {
+            out.fullscreen = true;
+        }
+        else if (std::strcmp(a, "--windowed") == 0) {
+            out.fullscreen = false;
+        }
+        else if (std::strcmp(a, "--launcher") == 0) {
+            out.launcher = true;
+        }
+        else if (std::strcmp(a, "--no-launcher") == 0) {
+            out.launcher = false;
+        }
+        else if (std::strcmp(a, "--extract-task") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.extract_task = v;
+        }
+        else if (std::strcmp(a, "--extract-all") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.extract_all = fs::path(v);
+        }
+        else if (std::strcmp(a, "--make-texture-pack") == 0) {
+            out.make_texture_pack = true;
+        }
+        else if (std::strcmp(a, "--jobs") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            out.jobs = std::atoi(v);
+        }
+        else if (std::strcmp(a, "--hidden") == 0) {
+            out.hidden = true;
+        }
         else if (std::strcmp(a, "--help") == 0 || std::strcmp(a, "-h") == 0) {
             print_usage(argv[0]);
             std::exit(0);
@@ -183,6 +231,25 @@ bool parse_args(int argc, char** argv, Options& out) {
         }
     }
     return true;
+}
+
+fs::path executable_dir();
+
+fs::path executable_path() {
+#if defined(_WIN32)
+    std::wstring buf(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+        if (n < buf.size()) {
+            buf.resize(n);
+            break;
+        }
+        buf.resize(buf.size() * 2);
+    }
+    return fs::path(buf);
+#else
+    return executable_dir() / "tgo_eu";
+#endif
 }
 
 fs::path executable_dir() {
@@ -305,33 +372,103 @@ int main(int argc, char** argv) {
     const tgo::GameVersion& version = tgo::game_version();
     std::printf("[tgo] %s (%s)\n", version.display_name.c_str(), version.rom_code.c_str());
 
-    // 1. ROM
-    fs::path rom_path;
-    if (g_options.rom_path) {
-        rom_path = *g_options.rom_path;
-        if (!rom_matches(rom_path, version, true)) {
-            return 1;
-        }
-    }
-    else {
-        auto found = find_rom(version);
-        if (!found) {
-            std::fprintf(stderr, "[tgo] Aucune ROM %s (SHA-1 %s) trouvee dans baserom/. "
-                                 "Passer le chemin de la ROM en argument.\n",
-                version.display_name.c_str(), version.sha1_z64.c_str());
-            return 1;
-        }
-        rom_path = *found;
-    }
-    std::printf("[tgo] ROM : %s (SHA-1 OK)\n", rom_path.string().c_str());
-
-    // 2. Dossier des donnees utilisateur (copie de la ROM, sauvegardes, mods).
+    // 1. Dossier des donnees utilisateur (copie de la ROM, sauvegardes, reglages) et reglages enregistres.
     const fs::path userdata = g_options.userdata_dir.value_or(executable_dir() / "userdata");
     std::error_code ec;
     fs::create_directories(userdata, ec);
+    const fs::path settings_file = userdata / "graphics.json";
+    tgo::GraphicsSettings settings = tgo::load_graphics_settings(settings_file);
+
+    // 2. ROM : ligne de commande, sinon ROM choisie dans le launcher, sinon recherche dans baserom/.
+    std::optional<fs::path> rom;
+    if (g_options.rom_path) {
+        if (!rom_matches(*g_options.rom_path, version, true)) {
+            return 1;
+        }
+        rom = *g_options.rom_path;
+    }
+    else if (!settings.rom.empty() && rom_matches(tgo::launcher::path_from_utf8(settings.rom), version, true)) {
+        rom = tgo::launcher::path_from_utf8(settings.rom);
+    }
+    else {
+        rom = find_rom(version);
+    }
+
+    // Extraction complete des textures (meme travail que le bouton du launcher, sans fabriquer le pack).
+    if (g_options.extract_all) {
+        if (!rom) {
+            std::fprintf(stderr, "[tgo] Aucune ROM pour l'extraction\n");
+            return 1;
+        }
+        tgo::texture_pack::ExtractOptions eo;
+        eo.exe = executable_path();
+        eo.rom = *rom;
+        eo.dump = *g_options.extract_all;
+        eo.jobs = g_options.jobs > 0 ? g_options.jobs : tgo::texture_pack::default_jobs();
+        std::string error;
+        const bool ok = tgo::texture_pack::extract_all(eo, [](const tgo::texture_pack::ExtractProgress& p) {
+            std::printf("[extract] %d/%d %s\n", p.done, p.total, p.last.c_str());
+            std::fflush(stdout);
+        }, nullptr, error);
+        if (!ok) std::fprintf(stderr, "[extract] echec : %s\n", error.c_str());
+        return ok ? 0 : 1;
+    }
+
+    // Pack HD complet (meme travail que le bouton du launcher).
+    if (g_options.make_texture_pack) {
+        if (!rom) {
+            std::fprintf(stderr, "[tgo] Aucune ROM pour fabriquer le pack\n");
+            return 1;
+        }
+        int last = -1;
+        const auto r = tgo::texture_pack::build_pack(executable_path(), *rom, userdata, [&last](const std::string& step, float f) {
+            const int percent = static_cast<int>(f * 100.0f);
+            if (percent != last) {
+                last = percent;
+                std::printf("[pack] %3d %% %s\n", percent, step.c_str());
+                std::fflush(stdout);
+            }
+        }, nullptr);
+        std::printf("[pack] %s\n", r.message.c_str());
+        return r.ok ? 0 : 1;
+    }
+
+    // 3. Launcher.
+    bool show_launcher = argc == 1 && settings.launcher;
+#if defined(_WIN32)
+    show_launcher = show_launcher || (argc == 1 && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
+#endif
+    show_launcher = show_launcher || !rom; // aucune ROM : le launcher permet de la choisir
+    show_launcher = g_options.launcher.value_or(show_launcher);
+#if TGO_HAS_RT64
+    if (show_launcher) {
+        tgo::launcher::Context context;
+        context.game_name = version.display_name;
+        context.userdata = userdata;
+        context.settings_file = settings_file;
+        context.detected_rom = g_options.rom_path ? g_options.rom_path : find_rom(version);
+        context.rom_ok = [&version](const fs::path& p) { return rom_matches(p, version, true); };
+        context.executable = executable_path();
+        if (tgo::launcher::run(settings, context) == tgo::launcher::Result::Quit) {
+            std::printf("[tgo] Launcher ferme\n");
+            return 0;
+        }
+        if (!g_options.rom_path) {
+            rom = settings.rom.empty() ? context.detected_rom : std::optional<fs::path>(tgo::launcher::path_from_utf8(settings.rom));
+        }
+    }
+#endif
+    if (!rom) {
+        std::fprintf(stderr, "[tgo] Aucune ROM %s (SHA-1 %s) trouvee dans baserom/. "
+                             "Passer le chemin de la ROM en argument.\n",
+            version.display_name.c_str(), version.sha1_z64.c_str());
+        return 1;
+    }
+    const fs::path rom_path = *rom;
+    std::printf("[tgo] ROM : %s (SHA-1 OK)\n", rom_path.string().c_str());
     recomp::register_config_path(userdata);
 
-    // 3. Enregistrement du jeu aupres de librecomp.
+    // 4. Enregistrement du jeu aupres de librecomp.
     recomp::GameEntry entry{};
     entry.rom_hash = version.xxh3_z64;
     entry.internal_name = "TOP GEAR OVERDRIVE";
@@ -353,8 +490,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // 4. Configuration graphique initiale (fichier, puis surcharges de la ligne de commande).
-    tgo::GraphicsSettings settings = tgo::load_graphics_settings(userdata / "graphics.json");
+    // 5. Configuration graphique (fichier ou launcher, puis surcharges de la ligne de commande).
     settings.resolution = g_options.resolution.value_or(settings.resolution);
     settings.supersampling = g_options.supersampling.value_or(settings.supersampling);
     settings.msaa = g_options.msaa.value_or(settings.msaa);
@@ -362,7 +498,12 @@ int main(int argc, char** argv) {
     settings.aspect = g_options.aspect.value_or(settings.aspect);
     settings.framerate = g_options.framerate.value_or(settings.framerate);
 #if TGO_HAS_RT64
+    tgo::renderer::set_resolution_scale(settings.resolution);
     tgo::renderer::set_full_texture_detail(settings.texture_detail == tgo::TextureDetail::Full);
+    const bool pack_from_settings = !g_options.texture_pack && settings.texture_pack != "auto";
+    if (pack_from_settings) {
+        g_options.texture_pack = settings.texture_pack; // "off" ou chemin choisi dans le launcher (UTF-8)
+    }
     if (!g_options.texture_pack) {
         for (const fs::path& candidate : { userdata / "textures" / "rt64.json", userdata / "textures.rtz" }) {
             if (fs::is_regular_file(candidate, ec)) {
@@ -372,7 +513,7 @@ int main(int argc, char** argv) {
         }
     }
     else if (*g_options.texture_pack != "off") {
-        const fs::path pack = *g_options.texture_pack;
+        const fs::path pack = pack_from_settings ? tgo::launcher::path_from_utf8(*g_options.texture_pack) : fs::path(*g_options.texture_pack);
         if (fs::exists(pack, ec)) {
             tgo::renderer::set_texture_pack(pack);
         }
@@ -387,7 +528,8 @@ int main(int argc, char** argv) {
 #endif
     ultramodern::renderer::GraphicsConfig gfx{};
     gfx.developer_mode = false;
-    gfx.res_option = settings.resolution;
+    // Multiple fixe : passe par Original, multiplicateur transmis au renderer (set_resolution_scale).
+    gfx.res_option = settings.resolution == 0 ? ultramodern::renderer::Resolution::Auto : ultramodern::renderer::Resolution::Original;
     gfx.wm_option = ultramodern::renderer::WindowMode::Windowed;
     gfx.hr_option = ultramodern::renderer::HUDRatioMode::Original;
     gfx.api_option = g_options.api;
@@ -401,14 +543,16 @@ int main(int argc, char** argv) {
     gfx.ds_option = settings.supersampling;
     ultramodern::renderer::set_graphics_config(gfx);
 
-    // 5. Cadence VI de la version (PAL 50 Hz, NTSC 60 Hz), avant le demarrage du thread VI.
+    // 6. Cadence VI de la version (PAL 50 Hz, NTSC 60 Hz), avant le demarrage du thread VI.
     ultramodern::set_native_vi_rate(version.vi_rate_hz);
     std::printf("[tgo] Cadence VI : %u Hz\n", ultramodern::get_native_vi_rate());
 
-    // 6. Callbacks et lancement.
-    tgo::platform::set_window_options({ .title = "Top Gear Overdrive (Europe) - Recomp" });
+    // 7. Callbacks et lancement.
+    tgo::platform::set_window_options({ .title = "Top Gear Overdrive (Europe) - Recomp",
+        .fullscreen = g_options.fullscreen.value_or(settings.fullscreen) && !g_options.hidden,
+        .hidden = g_options.hidden });
     tgo::platform::set_auto_quit_ms(g_options.quit_after_ms);
-    tgo::platform::set_keyboard_player(g_options.keyboard_player);
+    tgo::platform::set_keyboard_player(g_options.keyboard_player.value_or(settings.keyboard_player));
     tgo::platform::enable_timing_probe(g_options.timing_log);
     tgo::platform::set_start_hook(start_game_when_vi_ready, 2);
 
@@ -427,9 +571,14 @@ int main(int argc, char** argv) {
     cfg.threads_callbacks = { .get_game_thread_name = nullptr };
     cfg.message_queue_control = {};
 
+    if (g_options.extract_task && !tgo::texture_pack::start_extract_task(*g_options.extract_task, rom_path)) {
+        return 2;
+    }
+
     recomp::start(cfg); // bloquant jusqu'a ultramodern::quit()
 
+    const int exit_code = g_options.extract_task ? tgo::texture_pack::finish_extract_task() : 0;
     tgo::platform::shutdown();
     std::printf("[tgo] Fin\n");
-    return 0;
+    return exit_code;
 }
