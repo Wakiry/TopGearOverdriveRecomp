@@ -17,6 +17,8 @@
 | `launcher` | bool | afficher le launcher au démarrage |
 | `rom` | chemin (UTF-8) ou vide | vide = recherche dans `baserom/` |
 | `language` | `fr`, `en`, `de`, `es`, `it`, `pt-BR`, `nl`, `pl`, `ru` ou vide | vide = langue de Windows (anglais si absente) |
+| `volume` | 0 à 100 | volume général |
+| `controls` | objet `keyboard` / `controller` | commandes, voir `notes/game-menu.md` |
 
 ## Technique
 - `src/launcher.cpp` : SDL_Window + SDL_Renderer, ImGui de RT64 (coeur dans la cible `rt64`, plateforme
@@ -74,3 +76,8 @@
 - Étapes et résultat du pack HD transmis sous forme structurée (`BuildStep`, `BuildPackResult::Outcome`) et traduits à l'affichage ; `--make-texture-pack` en console reste en français.
 - Vérifié : captures des 9 langues (`PrintWindow`, données dans un dossier temporaire), aucun texte manquant, glyphes cyrilliques et polonais présents dans Segoe UI.
 - Pour ajouter une langue : une colonne dans chaque ligne de la table, une entrée dans `Lang`, `kInfo` et `system_language()`. Les langues asiatiques demanderont une autre police (Segoe UI n'a pas les CJK).
+
+## Commandes et son (21/12/2026)
+- Section Contrôles : tableau « Commandes » (repliable) commun avec le menu en jeu (`src/settings_ui.*`) ; section Son : volume.
+- Les manettes sont ouvertes par le launcher pour la saisie des boutons.
+- Détail : `notes/game-menu.md`.

@@ -1,5 +1,6 @@
 #include "graphics_settings.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -122,6 +123,20 @@ bool save_graphics_settings(const std::filesystem::path& path, const GraphicsSet
     j["launcher"] = s.launcher;
     j["rom"] = s.rom;
     j["language"] = s.language;
+    j["volume"] = s.volume;
+    // Commandes : { "keyboard": { "a": ["key:X"], ... }, "controller": { ... } }, entrees vides omises.
+    auto bindings_json = [](const std::array<input::Slots, input::kActionCount>& table) {
+        nlohmann::ordered_json out = nlohmann::ordered_json::object();
+        for (int a = 0; a < input::kActionCount; a++) {
+            nlohmann::ordered_json list = nlohmann::ordered_json::array();
+            for (const input::Binding& b : table[a]) {
+                if (b.kind != input::Binding::None) list.push_back(input::binding_id(b));
+            }
+            out[input::action_id(static_cast<input::Action>(a))] = list;
+        }
+        return out;
+    };
+    j["controls"] = { { "keyboard", bindings_json(s.controls.keyboard) }, { "controller", bindings_json(s.controls.pad) } };
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
@@ -190,6 +205,34 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     }
     if (const auto it = j.find("rom"); it != j.end() && it->is_string()) {
         settings.rom = it->get<std::string>();
+    }
+    if (const auto it = j.find("volume"); it != j.end() && it->is_number_integer()) {
+        settings.volume = std::clamp(it->get<int>(), 0, 100);
+    }
+    if (const auto it = j.find("controls"); it != j.end() && it->is_object()) {
+        // Commande absente : valeur par defaut ; liste presente (meme vide) : remplace la valeur par defaut.
+        auto read_table = [](const nlohmann::json& obj, std::array<input::Slots, input::kActionCount>& table) {
+            if (!obj.is_object()) return;
+            for (int a = 0; a < input::kActionCount; a++) {
+                const auto entry = obj.find(input::action_id(static_cast<input::Action>(a)));
+                if (entry == obj.end() || !entry->is_array()) continue;
+                input::Slots slots{};
+                int n = 0;
+                for (const auto& v : *entry) {
+                    input::Binding b;
+                    if (n < input::kSlots && v.is_string() && input::parse_binding(v.get<std::string>(), b)) {
+                        slots[n++] = b;
+                    }
+                    else {
+                        std::fprintf(stderr, "[tgo] graphics.json : commande ignoree pour \"%s\" : %s\n",
+                            input::action_id(static_cast<input::Action>(a)), v.dump().c_str());
+                    }
+                }
+                table[a] = slots;
+            }
+        };
+        if (const auto k = it->find("keyboard"); k != it->end()) read_table(*k, settings.controls.keyboard);
+        if (const auto c = it->find("controller"); c != it->end()) read_table(*c, settings.controls.pad);
     }
     return settings;
 }

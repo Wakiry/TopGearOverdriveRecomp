@@ -1,4 +1,5 @@
-// Reglages de l'hote : userdata/graphics.json (graphismes, pack de textures, plein ecran, clavier, launcher, ROM),
+// Reglages de l'hote : userdata/graphics.json (graphismes, pack de textures, plein ecran, clavier, launcher, ROM,
+// langue, volume, commandes),
 // surcharges par la ligne de commande. Le launcher (src/launcher.cpp) les modifie et les enregistre.
 #pragma once
 
@@ -6,6 +7,8 @@
 #include <string>
 
 #include <ultramodern/config.hpp>
+
+#include "input_bindings.hpp"
 
 namespace tgo {
 
@@ -31,6 +34,8 @@ struct GraphicsSettings {
     bool launcher = true;      // launcher affiche au lancement sans option
     std::string rom;           // ROM choisie dans le launcher ; vide : recherche dans baserom/
     std::string language;      // langue du launcher (fr, en, de, es, it, pt-BR, nl, pl, ru) ; vide : celle de Windows
+    int volume = 100;          // volume general, 0 a 100 %
+    input::Bindings controls = input::default_bindings(); // commandes clavier et manette ("controls")
 };
 
 // Conversions depuis le texte (JSON et ligne de commande). Renvoient false si la valeur est invalide,

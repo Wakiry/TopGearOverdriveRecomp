@@ -10,6 +10,7 @@
 #include "renderer.hpp"
 #include "widescreen.hpp"
 #include "platform_sdl.hpp"
+#include "game_menu.hpp"
 
 #include <algorithm>
 #include <array>
@@ -235,10 +236,11 @@ public:
         app_config.detectDataPath = false;
         app_config.useConfigurationFile = false;
 
-        // Appele pour chaque image affichee : compteur de --timing-log.
-        RT64::SetRenderHooks(nullptr, [](RenderCommandList*, RenderFramebuffer*) {
+        // Appele pour chaque image affichee : compteur de --timing-log et menu en jeu par-dessus l'image.
+        RT64::SetRenderHooks(nullptr, [](RenderCommandList* list, RenderFramebuffer*) {
             tgo::platform::count_presented_frame();
-        }, nullptr);
+            tgo::game_menu::draw(list);
+        }, [] { tgo::game_menu::detach(); });
         app_ = std::make_unique<RT64::Application>(core, app_config);
         config_ = ultramodern::renderer::get_graphics_config();
         apply_config(app_->userConfig, config_, window_height_);
@@ -266,6 +268,10 @@ public:
             if (app_->userConfig.antialiasing != to_rt64_msaa(config_.msaa_option)) {
                 std::fprintf(stderr, "[tgo] MSAA demande non gere par la carte graphique : desactive\n");
             }
+            applied_resolution_scale_ = g_resolution_scale;
+            applied_texture_detail_ = g_full_texture_detail;
+            tgo::game_menu::attach(app_->device.get(), app_->swapChain.get(),
+                chosen_api == UmApi::D3D12 ? 0 : chosen_api == UmApi::Vulkan ? 1 : -1, tgo::platform::sdl_window());
             if (!g_texture_dump_directory.empty()) {
                 app_->state->dumpingTexturesDirectory = g_texture_dump_directory;
                 std::printf("[tgo] Extraction des textures active\n");
@@ -283,8 +289,16 @@ public:
 
     bool update_config(const ultramodern::renderer::GraphicsConfig& old_config,
                        const ultramodern::renderer::GraphicsConfig& new_config) override {
-        if (old_config == new_config) {
+        // Multiple de resolution fixe et nettete des textures : hors de GraphicsConfig (menu en jeu).
+        const bool extras_changed = applied_resolution_scale_ != g_resolution_scale || applied_texture_detail_ != g_full_texture_detail;
+        if (old_config == new_config && !extras_changed) {
             return false;
+        }
+        applied_resolution_scale_ = g_resolution_scale;
+        if (applied_texture_detail_ != g_full_texture_detail) {
+            applied_texture_detail_ = g_full_texture_detail;
+            app_->enhancementConfig.textureLOD.scale = applied_texture_detail_;
+            app_->updateEnhancementConfig();
         }
         // Le changement d'API graphique exige de recreer le contexte : non gere ici.
         const auto old_msaa = app_->userConfig.antialiasing;
@@ -386,6 +400,8 @@ private:
     uint32_t window_height_ = 720; // remplace par la taille reelle a la premiere image
     std::unique_ptr<RT64::Application> app_;
     bool valid_ = false;
+    int applied_resolution_scale_ = 0;
+    bool applied_texture_detail_ = false;
 };
 
 } // namespace

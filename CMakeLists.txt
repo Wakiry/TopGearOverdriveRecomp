@@ -116,6 +116,8 @@ endforeach()
 # ---------------------------------------------------------------------------
 add_library(tgo_host STATIC
     src/graphics_settings.cpp
+    src/input_bindings.cpp
+    src/launcher_i18n.cpp
     src/main.cpp
     src/platform_sdl.cpp
     src/frame_interpolation.cpp
@@ -134,13 +136,12 @@ if (WIN32)
 endif()
 
 if (TGO_WITH_RT64)
-    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp src/launcher.cpp src/launcher_i18n.cpp src/texture_pack/extract.cpp src/texture_pack/build_pack.cpp
+    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp src/launcher.cpp src/settings_ui.cpp src/game_menu.cpp src/texture_pack/extract.cpp src/texture_pack/build_pack.cpp
         external/RT64/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp)
     if (MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         # SDL_endian.h (SDL 2.26) definit _m_prefetch, builtin pour clang recent, sauf si <intrin.h> est deja inclus.
-        set_source_files_properties(src/launcher.cpp
-            external/RT64/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp
-            PROPERTIES COMPILE_OPTIONS "/FIintrin.h")
+        # Tout fichier qui inclut SDL.h (directement ou via platform_sdl.hpp / input_bindings.hpp).
+        target_compile_options(tgo_host PRIVATE /FIintrin.h)
     endif()
     target_compile_definitions(tgo_host PUBLIC TGO_HAS_RT64=1)
     # rt64 declare ses chemins d'inclusion au niveau du dossier (include_directories),

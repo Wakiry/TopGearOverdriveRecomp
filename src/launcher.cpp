@@ -21,6 +21,7 @@
 #include "nfd.h"
 
 #include "launcher_i18n.hpp"
+#include "settings_ui.hpp"
 #include "texture_pack/build_pack.hpp"
 
 // Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
@@ -39,66 +40,9 @@ using ultramodern::renderer::Resolution;
 using i18n::tr;
 using i18n::trf;
 
+using settings_ui::combo;
+
 namespace {
-
-struct Choice {
-    const char* label;
-    int value;
-};
-
-// Libelles des listes deroulantes (cles francaises) : la colonne des libelles prend la largeur du plus long dans
-// la langue choisie.
-const char* const kComboLabels[] = { "Mode", "Format", "Images par seconde", "Résolution", "Suréchantillonnage",
-    "Anticrénelage (MSAA)", "Netteté des textures", "Textures", "Clavier" };
-
-float label_column() {
-    float w = 0.0f;
-    for (const char* key : kComboLabels) w = std::max(w, ImGui::CalcTextSize(tr(key)).x);
-    // SameLine compte depuis le bord de la fenetre : marge interieure comprise.
-    return ImGui::GetStyle().WindowPadding.x + w + ImGui::GetFontSize() * 1.2f;
-}
-
-// Liste deroulante sur des valeurs entieres. key, choix et aide : textes francais, traduits a l'affichage.
-// Renvoie true si la valeur a change.
-bool combo(const char* key, int& value, const std::vector<Choice>& choices, const char* help) {
-    int current = -1;
-    for (size_t i = 0; i < choices.size(); i++) {
-        if (choices[i].value == value) {
-            current = static_cast<int>(i);
-        }
-    }
-    bool changed = false;
-    ImGui::TextUnformatted(tr(key));
-    ImGui::SameLine(label_column());
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16.0f);
-    const std::string id = std::string("##") + key;
-    if (ImGui::BeginCombo(id.c_str(), current >= 0 ? i18n::tr_or_same(choices[current].label) : "?")) {
-        for (size_t i = 0; i < choices.size(); i++) {
-            const bool selected = static_cast<int>(i) == current;
-            ImGui::PushID(static_cast<int>(i));
-            if (ImGui::Selectable(i18n::tr_or_same(choices[i].label), selected)) {
-                value = choices[i].value;
-                changed = true;
-            }
-            ImGui::PopID();
-            if (selected) {
-                ImGui::SetItemDefaultFocus();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (help != nullptr) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        if (ImGui::BeginItemTooltip()) {
-            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-            ImGui::TextUnformatted(tr(help));
-            ImGui::PopTextWrapPos();
-            ImGui::EndTooltip();
-        }
-    }
-    return changed;
-}
 
 std::optional<fs::path> open_file(const nfdu8filteritem_t* filters, nfdfiltersize_t count) {
     nfdu8char_t* out = nullptr;
@@ -123,50 +67,6 @@ std::optional<fs::path> pick_folder() {
 bool default_pack_present(const fs::path& userdata) {
     std::error_code ec;
     return fs::is_regular_file(userdata / "textures" / "rt64.json", ec) || fs::is_regular_file(userdata / "textures.rtz", ec);
-}
-
-void load_font() {
-    ImGuiIO& io = ImGui::GetIO();
-#if defined(_WIN32)
-    // Police de Windows (accents) ; sinon police par defaut d'ImGui, sans accents.
-    char* windir = nullptr;
-    size_t windir_size = 0;
-    const fs::path base = (_dupenv_s(&windir, &windir_size, "WINDIR") == 0 && windir != nullptr) ? fs::path(windir) : fs::path("C:\\Windows");
-    std::free(windir);
-    const fs::path font = base / "Fonts" / "segoeui.ttf";
-    std::error_code ec;
-    if (fs::is_regular_file(font, ec) && io.Fonts->AddFontFromFileTTF(font.string().c_str(), 19.0f) != nullptr) {
-        return;
-    }
-#endif
-    io.Fonts->AddFontDefault();
-}
-
-void apply_style() {
-    ImGui::StyleColorsDark();
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowPadding = ImVec2(20.0f, 16.0f);
-    style.FramePadding = ImVec2(8.0f, 4.0f);
-    style.ItemSpacing = ImVec2(10.0f, 7.0f);
-    style.FrameRounding = 4.0f;
-    style.GrabRounding = 4.0f;
-    style.PopupRounding = 4.0f;
-    ImVec4* c = style.Colors;
-    const ImVec4 accent(0.85f, 0.45f, 0.10f, 1.00f); // orange
-    c[ImGuiCol_WindowBg] = ImVec4(0.10f, 0.10f, 0.12f, 1.00f);
-    c[ImGuiCol_FrameBg] = ImVec4(0.18f, 0.18f, 0.21f, 1.00f);
-    c[ImGuiCol_FrameBgHovered] = ImVec4(0.26f, 0.26f, 0.30f, 1.00f);
-    c[ImGuiCol_FrameBgActive] = ImVec4(0.30f, 0.30f, 0.35f, 1.00f);
-    c[ImGuiCol_Button] = ImVec4(0.22f, 0.22f, 0.26f, 1.00f);
-    c[ImGuiCol_ButtonHovered] = ImVec4(0.32f, 0.32f, 0.38f, 1.00f);
-    c[ImGuiCol_ButtonActive] = accent;
-    c[ImGuiCol_Header] = ImVec4(0.85f, 0.45f, 0.10f, 0.45f);
-    c[ImGuiCol_HeaderHovered] = ImVec4(0.85f, 0.45f, 0.10f, 0.70f);
-    c[ImGuiCol_HeaderActive] = accent;
-    c[ImGuiCol_CheckMark] = accent;
-    c[ImGuiCol_SeparatorHovered] = accent;
-    c[ImGuiCol_NavCursor] = accent;
-    c[ImGuiCol_Text] = ImVec4(0.93f, 0.93f, 0.93f, 1.00f);
 }
 
 // Fabrication du pack HD dans un thread : extraction des textures (le jeu relance en fenetres reduites), puis
@@ -304,8 +204,8 @@ Result run(GraphicsSettings& settings, const Context& context) {
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr; // pas de imgui.ini
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
-    apply_style();
-    load_font();
+    settings_ui::apply_style();
+    settings_ui::load_font();
     ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer2_Init(renderer);
     NFD_Init();
@@ -330,6 +230,21 @@ Result run(GraphicsSettings& settings, const Context& context) {
     int pack_mode = settings.texture_pack == "auto" ? 0 : settings.texture_pack == "off" ? 1 : 2;
     std::string pack_path = pack_mode == 2 ? settings.texture_pack : std::string{};
 
+    // Manettes ouvertes : leurs evenements servent a la saisie des commandes.
+    std::vector<SDL_GameController*> controllers;
+    auto open_controllers = [&controllers] {
+        for (int i = 0; i < SDL_NumJoysticks(); i++) {
+            if (!SDL_IsGameController(i)) continue;
+            const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+            bool open = false;
+            for (SDL_GameController* c : controllers) open |= SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id;
+            if (!open) {
+                if (SDL_GameController* c = SDL_GameControllerOpen(i)) controllers.push_back(c);
+            }
+        }
+    };
+    open_controllers();
+
     Result result = Result::Quit;
     bool running = true;
     PackJob pack_job;
@@ -342,6 +257,22 @@ Result run(GraphicsSettings& settings, const Context& context) {
     while (running) {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_CONTROLLERDEVICEADDED) {
+                open_controllers();
+            }
+            if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
+                for (auto it = controllers.begin(); it != controllers.end(); ++it) {
+                    if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(*it)) == ev.cdevice.which) {
+                        SDL_GameControllerClose(*it);
+                        controllers.erase(it);
+                        break;
+                    }
+                }
+            }
+            // Saisie d'une commande : l'evenement ne va ni a ImGui ni aux raccourcis du launcher.
+            if (settings_ui::feed_capture(ev)) {
+                continue;
+            }
             ImGui_ImplSDL2_ProcessEvent(&ev);
             // Entree / Start : jouer ; Echap : quitter (sauf liste ouverte ou champ actif : ImGui s'en sert).
             const bool key_down = ev.type == SDL_KEYDOWN && ev.key.repeat == 0;
@@ -429,49 +360,11 @@ Result run(GraphicsSettings& settings, const Context& context) {
 
         // --- Affichage ---
         ImGui::SeparatorText(tr("Affichage"));
-        int fullscreen = settings.fullscreen ? 1 : 0;
-        if (combo("Mode", fullscreen, { { "Fenêtre", 0 }, { "Plein écran", 1 } }, "F11 bascule en cours de partie.")) {
-            settings.fullscreen = fullscreen != 0;
-        }
-        int aspect = settings.aspect == AspectRatio::Expand ? 1 : 0;
-        if (combo("Format", aspect, { { "4:3 d'origine", 0 }, { "Écran large", 1 } },
-                "Écran large : la course s'élargit au format de la fenêtre (1 et 2 joueurs). Les menus et les courses à 3-4 joueurs restent en 4:3.")) {
-            settings.aspect = aspect != 0 ? AspectRatio::Expand : AspectRatio::Original;
-        }
-        std::vector<Choice> rates = { { "Originale (25 en course)", 0 }, { "30", 30 }, { "60", 60 }, { "120", 120 },
-            { "144", 144 }, { "165", 165 }, { "240", 240 }, { "Celle de l'écran", -1 } };
-        bool known_rate = false;
-        for (const Choice& c : rates) known_rate |= c.value == settings.framerate;
-        static std::string custom_rate;
-        if (!known_rate) {
-            custom_rate = std::to_string(settings.framerate);
-            rates.push_back({ custom_rate.c_str(), settings.framerate });
-        }
-        combo("Images par seconde", settings.framerate, rates,
-            "Images intermédiaires calculées entre celles du jeu : plus fluide, vitesse du jeu inchangée. Limité à la fréquence de l'écran.");
+        settings_ui::draw_display(settings);
 
         // --- Qualite ---
         ImGui::SeparatorText(tr("Qualité de l'image"));
-        combo("Résolution", settings.resolution, { { "Auto (suit la fenêtre)", 0 }, { "Originale (320x240)", 1 },
-                { "x2 (640x480)", 2 }, { "x3 (960x720)", 3 }, { "x4 (1280x960)", 4 }, { "x6 (1920x1440)", 6 },
-                { "x8 (2560x1920)", 8 } },
-            "Auto : le plus grand multiple de 320x240 qui tient dans la fenêtre (x9 en 4K). Une valeur fixe ne change pas "
-            "avec la taille de la fenêtre et soulage la carte graphique en plein écran.");
-        combo("Suréchantillonnage", settings.supersampling,
-            { { "Non (conseillé)", 1 }, { "x2 (4 fois plus de pixels)", 2 }, { "x4 (16 fois plus, très lourd)", 4 } },
-            "Calcule l'image plus grande puis la réduit : bords un peu plus lisses, mais beaucoup plus de travail pour la "
-            "carte graphique (saccades si elle ne suit pas). Le MSAA suffit en général. Limité automatiquement à 3840x2880.");
-        int msaa = static_cast<int>(settings.msaa);
-        if (combo("Anticrénelage (MSAA)", msaa, { { "Non", static_cast<int>(Antialiasing::None) },
-                { "x2", static_cast<int>(Antialiasing::MSAA2X) }, { "x4", static_cast<int>(Antialiasing::MSAA4X) },
-                { "x8", static_cast<int>(Antialiasing::MSAA8X) } }, "Lisse les bords des objets.")) {
-            settings.msaa = static_cast<Antialiasing>(msaa);
-        }
-        int detail = settings.texture_detail == TextureDetail::Full ? 1 : 0;
-        if (combo("Netteté des textures", detail, { { "D'origine", 0 }, { "Maximale", 1 } },
-                "Maximale : textures lointaines plus nettes, adaptées à la haute résolution.")) {
-            settings.texture_detail = detail != 0 ? TextureDetail::Full : TextureDetail::Original;
-        }
+        settings_ui::draw_quality(settings);
 
         // --- Textures ---
         ImGui::SeparatorText(tr("Textures"));
@@ -572,11 +465,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
 
         // --- Controles ---
         ImGui::SeparatorText(tr("Contrôles"));
-        std::string players[4];
-        for (int i = 0; i < 4; i++) players[i] = trf("Joueur {0}", { std::to_string(i + 1) });
-        combo("Clavier", settings.keyboard_player, { { players[0].c_str(), 1 }, { players[1].c_str(), 2 },
-                { players[2].c_str(), 3 }, { players[3].c_str(), 4 } },
-            "En cours de partie, F5 à F8 donnent le clavier au joueur 1 à 4.");
+        settings_ui::draw_keyboard_player(settings);
         int pads = 0;
         for (int i = 0; i < SDL_NumJoysticks(); i++) {
             if (SDL_IsGameController(i)) {
@@ -588,21 +477,17 @@ Result run(GraphicsSettings& settings, const Context& context) {
             ImGui::TextDisabled("%s", tr("Aucune manette branchée (elles peuvent être branchées plus tard)."));
         }
         ImGui::TextDisabled("%s", tr("Les manettes deviennent les joueurs 1 à 4 dans l'ordre de branchement."));
-        const std::string keys_title = std::string(tr("Touches du clavier")) + "###keys";
-        if (ImGui::TreeNodeEx(keys_title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
-            // Touches lues par position (src/platform_sdl.cpp) : nom affiche selon la disposition du clavier.
-            const auto key = [](SDL_Scancode sc) { return std::string(SDL_GetKeyName(SDL_GetKeyFromScancode(sc))); };
-            const std::string line1 = std::string(tr("Flèches : diriger")) + "    " + key(SDL_SCANCODE_X) + " : A    " +
-                key(SDL_SCANCODE_C) + " : B    " + key(SDL_SCANCODE_Z) + " : Z    " + tr("Entrée") + " : Start";
-            const std::string line2 = key(SDL_SCANCODE_A) + " / " + key(SDL_SCANCODE_S) + " : L / R    " +
-                key(SDL_SCANCODE_I) + " " + key(SDL_SCANCODE_J) + " " + key(SDL_SCANCODE_K) + " " + key(SDL_SCANCODE_L) +
-                " : " + tr("boutons C") + "    " + key(SDL_SCANCODE_T) + " " + key(SDL_SCANCODE_F) + " " +
-                key(SDL_SCANCODE_G) + " " + key(SDL_SCANCODE_H) + " : " + tr("croix");
-            ImGui::TextUnformatted(line1.c_str());
-            ImGui::TextUnformatted(line2.c_str());
-            ImGui::TextDisabled("%s", tr("F5 à F8 : clavier au joueur 1 à 4    F11 : plein écran"));
+        const std::string keys_title = std::string(tr("Commandes")) + "###keys";
+        if (ImGui::TreeNodeEx(keys_title.c_str())) {
+            settings_ui::draw_bindings(settings.controls);
             ImGui::TreePop();
         }
+        ImGui::TextDisabled("%s", tr("F5 à F8 : clavier au joueur 1 à 4    F11 : plein écran"));
+        ImGui::TextDisabled("%s", tr("En jeu, Échap ou Back : pause et réglages"));
+
+        // --- Son ---
+        ImGui::SeparatorText(tr("Son"));
+        settings_ui::draw_audio(settings);
 
         // --- Bas de page ---
         ImGui::Separator();
@@ -646,7 +531,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
         ImGui::Dummy(ImVec2(0, 0));
         ImGui::TextDisabled("%s", tr("Entrée ou Start : jouer"));
         play_requested = false;
-        ui_busy = ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
+        ui_busy = ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) || settings_ui::capturing();
 
         ImGui::End();
         ImGui::Render();
@@ -676,6 +561,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
         save_graphics_settings(context.settings_file, saved);
     }
 
+    for (SDL_GameController* c : controllers) SDL_GameControllerClose(c);
     NFD_Quit();
     ImGui_ImplSDLRenderer2_Shutdown();
     ImGui_ImplSDL2_Shutdown();

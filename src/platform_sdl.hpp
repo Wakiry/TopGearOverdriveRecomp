@@ -4,6 +4,8 @@
 #include <ultramodern/ultramodern.hpp>
 #include <ultramodern/input.hpp>
 
+#include "input_bindings.hpp"
+
 namespace tgo::platform {
 
 struct WindowOptions {
@@ -19,6 +21,17 @@ void set_window_options(const WindowOptions& options);
 // Joueur (1 a 4) commande par le clavier ; 1 par defaut, F5 a F8 en cours de partie. Les manettes prennent les joueurs
 // 1 a 4 dans l'ordre de branchement ; clavier et manette d'un meme joueur s'additionnent.
 void set_keyboard_player(int player);
+int keyboard_player(); // 1 a 4
+
+// Commandes clavier et manette (graphics.json "controls"), modifiables a tout moment (menu en jeu).
+void set_bindings(const input::Bindings& bindings);
+// Volume general, 0 a 100 %.
+void set_volume(int percent);
+// Plein ecran : etat actuel de la fenetre et demande depuis n'importe quel thread (appliquee par le thread principal).
+bool is_fullscreen();
+void request_fullscreen(bool fullscreen);
+// Fenetre du jeu (nullptr avant sa creation) : menu en jeu.
+SDL_Window* sdl_window();
 
 // Callbacks gfx (create_gfx / create_window / update_gfx) appeles par recomp::start
 // sur le thread principal. update_gfx pompe les evenements SDL.

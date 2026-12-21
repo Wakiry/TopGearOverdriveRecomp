@@ -1,4 +1,7 @@
 #include "platform_sdl.hpp"
+#if defined(TGO_HAS_RT64)
+#include "game_menu.hpp"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -137,67 +140,55 @@ void close_controller(SDL_JoystickID id) {
     }
 }
 
-void read_keyboard(PadState& s) {
-    const Uint8* k = SDL_GetKeyboardState(nullptr);
-    // Clavier (provisoire, a remplacer par une configuration) :
-    // fleches = stick, X = A, C = B, Z = Z, Entree = Start, A/S = L/R,
-    // IJKL = boutons C, TFGH = croix.
-    if (k[SDL_SCANCODE_LEFT])   s.x -= 1.0f;
-    if (k[SDL_SCANCODE_RIGHT])  s.x += 1.0f;
-    if (k[SDL_SCANCODE_UP])     s.y += 1.0f;
-    if (k[SDL_SCANCODE_DOWN])   s.y -= 1.0f;
-    if (k[SDL_SCANCODE_X])      s.buttons |= N64_A;
-    if (k[SDL_SCANCODE_C])      s.buttons |= N64_B;
-    if (k[SDL_SCANCODE_Z])      s.buttons |= N64_Z;
-    if (k[SDL_SCANCODE_RETURN]) s.buttons |= N64_START;
-    if (k[SDL_SCANCODE_A])      s.buttons |= N64_L;
-    if (k[SDL_SCANCODE_S])      s.buttons |= N64_R;
-    if (k[SDL_SCANCODE_I])      s.buttons |= N64_CU;
-    if (k[SDL_SCANCODE_K])      s.buttons |= N64_CD;
-    if (k[SDL_SCANCODE_J])      s.buttons |= N64_CL;
-    if (k[SDL_SCANCODE_L])      s.buttons |= N64_CR;
-    if (k[SDL_SCANCODE_T])      s.buttons |= N64_DU;
-    if (k[SDL_SCANCODE_G])      s.buttons |= N64_DD;
-    if (k[SDL_SCANCODE_F])      s.buttons |= N64_DL;
-    if (k[SDL_SCANCODE_H])      s.buttons |= N64_DR;
-}
+std::mutex g_bindings_mutex;
+tgo::input::Bindings g_bindings = tgo::input::default_bindings();
+std::atomic<int> g_volume{ 100 };
+std::atomic<int> g_fullscreen_request{ -1 }; // -1 : rien ; 0 fenetre ; 1 plein ecran
+bool g_menu_was_open = false;
+bool g_inputs_latched = false; // apres le menu : entrees ignorees jusqu'au relachement de tout
 
-void read_controller(SDL_GameController* c, PadState& s) {
-    auto btn = [c](SDL_GameControllerButton b) { return SDL_GameControllerGetButton(c, b) != 0; };
-    auto axis = [c](SDL_GameControllerAxis a) { return SDL_GameControllerGetAxis(c, a); };
-    if (btn(SDL_CONTROLLER_BUTTON_A))             s.buttons |= N64_A;
-    if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) s.buttons |= N64_B;
-    if (btn(SDL_CONTROLLER_BUTTON_START))         s.buttons |= N64_START;
-    if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER))  s.buttons |= N64_L;
-    if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) s.buttons |= N64_R;
-    if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP))       s.buttons |= N64_DU;
-    if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN))     s.buttons |= N64_DD;
-    if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT))     s.buttons |= N64_DL;
-    if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT))    s.buttons |= N64_DR;
-    if (axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16384)  s.buttons |= N64_Z;
-    if (axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16384) s.buttons |= N64_R;
-    const float rx = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTX));
-    const float ry = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTY));
-    if (rx < -0.5f) s.buttons |= N64_CL;
-    if (rx > 0.5f)  s.buttons |= N64_CR;
-    if (ry < -0.5f) s.buttons |= N64_CU;
-    if (ry > 0.5f)  s.buttons |= N64_CD;
-    const float lx = axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTX));
-    const float ly = -axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTY)); // SDL : bas positif
-    if (lx != 0.0f || ly != 0.0f) {
-        s.x = lx;
-        s.y = ly;
-    }
+void add_input(const tgo::input::PadInput& in, PadState& s) {
+    s.buttons |= in.buttons;
+    s.x = std::clamp(s.x + in.x, -1.0f, 1.0f);
+    s.y = std::clamp(s.y + in.y, -1.0f, 1.0f);
 }
 
 void sample_inputs() {
     PadState s[kMaxPlayers]{};
-    read_keyboard(s[g_keyboard_slot]);
+    tgo::input::Bindings bindings;
+    {
+        std::lock_guard lock{ g_bindings_mutex };
+        bindings = g_bindings;
+    }
+    {
+        tgo::input::PadInput in;
+        tgo::input::read_keyboard(bindings, SDL_GetKeyboardState(nullptr), in);
+        add_input(in, s[g_keyboard_slot]);
+    }
     for (int slot = 0; slot < kMaxPlayers; slot++) {
         if (g_controllers[slot] != nullptr) {
-            read_controller(g_controllers[slot], s[slot]);
+            tgo::input::PadInput in;
+            tgo::input::read_controller(bindings, g_controllers[slot], in);
+            add_input(in, s[slot]);
         }
     }
+#if defined(TGO_HAS_RT64)
+    // Menu en jeu : le jeu ne recoit rien ; a la fermeture, rien tant qu'une touche ou un bouton reste enfonce
+    // (le A ou l'Entree qui a ferme le menu ne doit pas arriver au jeu).
+    if (tgo::game_menu::is_open()) {
+        g_inputs_latched = true;
+    }
+    if (g_inputs_latched) {
+        bool any = false;
+        for (const PadState& p : s) any |= p.buttons != 0 || p.x != 0.0f || p.y != 0.0f;
+        if (any || tgo::game_menu::is_open()) {
+            for (PadState& p : s) p = {};
+        }
+        else {
+            g_inputs_latched = false;
+        }
+    }
+#endif
     if (const uint32_t scripted = g_scripted_buttons.load(); scripted != 0 || g_scripted_axes.load() != 0) {
         const uint64_t axes = g_scripted_axes.load();
         float x, y;
@@ -463,9 +454,13 @@ void queue_samples(int16_t* samples, size_t sample_count) {
     // La RDRAM recompilee stocke chaque mot de 32 bits en ordre hote : la paire
     // (G, D) big-endian se lit (D, G) en int16. On remet l'ordre gauche/droite.
     g_audio_swap.resize(sample_count);
+    const int volume = g_volume.load();
     for (size_t i = 0; i + 1 < sample_count; i += 2) {
         g_audio_swap[i] = samples[i + 1];
         g_audio_swap[i + 1] = samples[i];
+    }
+    if (volume < 100) {
+        for (int16_t& v : g_audio_swap) v = static_cast<int16_t>(v * volume / 100);
     }
     SDL_QueueAudio(g_audio_device, g_audio_swap.data(), static_cast<Uint32>(sample_count * sizeof(int16_t)));
     g_audio_samples_queued += sample_count;
@@ -529,8 +524,21 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
     }
 
     poll_test_pads();
+    if (const int full = g_fullscreen_request.exchange(-1); full >= 0 && g_window != nullptr) {
+        SDL_SetWindowFullscreen(g_window, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    }
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
+#if defined(TGO_HAS_RT64)
+        // Menu en jeu : Echap ou Back/Guide l'ouvre ; ouvert, il recoit les evenements (le jeu est en pause).
+        if (tgo::game_menu::is_open()) {
+            tgo::game_menu::handle_event(ev);
+        }
+        else if (tgo::input::is_menu_event(ev) && !g_window_options.hidden) {
+            tgo::game_menu::open();
+            continue;
+        }
+#endif
         switch (ev.type) {
             case SDL_QUIT:
                 g_quit_requested = true;
@@ -558,6 +566,25 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
                 break;
         }
     }
+#if defined(TGO_HAS_RT64)
+    // Pause : plus de VI envoye au jeu, son suspendu (la file SDL ne se vide plus, donc plus d'evenement AI),
+    // vibrations coupees.
+    if (const bool menu_open = tgo::game_menu::is_open(); menu_open != g_menu_was_open) {
+        g_menu_was_open = menu_open;
+        ultramodern::set_vi_paused(menu_open);
+        {
+            std::lock_guard lock{ g_audio_mutex };
+            if (g_audio_device != 0) SDL_PauseAudioDevice(g_audio_device, menu_open ? 1 : 0);
+        }
+        if (menu_open) {
+            std::lock_guard lock{ g_controller_mutex };
+            for (SDL_GameController* c : g_controllers) {
+                if (c != nullptr) SDL_GameControllerRumble(c, 0, 0, 0);
+            }
+        }
+        std::printf("[tgo] %s\n", menu_open ? "Pause (menu)" : "Reprise");
+    }
+#endif
     sample_inputs();
 
     if (g_quit_from_thread.exchange(false)) {
@@ -590,6 +617,17 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
 
 void set_window_options(const WindowOptions& options) { g_window_options = options; }
 void set_keyboard_player(int player) { g_keyboard_slot = (player >= 1 && player <= kMaxPlayers) ? player - 1 : 0; }
+int keyboard_player() { return g_keyboard_slot + 1; }
+void set_bindings(const input::Bindings& bindings) {
+    std::lock_guard lock{ g_bindings_mutex };
+    g_bindings = bindings;
+}
+void set_volume(int percent) { g_volume = std::clamp(percent, 0, 100); }
+bool is_fullscreen() {
+    return g_window != nullptr && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP;
+}
+void request_fullscreen(bool fullscreen) { g_fullscreen_request = fullscreen ? 1 : 0; }
+SDL_Window* sdl_window() { return g_window; }
 void set_start_hook(void (*hook)(), uint32_t min_vis) { g_start_hook = hook; g_start_min_vis = min_vis; }
 void on_vi() {
     const uint32_t vis = g_vi_count.fetch_add(1) + 1;

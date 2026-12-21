@@ -52,6 +52,9 @@
 #include "graphics_settings.hpp"
 #include "platform_sdl.hpp"
 #include "renderer.hpp"
+#if defined(TGO_HAS_RT64)
+#include "game_menu.hpp"
+#endif
 #include "rom_id.hpp"
 
 #if defined(_WIN32)
@@ -572,8 +575,6 @@ int main(int argc, char** argv) {
     settings.aspect = g_options.aspect.value_or(settings.aspect);
     settings.framerate = g_options.framerate.value_or(settings.framerate);
 #if TGO_HAS_RT64
-    tgo::renderer::set_resolution_scale(settings.resolution);
-    tgo::renderer::set_full_texture_detail(settings.texture_detail == tgo::TextureDetail::Full);
     const bool pack_from_settings = !g_options.texture_pack && settings.texture_pack != "auto";
     if (pack_from_settings) {
         g_options.texture_pack = settings.texture_pack; // "off" ou chemin choisi dans le launcher (UTF-8)
@@ -600,22 +601,30 @@ int main(int argc, char** argv) {
         tgo::renderer::set_texture_dump_directory(*g_options.texture_dump_dir);
     }
 #endif
-    ultramodern::renderer::GraphicsConfig gfx{};
-    gfx.developer_mode = false;
-    // Multiple fixe : passe par Original, multiplicateur transmis au renderer (set_resolution_scale).
-    gfx.res_option = settings.resolution == 0 ? ultramodern::renderer::Resolution::Auto : ultramodern::renderer::Resolution::Original;
-    gfx.wm_option = ultramodern::renderer::WindowMode::Windowed;
-    gfx.hr_option = ultramodern::renderer::HUDRatioMode::Original;
-    gfx.api_option = g_options.api;
-    gfx.ar_option = settings.aspect;
-    gfx.msaa_option = settings.msaa;
-    tgo::frame_interpolation::configure(settings.framerate != 0, version.vi_rate_hz);
-    gfx.rr_option = settings.framerate == 0 ? ultramodern::renderer::RefreshRate::Original
-        : settings.framerate < 0 ? ultramodern::renderer::RefreshRate::Display : ultramodern::renderer::RefreshRate::Manual;
-    gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
-    gfx.rr_manual_value = settings.framerate > 0 ? settings.framerate : 60;
-    gfx.ds_option = settings.supersampling;
-    ultramodern::renderer::set_graphics_config(gfx);
+    // Reglages graphiques vers ultramodern et RT64 : au demarrage, puis a chaque changement dans le menu en jeu.
+    const auto api_option = g_options.api;
+    const uint32_t vi_rate_hz = version.vi_rate_hz;
+    auto apply_graphics = [api_option, vi_rate_hz](const tgo::GraphicsSettings& s) {
+        tgo::renderer::set_resolution_scale(s.resolution);
+        tgo::renderer::set_full_texture_detail(s.texture_detail == tgo::TextureDetail::Full);
+        ultramodern::renderer::GraphicsConfig gfx{};
+        gfx.developer_mode = false;
+        // Multiple fixe : passe par Original, multiplicateur transmis au renderer (set_resolution_scale).
+        gfx.res_option = s.resolution == 0 ? ultramodern::renderer::Resolution::Auto : ultramodern::renderer::Resolution::Original;
+        gfx.wm_option = ultramodern::renderer::WindowMode::Windowed;
+        gfx.hr_option = ultramodern::renderer::HUDRatioMode::Original;
+        gfx.api_option = api_option;
+        gfx.ar_option = s.aspect;
+        gfx.msaa_option = s.msaa;
+        tgo::frame_interpolation::configure(s.framerate != 0, vi_rate_hz);
+        gfx.rr_option = s.framerate == 0 ? ultramodern::renderer::RefreshRate::Original
+            : s.framerate < 0 ? ultramodern::renderer::RefreshRate::Display : ultramodern::renderer::RefreshRate::Manual;
+        gfx.hpfb_option = ultramodern::renderer::HighPrecisionFramebuffer::Auto;
+        gfx.rr_manual_value = s.framerate > 0 ? s.framerate : 60;
+        gfx.ds_option = s.supersampling;
+        ultramodern::renderer::set_graphics_config(gfx);
+    };
+    apply_graphics(settings);
 
     // 6. Cadence VI de la version (PAL 50 Hz, NTSC 60 Hz), avant le demarrage du thread VI.
     ultramodern::set_native_vi_rate(version.vi_rate_hz);
@@ -627,6 +636,16 @@ int main(int argc, char** argv) {
         .hidden = g_options.hidden });
     tgo::platform::set_auto_quit_ms(g_options.quit_after_ms);
     tgo::platform::set_keyboard_player(g_options.keyboard_player.value_or(settings.keyboard_player));
+    tgo::platform::set_bindings(settings.controls);
+    tgo::platform::set_volume(settings.volume);
+#if defined(TGO_HAS_RT64)
+    {
+        // Menu en jeu (Echap / Back) : reglages enregistres a sa fermeture, sauf extraction des textures.
+        tgo::GraphicsSettings menu_settings = settings;
+        menu_settings.keyboard_player = g_options.keyboard_player.value_or(settings.keyboard_player);
+        tgo::game_menu::configure({ menu_settings, g_options.hidden ? fs::path{} : settings_file, apply_graphics });
+    }
+#endif
     tgo::platform::enable_timing_probe(g_options.timing_log);
     tgo::platform::set_start_hook(start_game_when_vi_ready, 2);
 
