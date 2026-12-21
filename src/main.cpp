@@ -494,11 +494,11 @@ int main(int argc, char** argv) {
             return 1;
         }
         int last = -1;
-        const auto r = tgo::texture_pack::build_pack(executable_path(), *rom, userdata, [&last](const std::string& step, float f) {
+        const auto r = tgo::texture_pack::build_pack(executable_path(), *rom, userdata, [&last](const tgo::texture_pack::BuildStep& step, float f) {
             const int percent = static_cast<int>(f * 100.0f);
             if (percent != last) {
                 last = percent;
-                std::printf("[pack] %3d %% %s\n", percent, step.c_str());
+                std::printf("[pack] %3d %% %s\n", percent, step.text.c_str());
                 std::fflush(stdout);
             }
         }, nullptr);

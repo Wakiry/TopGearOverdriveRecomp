@@ -121,6 +121,7 @@ bool save_graphics_settings(const std::filesystem::path& path, const GraphicsSet
     j["keyboard_player"] = s.keyboard_player;
     j["launcher"] = s.launcher;
     j["rom"] = s.rom;
+    j["language"] = s.language;
     std::ofstream out{ path };
     out << j.dump(4) << '\n';
     if (!out) {
@@ -183,6 +184,9 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     }
     if (const auto it = j.find("launcher"); it != j.end() && it->is_boolean()) {
         settings.launcher = it->get<bool>();
+    }
+    if (const auto it = j.find("language"); it != j.end() && it->is_string()) {
+        settings.language = it->get<std::string>();
     }
     if (const auto it = j.find("rom"); it != j.end() && it->is_string()) {
         settings.rom = it->get<std::string>();

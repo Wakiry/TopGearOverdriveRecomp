@@ -16,6 +16,7 @@
 | `keyboard_player` | 1-4 | joueur commandé par le clavier |
 | `launcher` | bool | afficher le launcher au démarrage |
 | `rom` | chemin (UTF-8) ou vide | vide = recherche dans `baserom/` |
+| `language` | `fr`, `en`, `de`, `es`, `it`, `pt-BR`, `nl`, `pl`, `ru` ou vide | vide = langue de Windows (anglais si absente) |
 
 ## Technique
 - `src/launcher.cpp` : SDL_Window + SDL_Renderer, ImGui de RT64 (coeur dans la cible `rt64`, plateforme
@@ -64,3 +65,12 @@
   référence, dont l'éclat `ca2ccb31f1a6b045`). Écartés à la réunion des textures (`transient_texture`, extract.cpp),
   sauf l'éclat. Après filtrage : 13 002 textures, 124 Mo (référence : 13 082, 124 Mo), pack chargé, logo Snowblind et
   démo en HD vérifiés à l'image.
+
+## Langues (21/12/2026)
+- `src/launcher_i18n.cpp` : table de 95 textes x 9 langues, clé = texte français ; `tr()` / `trf()` (`{0}`, `{1}`) ; un texte absent s'affiche en français avec un message `texte non traduit` dans la console.
+- Liste des langues en haut à droite (noms dans leur propre langue) : changement immédiat, enregistré même si l'on quitte ; « Réglages par défaut » garde la langue.
+- Identifiants ImGui stables (`###pack_popup`, `###keys`, `###show_launcher`, combos sur la clé française) : changer de langue ne referme ni la fenêtre du pack ni l'arbre des touches.
+- Colonne des libellés calculée sur le plus long libellé traduit (Kantenglättung (MSAA), Сглаживание (MSAA)).
+- Étapes et résultat du pack HD transmis sous forme structurée (`BuildStep`, `BuildPackResult::Outcome`) et traduits à l'affichage ; `--make-texture-pack` en console reste en français.
+- Vérifié : captures des 9 langues (`PrintWindow`, données dans un dossier temporaire), aucun texte manquant, glyphes cyrilliques et polonais présents dans Segoe UI.
+- Pour ajouter une langue : une colonne dans chaque ligne de la table, une entrée dans `Lang`, `kInfo` et `system_language()`. Les langues asiatiques demanderont une autre police (Segoe UI n'a pas les CJK).

@@ -1104,6 +1104,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
     float base = 0.0f;
     int stage = 0;
     std::string step;
+    size_t stage_count = 0;
     auto begin = [&](int s, std::string name) {
         base = 0.0f;
         for (int i = 0; i < s; i++) {
@@ -1112,14 +1113,14 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         stage = s;
         step = std::move(name);
         if (progress) {
-            progress({step, base / total_weight});
+            progress({step, base / total_weight, stage, stage_count});
         }
     };
     auto tick_of = [&](size_t total) {
         return std::function<void(size_t)>([&, total](size_t done) {
             if (progress) {
                 const float part = total == 0 ? 1.0f : float(done) / float(total);
-                progress({step, (base + weights[stage] * std::min(part, 1.0f)) / total_weight});
+                progress({step, (base + weights[stage] * std::min(part, 1.0f)) / total_weight, stage, stage_count});
             }
         });
     };
@@ -1261,6 +1262,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
 
         // --- IA ---
         if (!ai_list.empty() && !reuse_ai) {
+            stage_count = ai_list.size();
             begin(3, "Agrandissement par IA (" + std::to_string(ai_list.size()) + " images)");
             run_upscaler(options, ai_in, ai_out, tmp.path / "realesrgan.log", ai_list.size(), tick_of(ai_list.size()),
                 cancel);
@@ -1368,7 +1370,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
                 << " raccords), " << skipped << " images d'intro ignorees, " << references
                 << " dessins recolorables -> " << path_text(options.pack);
         if (progress) {
-            progress({summary.str(), 1.0f});
+            progress({summary.str(), 1.0f, 7, 0});
         }
         return true;
     } catch (const Cancelled&) {

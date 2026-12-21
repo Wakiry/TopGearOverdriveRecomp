@@ -20,6 +20,7 @@
 #include "backends/imgui_impl_sdlrenderer2.h"
 #include "nfd.h"
 
+#include "launcher_i18n.hpp"
 #include "texture_pack/build_pack.hpp"
 
 // Chemin en UTF-8 pour les messages (path::string() leve une exception hors de la page de code ANSI).
@@ -35,6 +36,9 @@ using ultramodern::renderer::Antialiasing;
 using ultramodern::renderer::AspectRatio;
 using ultramodern::renderer::Resolution;
 
+using i18n::tr;
+using i18n::trf;
+
 namespace {
 
 struct Choice {
@@ -42,8 +46,21 @@ struct Choice {
     int value;
 };
 
-// Liste deroulante sur des valeurs entieres. Renvoie true si la valeur a change.
-bool combo(const char* label, int& value, const std::vector<Choice>& choices, const char* help) {
+// Libelles des listes deroulantes (cles francaises) : la colonne des libelles prend la largeur du plus long dans
+// la langue choisie.
+const char* const kComboLabels[] = { "Mode", "Format", "Images par seconde", "Résolution", "Suréchantillonnage",
+    "Anticrénelage (MSAA)", "Netteté des textures", "Textures", "Clavier" };
+
+float label_column() {
+    float w = 0.0f;
+    for (const char* key : kComboLabels) w = std::max(w, ImGui::CalcTextSize(tr(key)).x);
+    // SameLine compte depuis le bord de la fenetre : marge interieure comprise.
+    return ImGui::GetStyle().WindowPadding.x + w + ImGui::GetFontSize() * 1.2f;
+}
+
+// Liste deroulante sur des valeurs entieres. key, choix et aide : textes francais, traduits a l'affichage.
+// Renvoie true si la valeur a change.
+bool combo(const char* key, int& value, const std::vector<Choice>& choices, const char* help) {
     int current = -1;
     for (size_t i = 0; i < choices.size(); i++) {
         if (choices[i].value == value) {
@@ -51,17 +68,19 @@ bool combo(const char* label, int& value, const std::vector<Choice>& choices, co
         }
     }
     bool changed = false;
-    ImGui::TextUnformatted(label);
-    ImGui::SameLine(ImGui::GetFontSize() * 13.0f);
+    ImGui::TextUnformatted(tr(key));
+    ImGui::SameLine(label_column());
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16.0f);
-    const std::string id = std::string("##") + label;
-    if (ImGui::BeginCombo(id.c_str(), current >= 0 ? choices[current].label : "?")) {
+    const std::string id = std::string("##") + key;
+    if (ImGui::BeginCombo(id.c_str(), current >= 0 ? i18n::tr_or_same(choices[current].label) : "?")) {
         for (size_t i = 0; i < choices.size(); i++) {
             const bool selected = static_cast<int>(i) == current;
-            if (ImGui::Selectable(choices[i].label, selected)) {
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(i18n::tr_or_same(choices[i].label), selected)) {
                 value = choices[i].value;
                 changed = true;
             }
+            ImGui::PopID();
             if (selected) {
                 ImGui::SetItemDefaultFocus();
             }
@@ -73,7 +92,7 @@ bool combo(const char* label, int& value, const std::vector<Choice>& choices, co
         ImGui::TextDisabled("(?)");
         if (ImGui::BeginItemTooltip()) {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-            ImGui::TextUnformatted(help);
+            ImGui::TextUnformatted(tr(help));
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
         }
@@ -164,10 +183,9 @@ public:
         running_ = true;
         {
             std::lock_guard lock{ mutex_ };
-            step_ = "Préparation";
+            step_ = texture_pack::BuildStep{};
             fraction_ = 0.0f;
-            message_.clear();
-            succeeded_ = false;
+            result_ = texture_pack::BuildPackResult{};
         }
         start_time_ = std::chrono::steady_clock::now();
         thread_ = std::thread([this, exe, rom, userdata] { run(exe, rom, userdata); });
@@ -180,45 +198,74 @@ public:
     void cancel() { cancel_ = true; }
     bool running() const { return running_; }
     bool cancelling() const { return cancel_ && running_; }
-    void status(std::string& step, float& fraction, std::string& message, bool& succeeded) {
+    void status(texture_pack::BuildStep& step, float& fraction, texture_pack::BuildPackResult& result) {
         std::lock_guard lock{ mutex_ };
         step = step_;
         fraction = fraction_;
-        message = message_;
-        succeeded = succeeded_;
+        result = result_;
     }
     double elapsed() const {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time_).count();
     }
 
 private:
-    void set(const std::string& step, float fraction) {
+    void set(const texture_pack::BuildStep& step, float fraction) {
         std::lock_guard lock{ mutex_ };
         step_ = step;
         fraction_ = fraction;
     }
-    void finish(bool ok, const std::string& message) {
+    void finish(const texture_pack::BuildPackResult& result) {
         std::lock_guard lock{ mutex_ };
-        succeeded_ = ok;
-        message_ = message;
+        result_ = result;
         running_ = false;
     }
 
     void run(const fs::path& exe, const fs::path& rom, const fs::path& userdata) {
         const texture_pack::BuildPackResult r = texture_pack::build_pack(exe, rom, userdata,
-            [this](const std::string& step, float fraction) { set(step, fraction); }, &cancel_);
-        finish(r.ok, r.message);
+            [this](const texture_pack::BuildStep& step, float fraction) { set(step, fraction); }, &cancel_);
+        finish(r);
     }
 
     std::thread thread_;
     std::atomic<bool> cancel_{ false };
     std::atomic<bool> running_{ false };
     std::mutex mutex_;
-    std::string step_, message_;
+    texture_pack::BuildStep step_;
+    texture_pack::BuildPackResult result_;
     float fraction_ = 0.0f;
-    bool succeeded_ = false;
     std::chrono::steady_clock::time_point start_time_{};
 };
+
+// Etape du pack HD dans la langue choisie.
+std::string step_text(const texture_pack::BuildStep& s) {
+    using K = texture_pack::BuildStep;
+    switch (s.kind) {
+        case K::Extracting: return trf("Extraction des textures : {0} / {1} parties jouées", { std::to_string(s.done), std::to_string(s.total) });
+        case K::Reading: return tr("Lecture des textures");
+        case K::Analysing: return tr("Analyse (mipmaps, raccords)");
+        case K::PreparingAi: return tr("Préparation de l'IA");
+        case K::Upscaling: return trf("Agrandissement par IA ({0} images)", { std::to_string(s.total) });
+        case K::Assembling: return tr("Assemblage des textures");
+        case K::Mipmaps: return tr("Niveaux réduits (mipmaps)");
+        case K::Indexing: return tr("Index du pack");
+        case K::Done: return tr("Terminé");
+        default: return tr("Préparation");
+    }
+}
+
+// Resultat du pack HD dans la langue choisie.
+std::string result_text(const texture_pack::BuildPackResult& r) {
+    using O = texture_pack::BuildPackResult;
+    switch (r.outcome) {
+        case O::Created:
+            return trf(r.used_ai ? "Pack HD créé en {0} min." : "Pack HD créé en {0} min (sans IA : outil realesrgan absent, agrandissement simple).",
+                { std::to_string(r.minutes) });
+        case O::Cancelled: return tr("Fabrication arrêtée.");
+        case O::ExtractFailed: return trf("Extraction impossible : {0}", { r.detail });
+        case O::ReplaceFailed: return trf("Pack fabriqué dans {0}, mais userdata/textures n'a pas pu être remplacé.", { r.detail });
+        default: return trf("Fabrication impossible : {0}", { r.detail });
+    }
+}
 
 const ImVec4 kGood(0.45f, 0.85f, 0.45f, 1.0f);
 const ImVec4 kBad(0.95f, 0.40f, 0.35f, 1.0f);
@@ -263,6 +310,9 @@ Result run(GraphicsSettings& settings, const Context& context) {
     ImGui_ImplSDLRenderer2_Init(renderer);
     NFD_Init();
 
+    i18n::set_language(i18n::from_code(settings.language));
+    const std::string initial_language = settings.language;
+
     // ROM
     std::optional<fs::path> rom;
     if (!settings.rom.empty()) {
@@ -285,7 +335,8 @@ Result run(GraphicsSettings& settings, const Context& context) {
     PackJob pack_job;
     bool pack_was_running = false;
     bool pack_succeeded = false;
-    std::string pack_message;
+    bool pack_has_result = false;
+    texture_pack::BuildPackResult pack_result;
     bool play_requested = false;
     bool ui_busy = false; // liste deroulante ouverte ou element actif a l'image precedente
     while (running) {
@@ -328,19 +379,38 @@ Result run(GraphicsSettings& settings, const Context& context) {
         ImGui::SameLine();
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", context.game_name.c_str());
+        {
+            // Langue : changement immediat, enregistre avec les autres reglages.
+            const float w = ImGui::GetFontSize() * 10.0f;
+            ImGui::SameLine(ImGui::GetContentRegionMax().x - w);
+            ImGui::SetNextItemWidth(w);
+            const i18n::Lang current = i18n::language();
+            if (ImGui::BeginCombo("##language", i18n::native_name(current))) {
+                for (int i = 0; i < static_cast<int>(i18n::Lang::Count); i++) {
+                    const auto l = static_cast<i18n::Lang>(i);
+                    if (ImGui::Selectable(i18n::native_name(l), l == current)) {
+                        i18n::set_language(l);
+                        settings.language = i18n::code(l);
+                    }
+                    if (l == current) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("Langue"));
+        }
 
         // --- ROM ---
         ImGui::SeparatorText("ROM");
         if (rom) {
-            ImGui::TextColored(kGood, "Reconnue :");
+            ImGui::TextColored(kGood, "%s", tr("Reconnue :"));
             ImGui::SameLine();
             ImGui::TextUnformatted(path_to_utf8(rom->filename()).c_str());
         }
         else {
-            ImGui::TextColored(kBad, "Introuvable : choisis le fichier de ta ROM (.z64, .n64 ou .v64).");
+            ImGui::TextColored(kBad, "%s", tr("Introuvable : choisis le fichier de ta ROM (.z64, .n64 ou .v64)."));
         }
-        if (ImGui::Button("Choisir la ROM...")) {
-            static const nfdu8filteritem_t filters[] = { { "ROM Nintendo 64", "z64,n64,v64" } };
+        if (ImGui::Button(tr("Choisir la ROM..."))) {
+            const nfdu8filteritem_t filters[] = { { tr("ROM Nintendo 64"), "z64,n64,v64" } };
             if (auto chosen = open_file(filters, 1)) {
                 if (context.rom_ok(*chosen)) {
                     rom = *chosen;
@@ -348,17 +418,17 @@ Result run(GraphicsSettings& settings, const Context& context) {
                     rom_error.clear();
                 }
                 else {
-                    rom_error = "Ce fichier n'est pas la ROM attendue (" + context.game_name + ").";
+                    rom_error = context.game_name; // message traduit a l'affichage
                 }
             }
         }
         if (!rom_error.empty()) {
             ImGui::SameLine();
-            ImGui::TextColored(kBad, "%s", rom_error.c_str());
+            ImGui::TextColored(kBad, "%s", trf("Ce fichier n'est pas la ROM attendue ({0}).", { rom_error }).c_str());
         }
 
         // --- Affichage ---
-        ImGui::SeparatorText("Affichage");
+        ImGui::SeparatorText(tr("Affichage"));
         int fullscreen = settings.fullscreen ? 1 : 0;
         if (combo("Mode", fullscreen, { { "Fenêtre", 0 }, { "Plein écran", 1 } }, "F11 bascule en cours de partie.")) {
             settings.fullscreen = fullscreen != 0;
@@ -381,7 +451,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
             "Images intermédiaires calculées entre celles du jeu : plus fluide, vitesse du jeu inchangée. Limité à la fréquence de l'écran.");
 
         // --- Qualite ---
-        ImGui::SeparatorText("Qualité de l'image");
+        ImGui::SeparatorText(tr("Qualité de l'image"));
         combo("Résolution", settings.resolution, { { "Auto (suit la fenêtre)", 0 }, { "Originale (320x240)", 1 },
                 { "x2 (640x480)", 2 }, { "x3 (960x720)", 3 }, { "x4 (1280x960)", 4 }, { "x6 (1920x1440)", 6 },
                 { "x8 (2560x1920)", 8 } },
@@ -404,158 +474,169 @@ Result run(GraphicsSettings& settings, const Context& context) {
         }
 
         // --- Textures ---
-        ImGui::SeparatorText("Textures");
+        ImGui::SeparatorText(tr("Textures"));
         const bool pack_present = default_pack_present(context.userdata);
         combo("Textures", pack_mode, { { "Pack HD (userdata/textures)", 0 }, { "D'origine", 1 }, { "Autre pack...", 2 } },
             "Pack HD : textures refaites, chargées depuis userdata/textures/ (ou userdata/textures.rtz).");
         if (pack_mode == 0 && !pack_job.running()) {
             if (pack_present) {
-                ImGui::TextColored(kGood, "Pack trouvé.");
+                ImGui::TextColored(kGood, "%s", tr("Pack trouvé."));
             }
             else {
-                ImGui::TextColored(kBad, "Aucun pack dans userdata/textures/ : textures d'origine.");
+                ImGui::TextColored(kBad, "%s", tr("Aucun pack dans userdata/textures/ : textures d'origine."));
             }
             ImGui::SameLine();
             ImGui::BeginDisabled(!rom);
-            if (ImGui::Button(pack_present ? "Refaire le pack HD..." : "Créer le pack HD...")) {
-                ImGui::OpenPopup("Créer le pack HD");
+            if (ImGui::Button(tr(pack_present ? "Refaire le pack HD..." : "Créer le pack HD..."))) {
+                ImGui::OpenPopup("###pack_popup");
             }
             ImGui::EndDisabled();
         }
         if (pack_job.running()) {
-            std::string step, message;
+            texture_pack::BuildStep step;
+            texture_pack::BuildPackResult unused;
             float fraction = 0.0f;
-            bool succeeded = false;
-            pack_job.status(step, fraction, message, succeeded);
+            pack_job.status(step, fraction, unused);
             const int seconds = static_cast<int>(pack_job.elapsed());
-            char overlay[64];
-            std::snprintf(overlay, sizeof(overlay), "%d %%  (%d min %02d s)", static_cast<int>(fraction * 100.0f),
-                seconds / 60, seconds % 60);
-            ImGui::ProgressBar(fraction, ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetFontSize() * 7.0f, 0.0f), overlay);
+            char sec[8];
+            std::snprintf(sec, sizeof(sec), "%02d", seconds % 60);
+            const std::string overlay = trf("{0} %  ({1} min {2} s)",
+                { std::to_string(static_cast<int>(fraction * 100.0f)), std::to_string(seconds / 60), sec });
+            ImGui::ProgressBar(fraction, ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetFontSize() * 7.0f, 0.0f), overlay.c_str());
             ImGui::SameLine();
             ImGui::BeginDisabled(pack_job.cancelling());
-            if (ImGui::Button("Arrêter")) {
+            if (ImGui::Button(tr("Arrêter"))) {
                 pack_job.cancel();
             }
             ImGui::EndDisabled();
-            ImGui::TextDisabled("%s", pack_job.cancelling() ? "Arrêt en cours..." : step.c_str());
+            ImGui::TextDisabled("%s", pack_job.cancelling() ? tr("Arrêt en cours...") : step_text(step).c_str());
             pack_was_running = true;
         }
         else if (pack_was_running) {
             pack_was_running = false;
-            std::string step;
+            texture_pack::BuildStep step;
             float fraction = 0.0f;
-            pack_job.status(step, fraction, pack_message, pack_succeeded);
+            pack_job.status(step, fraction, pack_result);
             pack_job.stop();
+            pack_succeeded = pack_result.ok;
+            pack_has_result = true;
             if (pack_succeeded) {
                 pack_mode = 0;
             }
         }
-        if (!pack_message.empty() && !pack_job.running()) {
-            ImGui::TextColored(pack_succeeded ? kGood : kBad, "%s", pack_message.c_str());
+        if (pack_has_result && !pack_job.running()) {
+            ImGui::TextColored(pack_succeeded ? kGood : kBad, "%s", result_text(pack_result).c_str());
         }
-        if (ImGui::BeginPopupModal("Créer le pack HD", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        const std::string popup_title = std::string(tr("Créer le pack HD")) + "###pack_popup";
+        if (ImGui::BeginPopupModal(popup_title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
-            ImGui::TextUnformatted("Le pack HD est fabriqué sur ce PC, à partir de ta ROM :");
-            ImGui::BulletText("le jeu se lance tout seul plusieurs fois, en fenêtres réduites, pour visiter toutes les "
-                "pistes, voitures et menus (environ 15 à 30 min) ;");
-            ImGui::BulletText("puis l'IA agrandit chaque texture (quelques minutes, carte graphique compatible Vulkan).");
+            ImGui::TextUnformatted(tr("Le pack HD est fabriqué sur ce PC, à partir de ta ROM :"));
+            ImGui::BulletText("%s", tr("le jeu se lance tout seul plusieurs fois, en arrière-plan, pour visiter toutes les "
+                "pistes, voitures et menus (environ 15 à 30 min) ;"));
+            ImGui::BulletText("%s", tr("puis l'IA agrandit chaque texture (quelques minutes, carte graphique compatible Vulkan)."));
             std::error_code ec;
             if (!fs::is_regular_file(PackJob::upscaler(context.executable), ec)) {
-                ImGui::TextColored(kBad, "Outil d'IA introuvable (dossier realesrgan à côté du jeu) : les textures seront "
-                    "seulement agrandies, sans IA.");
+                ImGui::TextColored(kBad, "%s", tr("Outil d'IA introuvable (dossier realesrgan à côté du jeu) : les textures seront "
+                    "seulement agrandies, sans IA."));
             }
             if (pack_present) {
-                ImGui::TextColored(kBad, "Le pack actuel (userdata/textures) sera remplacé.");
+                ImGui::TextColored(kBad, "%s", tr("Le pack actuel (userdata/textures) sera remplacé."));
             }
-            ImGui::TextUnformatted("Le PC reste utilisable, mais il travaille beaucoup pendant ce temps. "
-                "Les images obtenues viennent de la ROM : ne les partage pas.");
+            ImGui::TextUnformatted(tr("Le PC reste utilisable, mais il travaille beaucoup pendant ce temps. "
+                "Les images obtenues viennent de la ROM : ne les partage pas."));
             ImGui::PopTextWrapPos();
             ImGui::Separator();
-            if (ImGui::Button("Commencer", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f))) {
-                pack_message.clear();
+            if (ImGui::Button(tr("Commencer"), ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f))) {
+                pack_has_result = false;
                 pack_job.start(context.executable, *rom, context.userdata);
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Annuler", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            if (ImGui::Button(tr("Annuler"), ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
         }
         else if (pack_mode == 2) {
-            if (ImGui::Button("Dossier...")) {
+            if (ImGui::Button(tr("Dossier..."))) {
                 if (auto folder = pick_folder()) pack_path = path_to_utf8(*folder);
             }
             ImGui::SameLine();
-            if (ImGui::Button("Fichier .rtz...")) {
-                static const nfdu8filteritem_t filters[] = { { "Pack RT64", "rtz" } };
+            if (ImGui::Button(tr("Fichier .rtz..."))) {
+                const nfdu8filteritem_t filters[] = { { tr("Pack RT64"), "rtz" } };
                 if (auto file = open_file(filters, 1)) pack_path = path_to_utf8(*file);
             }
             ImGui::SameLine();
-            ImGui::TextWrapped("%s", pack_path.empty() ? "(aucun pack choisi)" : pack_path.c_str());
+            ImGui::TextWrapped("%s", pack_path.empty() ? tr("(aucun pack choisi)") : pack_path.c_str());
         }
 
         // --- Controles ---
-        ImGui::SeparatorText("Contrôles");
-        combo("Clavier", settings.keyboard_player, { { "Joueur 1", 1 }, { "Joueur 2", 2 }, { "Joueur 3", 3 }, { "Joueur 4", 4 } },
+        ImGui::SeparatorText(tr("Contrôles"));
+        std::string players[4];
+        for (int i = 0; i < 4; i++) players[i] = trf("Joueur {0}", { std::to_string(i + 1) });
+        combo("Clavier", settings.keyboard_player, { { players[0].c_str(), 1 }, { players[1].c_str(), 2 },
+                { players[2].c_str(), 3 }, { players[3].c_str(), 4 } },
             "En cours de partie, F5 à F8 donnent le clavier au joueur 1 à 4.");
         int pads = 0;
         for (int i = 0; i < SDL_NumJoysticks(); i++) {
             if (SDL_IsGameController(i)) {
                 const char* name = SDL_GameControllerNameForIndex(i);
-                ImGui::BulletText("Manette %d : %s", ++pads, name != nullptr ? name : "?");
+                ImGui::BulletText("%s", trf("Manette {0} : {1}", { std::to_string(++pads), name != nullptr ? name : "?" }).c_str());
             }
         }
         if (pads == 0) {
-            ImGui::TextDisabled("Aucune manette branchée (elles peuvent être branchées plus tard).");
+            ImGui::TextDisabled("%s", tr("Aucune manette branchée (elles peuvent être branchées plus tard)."));
         }
-        ImGui::TextDisabled("Les manettes deviennent les joueurs 1 à 4 dans l'ordre de branchement.");
-        if (ImGui::TreeNodeEx("Touches du clavier", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextDisabled("%s", tr("Les manettes deviennent les joueurs 1 à 4 dans l'ordre de branchement."));
+        const std::string keys_title = std::string(tr("Touches du clavier")) + "###keys";
+        if (ImGui::TreeNodeEx(keys_title.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
             // Touches lues par position (src/platform_sdl.cpp) : nom affiche selon la disposition du clavier.
             const auto key = [](SDL_Scancode sc) { return std::string(SDL_GetKeyName(SDL_GetKeyFromScancode(sc))); };
-            const std::string line1 = "Flèches : diriger    " + key(SDL_SCANCODE_X) + " : A    " + key(SDL_SCANCODE_C) + " : B    " +
-                key(SDL_SCANCODE_Z) + " : Z    Entrée : Start";
+            const std::string line1 = std::string(tr("Flèches : diriger")) + "    " + key(SDL_SCANCODE_X) + " : A    " +
+                key(SDL_SCANCODE_C) + " : B    " + key(SDL_SCANCODE_Z) + " : Z    " + tr("Entrée") + " : Start";
             const std::string line2 = key(SDL_SCANCODE_A) + " / " + key(SDL_SCANCODE_S) + " : L / R    " +
                 key(SDL_SCANCODE_I) + " " + key(SDL_SCANCODE_J) + " " + key(SDL_SCANCODE_K) + " " + key(SDL_SCANCODE_L) +
-                " : boutons C    " + key(SDL_SCANCODE_T) + " " + key(SDL_SCANCODE_F) + " " + key(SDL_SCANCODE_G) + " " +
-                key(SDL_SCANCODE_H) + " : croix";
+                " : " + tr("boutons C") + "    " + key(SDL_SCANCODE_T) + " " + key(SDL_SCANCODE_F) + " " +
+                key(SDL_SCANCODE_G) + " " + key(SDL_SCANCODE_H) + " : " + tr("croix");
             ImGui::TextUnformatted(line1.c_str());
             ImGui::TextUnformatted(line2.c_str());
-            ImGui::TextDisabled("F5 à F8 : clavier au joueur 1 à 4    F11 : plein écran");
+            ImGui::TextDisabled("%s", tr("F5 à F8 : clavier au joueur 1 à 4    F11 : plein écran"));
             ImGui::TreePop();
         }
 
         // --- Bas de page ---
         ImGui::Separator();
-        ImGui::Checkbox("Afficher ce launcher au démarrage", &settings.launcher);
+        const std::string show_label = std::string(tr("Afficher ce launcher au démarrage")) + "###show_launcher";
+        ImGui::Checkbox(show_label.c_str(), &settings.launcher);
         ImGui::SameLine();
         ImGui::TextDisabled("(?)");
         if (ImGui::BeginItemTooltip()) {
-            ImGui::TextUnformatted("Sinon, maintenir Maj au lancement pour le rouvrir.");
+            ImGui::TextUnformatted(tr("Sinon, maintenir Maj au lancement pour le rouvrir."));
             ImGui::EndTooltip();
         }
         const float button_w = ImGui::GetFontSize() * 9.0f;
         const float button_h = ImGui::GetFrameHeight() * 1.4f;
-        if (ImGui::Button("Réglages par défaut")) {
+        if (ImGui::Button(tr("Réglages par défaut"))) {
             const GraphicsSettings defaults{};
             const std::string keep_rom = settings.rom;
+            const std::string keep_language = settings.language;
             const bool keep_launcher = settings.launcher;
             settings = defaults;
             settings.rom = keep_rom;
+            settings.language = keep_language;
             settings.launcher = keep_launcher;
             pack_mode = 0;
             pack_path.clear();
         }
         ImGui::SameLine(ImGui::GetContentRegionMax().x - button_w * 2.0f - ImGui::GetStyle().ItemSpacing.x);
-        if (ImGui::Button("Quitter", ImVec2(button_w, button_h))) {
+        if (ImGui::Button(tr("Quitter"), ImVec2(button_w, button_h))) {
             running = false;
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(!rom || pack_job.running());
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.80f, 0.40f, 0.08f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.92f, 0.50f, 0.15f, 1.0f));
-        if (ImGui::Button("Jouer", ImVec2(button_w, button_h)) || (play_requested && rom && !pack_job.running())) {
+        if (ImGui::Button(tr("Jouer"), ImVec2(button_w, button_h)) || (play_requested && rom && !pack_job.running())) {
             result = Result::Play;
             running = false;
         }
@@ -563,7 +644,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::Dummy(ImVec2(0, 0));
-        ImGui::TextDisabled("Entrée ou Start : jouer");
+        ImGui::TextDisabled("%s", tr("Entrée ou Start : jouer"));
         play_requested = false;
         ui_busy = ImGui::IsAnyItemActive() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
 
@@ -587,6 +668,12 @@ Result run(GraphicsSettings& settings, const Context& context) {
         if (save_graphics_settings(context.settings_file, settings)) {
             std::printf("[tgo] Launcher : reglages enregistres dans %s\n", path_text(context.settings_file).c_str());
         }
+    }
+    else if (settings.language != initial_language) {
+        // Quitter abandonne les reglages, sauf la langue choisie.
+        GraphicsSettings saved = load_graphics_settings(context.settings_file);
+        saved.language = settings.language;
+        save_graphics_settings(context.settings_file, saved);
     }
 
     NFD_Quit();

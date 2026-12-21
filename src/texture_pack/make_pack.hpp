@@ -29,6 +29,8 @@ struct MakePackOptions {
 struct Progress {
     std::string step;
     float fraction;  // 0..1, avancement global
+    int stage = -1;  // etape 0 a 6 (lecture, analyse, preparation, IA, assemblage, niveaux reduits, index), 7 : fin
+    size_t count = 0; // etape 3 : nombre d'images envoyees a l'IA
 };
 
 // Bloquant ; progress est appele depuis le thread appelant. Annulation : *cancel passe a true (l'IA est arretee).

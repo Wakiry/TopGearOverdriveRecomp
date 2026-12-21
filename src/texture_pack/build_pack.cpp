@@ -21,7 +21,7 @@ constexpr float kExtractShare = 0.7f; // part de l'extraction dans la progressio
 } // namespace
 
 BuildPackResult build_pack(const fs::path& exe, const fs::path& rom, const fs::path& userdata,
-    const std::function<void(const std::string&, float)>& progress, const std::atomic<bool>* cancel) {
+    const std::function<void(const BuildStep&, float)>& progress, const std::atomic<bool>* cancel) {
     const auto start = std::chrono::steady_clock::now();
     const fs::path dump = userdata / "textures-extraites";
     const fs::path fresh = userdata / "textures.nouveau";
@@ -39,10 +39,13 @@ BuildPackResult build_pack(const fs::path& exe, const fs::path& rom, const fs::p
         eo.dump = dump;
         eo.jobs = default_jobs();
         const bool ok = extract_all(eo, [&progress](const ExtractProgress& p) {
-            progress("Extraction des textures : " + std::to_string(p.done) + " / " + std::to_string(p.total) + " parties jouées",
+            progress({ BuildStep::Extracting, p.done, p.total,
+                "Extraction des textures : " + std::to_string(p.done) + " / " + std::to_string(p.total) + " parties jouées" },
                 p.total > 0 ? kExtractShare * p.done / p.total : 0.0f);
         }, cancel, error);
         if (!ok) {
+            result.outcome = cancelled() ? BuildPackResult::Cancelled : BuildPackResult::ExtractFailed;
+            result.detail = error;
             result.message = cancelled() ? "Fabrication arrêtée." : "Extraction impossible : " + error;
             return result;
         }
@@ -60,10 +63,15 @@ BuildPackResult build_pack(const fs::path& exe, const fs::path& rom, const fs::p
     }
     result.used_ai = mo.upscaler.has_value();
     const bool ok = make_pack(mo, [&progress](const Progress& p) {
-        progress(p.step, kExtractShare + (1.0f - kExtractShare) * p.fraction);
+        static const BuildStep::Kind kinds[] = { BuildStep::Reading, BuildStep::Analysing, BuildStep::PreparingAi,
+            BuildStep::Upscaling, BuildStep::Assembling, BuildStep::Mipmaps, BuildStep::Indexing, BuildStep::Done };
+        const BuildStep::Kind kind = (p.stage >= 0 && p.stage <= 7) ? kinds[p.stage] : BuildStep::Preparing;
+        progress({ kind, 0, static_cast<int>(p.count), p.step }, kExtractShare + (1.0f - kExtractShare) * p.fraction);
     }, cancel, error);
     if (!ok) {
         fs::remove_all(fresh, ec);
+        result.outcome = cancelled() ? BuildPackResult::Cancelled : BuildPackResult::MakeFailed;
+        result.detail = error;
         result.message = cancelled() ? "Fabrication arrêtée." : "Fabrication impossible : " + error;
         return result;
     }
@@ -72,14 +80,18 @@ BuildPackResult build_pack(const fs::path& exe, const fs::path& rom, const fs::p
     fs::remove_all(pack, ec);
     fs::rename(fresh, pack, ec);
     if (ec) {
+        result.outcome = BuildPackResult::ReplaceFailed;
+        result.detail = utf8(fresh);
         result.message = "Pack fabriqué dans " + utf8(fresh) + " mais impossible de remplacer " + utf8(pack) + " (" + ec.message() + ").";
         return result;
     }
     const auto minutes = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count() / 60.0;
     result.ok = true;
+    result.outcome = BuildPackResult::Created;
+    result.minutes = static_cast<int>(minutes + 0.5);
     result.message = "Pack HD créé en " + std::to_string(static_cast<int>(minutes + 0.5)) + " min" +
         (result.used_ai ? "." : " (sans IA : outil realesrgan absent, agrandissement simple).");
-    progress("Terminé", 1.0f);
+    progress({ BuildStep::Done, 0, 0, "Terminé" }, 1.0f);
     return result;
 }
 

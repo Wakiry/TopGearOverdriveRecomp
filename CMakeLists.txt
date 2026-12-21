@@ -134,7 +134,7 @@ if (WIN32)
 endif()
 
 if (TGO_WITH_RT64)
-    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp src/launcher.cpp src/texture_pack/extract.cpp src/texture_pack/build_pack.cpp
+    target_sources(tgo_host PRIVATE src/renderer_rt64.cpp src/launcher.cpp src/launcher_i18n.cpp src/texture_pack/extract.cpp src/texture_pack/build_pack.cpp
         external/RT64/src/contrib/imgui/backends/imgui_impl_sdlrenderer2.cpp)
     if (MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         # SDL_endian.h (SDL 2.26) definit _m_prefetch, builtin pour clang recent, sauf si <intrin.h> est deja inclus.

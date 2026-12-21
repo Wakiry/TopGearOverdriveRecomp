@@ -30,6 +30,7 @@ struct GraphicsSettings {
     int keyboard_player = 1;   // joueur commande par le clavier (1 a 4)
     bool launcher = true;      // launcher affiche au lancement sans option
     std::string rom;           // ROM choisie dans le launcher ; vide : recherche dans baserom/
+    std::string language;      // langue du launcher (fr, en, de, es, it, pt-BR, nl, pl, ru) ; vide : celle de Windows
 };
 
 // Conversions depuis le texte (JSON et ligne de commande). Renvoient false si la valeur est invalide,
