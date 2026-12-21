@@ -26,3 +26,9 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----- Pretrained model -----
+realesrgan/models/realesrgan-x4plus.bin and .param are the pretrained RealESRGAN_x4plus weights published by
+the Real-ESRGAN project (https://github.com/xinntao/Real-ESRGAN, release v0.1.0), in the ncnn format of
+Real-ESRGAN-ncnn-vulkan. The project states no separate license for the weights; they are redistributed
+unmodified with the project's code, under the notice above.

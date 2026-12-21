@@ -36,9 +36,14 @@ Non testé : PC sans Visual Studio, cartes AMD/Intel, validateur de RecompLaunch
    N64ModernRuntime). Rappel : N64ModernRuntime est GPL-3.0 et lié statiquement → l'exe est distribué sous GPL-3.0 ; le dépôt
    doit avoir une licence compatible (GPL-3.0) et le source correspondant doit être publié (dépôt + forks
    N64ModernRuntime/RT64 `tgo-fixes`). README.txt contient `{SOURCE_URL}` (`--source-url`).
-2. dxil.dll : licence non trouvée dans le dépôt DXC (NCSA pour le source) ; d'autres recomps le distribuent.
-   À confirmer (licence du SDK Windows / release DXC).
-3. Poids realesrgan-x4plus : aucune licence explicite (code BSD-3). Alternative : ne pas livrer le modèle et le
-   télécharger… interdit par RecompLauncher au premier lancement ; à trancher.
+2. dxil.dll : ✅ vérifié le 21/12/2026 dans le zip officiel de DXC v1.10.2611 (dxc_2026_11_26.zip, téléchargé avec
+   l'accord de l'utilisateur, lu puis supprimé). dxil.dll relève de LICENSE-MS.txt (« Microsoft Software License
+   Terms - DirectX Shader Compiler ») : section DISTRIBUTABLE CODE, redistribution du code objet avec une
+   application qui ajoute une fonction principale importante, à condition d'imposer aux utilisateurs des termes
+   qui protègent Microsoft au moins autant, d'indemniser Microsoft et de ne pas utiliser ses marques. Le zip ne
+   contient pas de « distributables file list » séparée. dxcompiler.dll : LLVM (NCSA) + MIT. Les trois textes sont
+   dans tools/release/licenses/ et le README de la release précise que dxil.dll n'est pas sous GPL.
+3. Poids realesrgan-x4plus : aucune licence propre (issue #677 sans réponse de l'auteur depuis 2023). Choix de
+   l'utilisateur le 21/12/2026 : livrés, avec mention de leur origine dans LICENSES/Real-ESRGAN.txt.
 4. Anciens dossiers %TEMP%\tgo_extract_hgheney2 et _poftd521 (19/12, script Python, copies de la ROM) :
    supprimés le 21/12/2026 avec l'accord de l'utilisateur.

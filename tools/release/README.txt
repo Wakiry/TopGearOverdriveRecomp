@@ -37,5 +37,8 @@ Licenses
 This program is distributed under the GNU General Public License v3 (it uses
 N64ModernRuntime, GPL-3.0). Source code: {SOURCE_URL}
 Third-party licenses are in the LICENSES folder.
+dxil.dll is Microsoft software distributed under the Microsoft Software License Terms
+(LICENSES/DirectXShaderCompiler-dxil-LICENSE-MS.txt), not under the GPL; by using it you
+agree to those terms. The Real-ESRGAN model is from https://github.com/xinntao/Real-ESRGAN.
 Top Gear Overdrive is a trademark of its respective owners. This project is not
 affiliated with or endorsed by them.

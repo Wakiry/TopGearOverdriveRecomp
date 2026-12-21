@@ -49,7 +49,11 @@ LICENSES = [
     ("xxHash.txt", "external/RT64/src/contrib/xxHash/LICENSE"),
     ("miniz.txt", "external/N64ModernRuntime/thirdparty/miniz/LICENSE"),
     ("o1heap.txt", "external/N64ModernRuntime/thirdparty/o1heap/LICENSE"),
-    ("DirectXShaderCompiler.txt", "tools/release/licenses/DirectXShaderCompiler.txt"),
+    # dxcompiler.dll : LLVM (NCSA) + MIT ; dxil.dll : licence Microsoft (code redistribuable), textes du zip officiel
+    # de DXC v1.10.2611 (dxc_2026_11_26.zip).
+    ("DirectXShaderCompiler-LICENSE-LLVM.txt", "tools/release/licenses/DirectXShaderCompiler-LICENSE-LLVM.txt"),
+    ("DirectXShaderCompiler-LICENSE-MIT.txt", "tools/release/licenses/DirectXShaderCompiler-LICENSE-MIT.txt"),
+    ("DirectXShaderCompiler-dxil-LICENSE-MS.txt", "tools/release/licenses/DirectXShaderCompiler-dxil-LICENSE-MS.txt"),
     ("Real-ESRGAN.txt", "tools/release/licenses/Real-ESRGAN.txt"),
     ("Real-ESRGAN-ncnn-vulkan.txt", "tools/release/licenses/Real-ESRGAN-ncnn-vulkan.txt"),
     ("ncnn.txt", "tools/release/licenses/ncnn.txt"),
