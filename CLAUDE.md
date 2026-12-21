@@ -175,9 +175,10 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Correctifs connus**
   - (corrigé le 21/12/2026, non commité) thread du jeu qui boucle sans appeler libultra : suspendu après 5 s, RDRAM libérée, sortie code 0 (`notes/runtime-fixes-ai-threads.md`, section C). Reste non testé : blocage du thread de démarrage lui-même.
 - **Décompilation / symboles**
-  - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
-  - Revoir 3 frontières jeu incertaines (game, displayobj, list) et séparer les fichiers sans assert (entre shop et vehicle).
-  - Nommer les fonctions du jeu ; identifier le contenu des ressources (véhicules, pistes, textures).
+  - 🔧 21/12/2026 : **Noms de la décompilation** (non commité) : voir `notes/decomp-names-eu.md` ; ROM identique, N64Recomp 0 erreur, exe reconstruit. 40 des 44 hooks du TOML portent les nouveaux noms de fonctions (`func =`).
+  - (fait le 21/12/2026, `notes/decomp-names-eu.md`) noms libultra confirmés, `ldexp` corrigé en `modf`, données libultra nommées (dont `osViModeTable`), 26 fonctions du jeu nommées ; frontières displayobj et list confirmées.
+  - Frontière `game` : 0x80011C40 ou 0x80011DB0 (non tranché) ; aucune frontière de plus entre shop et vehicle (`notes/decomp-names-eu.md`).
+  - Nommer les 466 fonctions restantes du jeu ; identifier le contenu exact des 53 ressources (véhicules, pistes, textures) ; nommer les tables libm et les constantes libultra.
 - **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).

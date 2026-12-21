@@ -53,7 +53,7 @@ functions_per_output_file = 50
 #     lldiv, __muldi3, __divdi3, __moddi3, __udivdi3, __umoddi3). 21 ici.
 # Le reste (guMtx*, guPerspective*, _Printf/_Putfld/_Litob/_Ldtob/_Genld,
 # proutSprintf, osSyncPrintf, __osSumcalc, __osIdCheckSum, pow, sin, cos,
-# tan, exp, log, log10, ldexp, frexp, matherr) est du calcul pur et est
+# tan, exp, log, log10, frexp, matherr (modf est dans la liste interne de N64Recomp)) est du calcul pur et est
 # recompile normalement.
 #
 # NE PAS repeter ici un nom deja traite par ces listes : N64Recomp le renomme
@@ -79,7 +79,7 @@ ignored = []
 # renommes en meme temps ; aucun impact sur le comportement.
 renamed = [
     "sin", "cos", "tan", "pow", "exp", "log", "log10",
-    "ldexp", "frexp", "matherr", "assert",
+    "frexp", "matherr", "assert",
 ]
 
 # ---------------------------------------------------------------------------
@@ -113,7 +113,7 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x80006198 - attend *(s32*)0x800F8334 == 0
-func = "func_8000615C"
+func = "res_load"
 before_vram = 0x80006198
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
@@ -125,13 +125,13 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x80007240 - attend *(s32*)0x800F8334 == 0
-func = "func_80006AC0"
+func = "set_video_mode"
 before_vram = 0x80007240
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x80007280 - attend *(s8*)0x800525C0 >= 2 (compteur incremente par func_800016BC)
-func = "func_80006AC0"
+func = "set_video_mode"
 before_vram = 0x80007280
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
@@ -175,7 +175,7 @@ text = "{ extern void tgo_game_assert(uint32_t, uint32_t); tgo_game_assert((uint
 # arriere. Defaut present dans la ROM. tgo_menu_cursor_retarget
 # (src/platform_sdl.cpp) remplace ce depart par la position courante.
 # Cf. notes/menu-cursor-eu.md.
-func = "func_8001F1DC"
+func = "menu_cursor_set_row"
 before_vram = 0x8001F2AC
 text = "{ extern void tgo_menu_cursor_retarget(uint8_t*, uint32_t); tgo_menu_cursor_retarget(rdram, (uint32_t)ctx->r16); }"
 
@@ -186,110 +186,110 @@ text = "{ extern void tgo_menu_cursor_retarget(uint8_t*, uint32_t); tgo_menu_cur
 # Cf. notes/screen-transition-eu.md.
 [[patches.hook]]
 # 0x800074D0 - osViSetMode dans func_80006AC0 (reglage du mode video)
-func = "func_80006AC0"
+func = "set_video_mode"
 before_vram = 0x800074D0
 text = "{ extern void tgo_transition_mode_set(uint8_t*); tgo_transition_mode_set(rdram); }"
 
 [[patches.hook]]
 # 0x80001884 - ecriture de hStart/hEnd (v0) dans les modes VI par le thread VI
-func = "func_800016BC"
+func = "vi_retrace_update"
 before_vram = 0x80001884
 text = "{ extern uint32_t tgo_transition_hregion(uint8_t*, uint32_t); ctx->r2 = (int32_t)tgo_transition_hregion(rdram, (uint32_t)ctx->r2); }"
 
 # Ecran large (src/widescreen.cpp, sans effet si le reglage aspect vaut original). Cf. notes/widescreen-eu.md.
 [[patches.hook]]
 # 0x80006AC0 - choix du mode video : cadre de course plein ecran
-func = "func_80006AC0"
+func = "set_video_mode"
 before_vram = 0x80006AC0
 text = "{ extern void tgo_wide_mode(uint8_t*); tgo_wide_mode(rdram); }"
 
 [[patches.hook]]
 # 0x800023B0 - marges x (a2) et y (a3) de l'effacement de la profondeur ; a1 : prochaine commande
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x800023B0
 text = "{ extern void tgo_wide_depth_clear(uint8_t*, uint32_t, uint64_t*, uint64_t*); tgo_wide_depth_clear(rdram, (uint32_t)ctx->r5, &ctx->r6, &ctx->r7); }"
 
 [[patches.hook]]
 # 0x80002498 - a0 : indicateur D_800521F9 lu ; non nul, le jeu efface l'image en noir (3-4 joueurs : bords)
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x80002498
 text = "{ extern int tgo_wide_frame_clear(const uint8_t*, int); ctx->r4 = tgo_wide_frame_clear(rdram, (int)ctx->r4); }"
 
 [[patches.hook]]
 # 0x80002698 - marges x (a2) et y (a3) du fond uni
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x80002698
 text = "{ extern void tgo_wide_background(const uint8_t*, uint64_t*, uint64_t*); tgo_wide_background(rdram, &ctx->r6, &ctx->r7); }"
 
 [[patches.hook]]
 # 0x80003EA4 - les 4 rectangles de bordure viennent d'etre ecrits a partir de v1
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x80003EA4
 text = "{ extern void tgo_wide_borders(uint8_t*, uint32_t); tgo_wide_borders(rdram, (uint32_t)ctx->r3); }"
 
 [[patches.hook]]
 # 0x800123B0 - demi-angle horizontal (f20) calcule depuis le demi-angle vertical (f26)
-func = "func_80012258"
+func = "view_setup_fov"
 before_vram = 0x800123B0
 text = "{ extern float tgo_wide_cull_angle(float, float); ctx->f20.fl = tgo_wide_cull_angle(ctx->f26.fl, ctx->f20.fl); }"
 
 [[patches.hook]]
 # 0x800057A8 - projection (a0) d'un objet de l'interface (s2)
-func = "func_80004AD4"
+func = "draw_hud_objects"
 before_vram = 0x800057A8
 text = "{ extern void tgo_wide_hud_projection(uint8_t*, uint32_t, uint64_t*); tgo_wide_hud_projection(rdram, (uint32_t)ctx->r18, &ctx->r4); }"
 
 [[patches.hook]]
 # 0x80002B4C - avant le dessin de chaque vue : commandes etendues pour les particules
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x80002B4C
 text = "{ extern void tgo_wide_particles_begin(uint8_t*); tgo_wide_particles_begin(rdram); }"
 
 [[patches.hook]]
 # 0x8000D908 - limite laterale des particules (f0)
-func = "func_8000D7F8"
+func = "draw_particle_rect"
 before_vram = 0x8000D908
 text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
 
 [[patches.hook]]
 # 0x8000D92C - limite laterale des particules (f0)
-func = "func_8000D7F8"
+func = "draw_particle_rect"
 before_vram = 0x8000D92C
 text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
 
 [[patches.hook]]
 # 0x8000E200 - limite laterale des particules (f0)
-func = "func_8000E188"
+func = "draw_particle_rect_sized"
 before_vram = 0x8000E200
 text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
 
 [[patches.hook]]
 # 0x8000E224 - limite laterale des particules (f0)
-func = "func_8000E188"
+func = "draw_particle_rect_sized"
 before_vram = 0x8000E224
 text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
 
 [[patches.hook]]
 # 0x8000E16C - rectangle de particule ecrit (derniere commande : a0, deplacee par les images intermediaires)
-func = "func_8000D7F8"
+func = "draw_particle_rect"
 before_vram = 0x8000E16C
 text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f6.fl, 2.0f * ctx->f6.fl); }"
 
 [[patches.hook]]
 # 0x8000E61C - idem, taille dans f20
-func = "func_8000E188"
+func = "draw_particle_rect_sized"
 before_vram = 0x8000E61C
 text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f20.fl, 2.0f * ctx->f20.fl); }"
 
 [[patches.hook]]
 # 0x8002C804 - adversaires : angle de vue d'origine pour le test de visibilite (vue : s0)
-func = "func_8002C77C"
+func = "ai_update_visibility"
 before_vram = 0x8002C804
 text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 0); }"
 
 [[patches.hook]]
 # 0x8002C80C - adversaires : angle elargi remis
-func = "func_8002C77C"
+func = "ai_update_visibility"
 before_vram = 0x8002C80C
 text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 1); }"
 
@@ -297,14 +297,14 @@ text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_p
 # 0x80006BE8 - modes speciaux de course (s0) : option "haute resolution" du jeu (2, 640x240) et une des trois demos
 # (1, bande de 640x120). RT64 les affiche ecrases, et le rendu PC est deja plus fin : mode normal dans tous les cas.
 # L'option enregistree n'est pas modifiee.
-func = "func_80006AC0"
+func = "set_video_mode"
 before_vram = 0x80006BE8
 text = "ctx->r16 = 0;"
 
 # Images intermediaires (src/frame_interpolation.cpp, sans effet si framerate vaut original). Cf. notes/60fps-eu.md.
 [[patches.hook]]
 # 0x80002B34 - avant le dessin de chaque vue (s4) : interpolation suspendue si la camera saute
-func = "func_80001FE4"
+func = "render_views"
 before_vram = 0x80002B34
 text = "{ extern void tgo_interpolation_view(uint8_t*, uint32_t); tgo_interpolation_view(rdram, (uint32_t)ctx->r20); }"
 
@@ -312,97 +312,97 @@ text = "{ extern void tgo_interpolation_view(uint8_t*, uint32_t); tgo_interpolat
 
 [[patches.hook]]
 # 0x8000424C - matrice de vue de la piste
-func = "func_80004044"
+func = "draw_track_geometry"
 before_vram = 0x8000424C
 text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
 
 [[patches.hook]]
 # 0x80004420 - troncon mobile (s1 deja avance de 8)
-func = "func_80004044"
+func = "draw_track_geometry"
 before_vram = 0x80004420
 text = "{ extern void tgo_interpolation_segment(uint8_t*, uint32_t); tgo_interpolation_segment(rdram, (uint32_t)MEM_H(-8, ctx->r17)); }"
 
 [[patches.hook]]
 # 0x80004468 - retour a la matrice de la piste
-func = "func_80004044"
+func = "draw_track_geometry"
 before_vram = 0x80004468
 text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
 
 [[patches.hook]]
 # 0x8000580C - objet du compteur (s2)
-func = "func_80004AD4"
+func = "draw_hud_objects"
 before_vram = 0x8000580C
 text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
 
 [[patches.hook]]
 # 0x800058D8 - caractere d'un texte (s2)
-func = "func_80004AD4"
+func = "draw_hud_objects"
 before_vram = 0x800058D8
 text = "{ extern void tgo_interpolation_glyph(uint8_t*, uint32_t); tgo_interpolation_glyph(rdram, (uint32_t)ctx->r18); }"
 
 [[patches.hook]]
 # 0x80005A44 - objet face a la camera (s2)
-func = "func_80004AD4"
+func = "draw_hud_objects"
 before_vram = 0x80005A44
 text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
 
 [[patches.hook]]
 # 0x80005B8C - objet rigide (s2)
-func = "func_80004AD4"
+func = "draw_hud_objects"
 before_vram = 0x80005B8C
 text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
 
 [[patches.hook]]
 # 0x8000E704 - lignes (etincelles, pluie)
-func = "func_8000E638"
+func = "spark_lines_begin"
 before_vram = 0x8000E704
 text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 2); }"
 
 # Images intermediaires des particules (src/frame_interpolation.cpp). Cf. notes/particles-interpolation.md.
 [[patches.hook]]
 # 0x8003E58C - creation du pool des particules (a0 : debut, a1 : taille)
-func = "func_8003E58C"
+func = "particle_pool_init"
 before_vram = 0x8003E58C
 text = "{ extern void tgo_interpolation_particle_pool(uint8_t*, uint32_t, uint32_t); tgo_interpolation_particle_pool(rdram, (uint32_t)ctx->r4, (uint32_t)ctx->r5); }"
 
 [[patches.hook]]
 # 0x8003F178 - dessin des particules d'une vue
-func = "func_8003F178"
+func = "draw_particles"
 before_vram = 0x8003F178
 text = "{ extern void tgo_interpolation_particles_pass(uint8_t*); tgo_interpolation_particles_pass(rdram); }"
 
 [[patches.hook]]
 # 0x8003E3A0 - neige : flocons recalcules autour de la camera a chaque image (sp avant la reservation)
-func = "func_8003E3A0"
+func = "draw_snow"
 before_vram = 0x8003E3A0
 text = "{ extern void tgo_interpolation_snow(uint8_t*, uint32_t); tgo_interpolation_snow(rdram, (uint32_t)ctx->r29); }"
 
 [[patches.hook]]
 # 0x8000D7F8 - particule en rectangle (position : a0)
-func = "func_8000D7F8"
+func = "draw_particle_rect"
 before_vram = 0x8000D7F8
 text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
 
 [[patches.hook]]
 # 0x8000E188 - idem, autre variante
-func = "func_8000E188"
+func = "draw_particle_rect_sized"
 before_vram = 0x8000E188
 text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
 
 [[patches.hook]]
 # 0x8000C5A4 - halo d'un feu sur le point d'etre enregistre : objet (sp+0xFAC), numero du feu (s1)
-func = "func_8000C1D4"
+func = "draw_object"
 before_vram = 0x8000C5A4
 text = "{ extern void tgo_interpolation_halo_source(uint8_t*, uint32_t, uint32_t); tgo_interpolation_halo_source(rdram, (uint32_t)MEM_W(0xFAC, ctx->r29), (uint32_t)ctx->r17); }"
 
 [[patches.hook]]
 # 0x8000EC70 - ligne ecrite : second sommet (s0), position de depart (s4)
-func = "func_8000E940"
+func = "spark_line_add"
 before_vram = 0x8000EC70
 text = "{ extern void tgo_interpolation_line(uint8_t*, uint32_t, uint32_t); tgo_interpolation_line(rdram, (uint32_t)ctx->r16, (uint32_t)ctx->r20); }"
 
 [[patches.hook]]
 # 0x8000ECB8 - fin des lignes, apres l'envoi des derniers sommets
-func = "func_8000ECA8"
+func = "spark_lines_end"
 before_vram = 0x8000ECB8
 text = "{ extern void tgo_interpolation_lines_end(uint8_t*); tgo_interpolation_lines_end(rdram); }"

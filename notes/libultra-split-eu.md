@@ -56,9 +56,9 @@
 | 0x80000450 | main | ancres c/main.c |
 | 0x80008030 | pad | seul candidat aligne compatible (0x80007EF0 reference la .data de main) |
 | 0x80009150 | ren_n64 | bourrage nop |
-| 0x80011DB0 | game | **INCERTAIN** (0x80011870 / 0x80011C40 possibles) |
+| 0x80011DB0 | game | reste incertain : 0x80011870 et 0x80011898 sont de ren_n64 (D_80052648 n y est lue que par ren_n64) ; reste 0x80011C40 ou 0x80011DB0 (seuls candidats alignes sur 16) |
 | 0x80013F60 | camera | seul candidat aligne |
-| 0x80017BD0 | displayobj | **INCERTAIN** (0x80017B80 possible) |
+| 0x80017BD0 | displayobj | confirme le 21/12/2026 (0x80017B80 n est appelee que par camera.s et est la seule a lire D_80100522 : elle reste dans camera) |
 | 0x80018110 | logos | seul candidat aligne |
 | 0x8001A0F0 | menu | bourrage ; un fichier sans assert peut occuper 0x8001A0F0-0x8001AC10 |
 | 0x8001FDD0 | shop | bourrage |
@@ -68,7 +68,7 @@
 | 0x8002C8B0 | race_main | bourrage ; confirme par splat (jtbl_80060BE0 utilisee par 0x8002CB44) |
 | 0x80033FD0 | track | bourrage |
 | 0x80038550 | math3d | bourrage ; 0x80037C90 pourrait debuter un fichier intermediaire |
-| 0x8003C240 | list | **INCERTAIN** (0x8003B860 / 0x8003BA40 possibles) |
+| 0x8003C240 | list | confirme le 21/12/2026 (les constantes 0x80060E88-0x80060EA0 prolongent sans trou celles de math3d ; celles de list commencent a 0x80060EC0) |
 | 0x8003C6D0 | compress | bourrage |
 | 0x8003DD60 | particle | seul candidat aligne |
 | 0x8003F7D0 | smallmp3 | bourrage |
