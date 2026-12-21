@@ -13,6 +13,7 @@
   - **Exception validée (18/12/2026)** : `external/RT64` est forké localement, branche `tgo-fixes` (base d9817c6), pour ajouter L3DEX2 fifo 2.06 et `line3D`. Même règles : modifications sur cette branche uniquement, commits seulement sur ma demande. Ces forks sont maintenus par nous et restent nos sous-modules. Fork GitHub : https://github.com/Wakiry/rt64 (branche `tgo-fixes`, remote `origin` ; l'original est `upstream`). Un nouveau commit d'un fork doit être poussé sur son fork avant le push du dépôt principal qui le référence.
 
 - Ne fais aucun commit ni push sans ma demande explicite.
+- Dépôt public : n'écris jamais dans un fichier versionné un chemin contenant mon nom de session Windows (`C:\Users\<nom>\…`) ni d'autre donnée personnelle ; utiliser des chemins relatifs ou `%USERPROFILE%`. L'historique a été nettoyé le 21/12/2026.
 - Tous les messages de commit, les releases et le changelog sont rédigés **en anglais**.
 - Ne supprime aucun fichier sans ma confirmation.
 
@@ -51,7 +52,7 @@
 - Build : `cmake --build build`
 - Après l'ajout d'un fichier source, CMake se reconfigure : lancer le build depuis un environnement VS x64 (`vcvars64.bat`) avec `C:\Program Files\LLVM\bin` dans le PATH, sinon le cache est vidé (réparer avec `cmake --fresh` et les options de `CMakeLists.txt`)
 - Réglages graphiques : `build/bin/userdata/graphics.json`, ou `--resolution auto|original|2x|3x|4x|6x|8x`, `--supersampling 1|2|4`, `--msaa off|2|4|8`, `--texture-detail original|full`, `--aspect original|expand`, `--framerate original|display|<n>` (défaut 60)
-- ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="C:/Users/user/Downloads/Jeux/Recomp/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py`
+- ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="$(cd ..; pwd)/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py` (depuis la racine du dépôt)`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
 - Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
