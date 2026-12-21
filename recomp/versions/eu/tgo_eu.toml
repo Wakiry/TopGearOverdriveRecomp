@@ -270,16 +270,16 @@ before_vram = 0x8000E224
 text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
 
 [[patches.hook]]
-# 0x8000E16C - rectangle de particule ecrit (derniere commande : a0)
+# 0x8000E16C - rectangle de particule ecrit (derniere commande : a0, deplacee par les images intermediaires)
 func = "func_8000D7F8"
 before_vram = 0x8000E16C
-text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint32_t, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, (uint32_t)ctx->r4, 2.0f * ctx->f6.fl, 2.0f * ctx->f6.fl); }"
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f6.fl, 2.0f * ctx->f6.fl); }"
 
 [[patches.hook]]
 # 0x8000E61C - idem, taille dans f20
 func = "func_8000E188"
 before_vram = 0x8000E61C
-text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint32_t, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, (uint32_t)ctx->r4, 2.0f * ctx->f20.fl, 2.0f * ctx->f20.fl); }"
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f20.fl, 2.0f * ctx->f20.fl); }"
 
 [[patches.hook]]
 # 0x8002C804 - adversaires : angle de vue d'origine pour le test de visibilite (vue : s0)
@@ -357,3 +357,52 @@ text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpol
 func = "func_8000E638"
 before_vram = 0x8000E704
 text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 2); }"
+
+# Images intermediaires des particules (src/frame_interpolation.cpp). Cf. notes/particles-interpolation.md.
+[[patches.hook]]
+# 0x8003E58C - creation du pool des particules (a0 : debut, a1 : taille)
+func = "func_8003E58C"
+before_vram = 0x8003E58C
+text = "{ extern void tgo_interpolation_particle_pool(uint8_t*, uint32_t, uint32_t); tgo_interpolation_particle_pool(rdram, (uint32_t)ctx->r4, (uint32_t)ctx->r5); }"
+
+[[patches.hook]]
+# 0x8003F178 - dessin des particules d'une vue
+func = "func_8003F178"
+before_vram = 0x8003F178
+text = "{ extern void tgo_interpolation_particles_pass(uint8_t*); tgo_interpolation_particles_pass(rdram); }"
+
+[[patches.hook]]
+# 0x8003E3A0 - neige : flocons recalcules autour de la camera a chaque image (sp avant la reservation)
+func = "func_8003E3A0"
+before_vram = 0x8003E3A0
+text = "{ extern void tgo_interpolation_snow(uint8_t*, uint32_t); tgo_interpolation_snow(rdram, (uint32_t)ctx->r29); }"
+
+[[patches.hook]]
+# 0x8000D7F8 - particule en rectangle (position : a0)
+func = "func_8000D7F8"
+before_vram = 0x8000D7F8
+text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+# 0x8000E188 - idem, autre variante
+func = "func_8000E188"
+before_vram = 0x8000E188
+text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+# 0x8000C5A4 - halo d'un feu sur le point d'etre enregistre : objet (sp+0xFAC), numero du feu (s1)
+func = "func_8000C1D4"
+before_vram = 0x8000C5A4
+text = "{ extern void tgo_interpolation_halo_source(uint8_t*, uint32_t, uint32_t); tgo_interpolation_halo_source(rdram, (uint32_t)MEM_W(0xFAC, ctx->r29), (uint32_t)ctx->r17); }"
+
+[[patches.hook]]
+# 0x8000EC70 - ligne ecrite : second sommet (s0), position de depart (s4)
+func = "func_8000E940"
+before_vram = 0x8000EC70
+text = "{ extern void tgo_interpolation_line(uint8_t*, uint32_t, uint32_t); tgo_interpolation_line(rdram, (uint32_t)ctx->r16, (uint32_t)ctx->r20); }"
+
+[[patches.hook]]
+# 0x8000ECB8 - fin des lignes, apres l'envoi des derniers sommets
+func = "func_8000ECA8"
+before_vram = 0x8000ECB8
+text = "{ extern void tgo_interpolation_lines_end(uint8_t*); tgo_interpolation_lines_end(rdram); }"

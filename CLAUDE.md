@@ -117,6 +117,7 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 21/12/2026 : release 0.1.0 (`TopGearOverdriveRecomp.exe`) décompressée dans un dossier neuf : launcher sans console, choix de la ROM, course. Sur le PC de l'utilisateur ; pas encore essayée sur un autre PC.
 - ✅ 21/12/2026 : launcher en 9 langues (changement immédiat, langue conservée).
 - ✅ 21/12/2026 : commandes configurables (launcher et menu en jeu) et menu en jeu (pause, réglages en direct).
+- ✅ 21/12/2026 : particules à 60 i/s (fumée, étincelles, neige, halos des feux fluides ; pluie inchangée ; vue arrière, rétroviseur, caméras) : « c'est ok ».
 - ✅ 21/12/2026 : latence « Réduite » et « Minimale » (courses à 60 i/s et à la fréquence de l'écran, menus, transitions, démo) : « tout est ok ».
 
 ## Avancement
@@ -165,7 +166,9 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 
 - 🔧 21/12/2026 : **Commandes configurables et menu en jeu** : `src/input_bindings.*` (deux touches et deux entrées de manette par commande N64, scancodes donc AZERTY par position, `controls` dans `graphics.json`), `src/settings_ui.*` (réglages ImGui communs au launcher et au menu), `src/game_menu.*` (ImGui D3D12/Vulkan dans les render hooks de RT64, comme l'inspecteur de RT64). Pause : fork N64ModernRuntime, `ultramodern::set_vi_paused` (plus de VI envoyés au jeu ; non commité, diff `notes/patches/n64modernruntime-vi-pause.diff`) + son SDL suspendu (plus d'événement AI) + vibrations coupées ; entrées bloquées jusqu'au relâchement après le menu. Volume (`volume`, 0-100). Vérifié par manettes virtuelles : ouverture/fermeture, pause, reprise, enregistrement. ✅ Validé par l'utilisateur le 21/12/2026. Note `notes/game-menu.md`.
 
-- 🔧 21/12/2026 : **Latence d'entrée** : réglage `latency` (`graphics.json`, `--latency normal|reduced|minimal`, launcher et menu en jeu, 9 langues), défaut `reduced` = PresentEarly de RT64 + réserve d'interpolation ramenée de ½ image du jeu à 1 image intermédiaire (cause principale : notre cadencement e5abb08 gardait une image de retard) ; `minimal` = réserve nulle. Gains mesurés (médianes, 40 appuis) : menus −19 ms, course −14 ms en cadence d'origine, −13 à −16 ms à 60 i/s, −17 ms à 240 i/s. Sans gain : `presentWait` désactivé, plein écran. Fork RT64 (non commité, diff `notes/patches/rt64-low-latency.diff`). Mesure : `TGO_LATENCY_LOG`, `src/latency_probe.*`, `tools/latency/`. Non testés : 3-4 joueurs, Vulkan, écrans 60/144 Hz. Rapport `notes/input-latency.md`. ✅ Validé par l'utilisateur le 21/12/2026.
+- 🔧 21/12/2026 : **Latence d'entrée** : réglage `latency` (`graphics.json`, `--latency normal|reduced|minimal`, launcher et menu en jeu, 9 langues), défaut `reduced` = PresentEarly de RT64 + réserve d'interpolation ramenée de ½ image du jeu à 1 image intermédiaire (cause principale : notre cadencement e5abb08 gardait une image de retard) ; `minimal` = réserve nulle. Gains mesurés (médianes, 40 appuis) : menus −19 ms, course −14 ms en cadence d'origine, −13 à −16 ms à 60 i/s, −17 ms à 240 i/s. Sans gain : `presentWait` désactivé, plein écran. Fork RT64 commit c04a58d (diff `notes/patches/rt64-low-latency.diff`). Mesure : `TGO_LATENCY_LOG`, `src/latency_probe.*`, `tools/latency/`. Non testés : 3-4 joueurs, Vulkan, écrans 60/144 Hz. Rapport `notes/input-latency.md`. ✅ Validé par l'utilisateur le 21/12/2026.
+
+- 🔧 21/12/2026 : **Particules à 60 i/s** : fumée, poussière, neige et halos des feux (rectangles placés par le CPU, sans matrice) reconnus d'une image à l'autre, position précédente transmise par `gEXSetRectPrevious` (nouvelle commande, fork RT64 commit 3dd59ec, diff `notes/patches/rt64-rect-previous.diff`) ; étincelles L3DEX2 par `gEXSetVertexSegment`. Part interpolée : étincelles 93-97 %, neige 88-93 %, halos 85-95 %, fumée 45-85 %. Pluie non interpolable (gouttes tirées au hasard à chaque image). `src/frame_interpolation.*`, `src/widescreen.cpp`, 8 hooks du TOML. Diagnostic `TGO_PARTICLE_LOG=1`, `TGO_PARTICLE_INTERP=0`. Rapport `notes/particles-interpolation.md`. ✅ Validé par l'utilisateur le 21/12/2026.
 
 ### À faire plus tard
 - **Correctifs connus**
@@ -178,7 +181,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
   - **Écran large / ultrawide** : fait, activé par défaut ; voir « En cours ».
-  - **60 FPS et plus (interpolation)** : fait, activé par défaut, voir « En cours » ; restent les particules (25 images/s) et la pluie à examiner.
+  - **60 FPS et plus (interpolation)** : fait, activé par défaut, particules comprises (pluie non interpolable), voir « En cours ».
   - **Réduction de la latence d'entrée** : faite, voir « En cours ».
   - **Petit launcher** : fait, voir « En cours ».
   - Configuration des contrôles et menu en jeu : faits, voir « En cours ».

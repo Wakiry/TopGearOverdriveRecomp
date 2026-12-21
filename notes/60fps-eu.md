@@ -29,8 +29,11 @@ Option : `--framerate original|display|<30 à 360>` ou `"framerate"` dans `graph
 
 ## Défauts et travail restant
 1. **Changement de caméra : image fausse** : corrigé, section suivante.
-2. **Particules, halos** : rectangles projetés par le CPU (0x8000DC94, 0x8000DEFC, 0x8000E3AC), sans matrice : restent
-   à 25/s. Effet à l'oeil non jugé. **Pluie et étincelles** (`func_8000E940`) : sommets réécrits à chaque image, à examiner.
+2. **Particules, halos, pluie, étincelles** : traités le 21/12/2026, voir `notes/particles-interpolation.md`. Fumée,
+   poussière, neige et halos (rectangles placés par le CPU) reçoivent leur position précédente (commande
+   `gEXSetRectPrevious` du fork RT64) ; étincelles : vitesse par sommet (`gEXSetVertexSegment`). La pluie est tirée au
+   hasard à chaque image (aucune identité) : rien à interpoler, elle reste ancrée au décor. Non traitée : la variante
+   « haute résolution » du jeu (0x8000DC94), désactivée par le hook 0x80006BE8.
 3. **Objet qui apparaît** : affiché à sa vraie place dès sa première image, sans interpolation. Aucun défaut vu.
 4. **Texte** : un identifiant par caractère, selon son rang. Un chiffre qui change ne glisse pas.
 5. Non testés : 2 joueurs, 21:9, Vulkan, latence, PC moins puissant, courses longues, autres pistes.

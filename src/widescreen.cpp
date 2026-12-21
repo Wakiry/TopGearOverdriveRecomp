@@ -13,6 +13,7 @@
 #include <iterator>
 
 #include "widescreen.hpp"
+#include "frame_interpolation.hpp"
 
 namespace {
 
@@ -214,8 +215,16 @@ extern "C" float tgo_wide_particle_limit(const uint8_t* rdram, float original) {
 }
 
 // Rectangle deja ecrit (3 commandes) : remplace par un rectangle etendu de meme taille. La position a l'ecran est
-// dans la pile de la fonction ; half_x et half_y : demi-tailles en quarts de pixel.
-extern "C" void tgo_wide_particle_rect(uint8_t* rdram, uint32_t stack, uint32_t last_command, float half_x, float half_y) {
+// dans la pile de la fonction ; half_x et half_y : demi-tailles en quarts de pixel. Puis images intermediaires
+// (src/frame_interpolation.cpp) : last_command est le registre a0 du jeu, qu'elles peuvent deplacer.
+static void wide_particle_rect(uint8_t* rdram, uint32_t stack, uint32_t last_command, float half_x, float half_y);
+
+extern "C" void tgo_wide_particle_rect(uint8_t* rdram, uint32_t stack, uint64_t* last_command_register, float half_x, float half_y) {
+    wide_particle_rect(rdram, stack, static_cast<uint32_t>(*last_command_register), half_x, half_y);
+    tgo::frame_interpolation::particle_rect(rdram, last_command_register);
+}
+
+static void wide_particle_rect(uint8_t* rdram, uint32_t stack, uint32_t last_command, float half_x, float half_y) {
     if (!wide_race_view(rdram)) {
         return;
     }

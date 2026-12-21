@@ -1,0 +1,218 @@
+diff --git a/include/rt64_extended_gbi.h b/include/rt64_extended_gbi.h
+index 6f3db15..2bbe145 100644
+--- a/include/rt64_extended_gbi.h
++++ b/include/rt64_extended_gbi.h
+@@ -81,7 +81,8 @@
+ #define G_EX_SETTEXCOORDWRAPPOINT_V1    0x000032
+ #define G_EX_SETRECTASPECT_V1           0x000033
+ #define G_EX_SETSCISSORASPECT_V1        0x000034
+-#define G_EX_MAX                        0x000035
++#define G_EX_SETRECTPREVIOUS_V1         0x000035
++#define G_EX_MAX                        0x000036
+ 
+ #define G_EX_ORIGIN_NONE            0x800
+ #define G_EX_ORIGIN_LEFT            0x0
+@@ -586,4 +587,14 @@ typedef union {
+         PARAM(aspect, 2, 0) \
+     )
+ 
++// Position of the next rectangle in the previous frame, in the same coordinates as the rectangle itself.
++// Only applies to the next rectangle: intermediate frames draw it between the two positions.
++#define gEXSetRectPrevious(cmd, ulx, uly, lrx, lry) \
++    G_EX_COMMAND2(cmd, \
++        PARAM(RT64_EXTENDED_OPCODE, 8, 24) | PARAM(G_EX_SETRECTPREVIOUS_V1, 24, 0), \
++        0, \
++        PARAM(ulx, 16, 16) | PARAM(uly, 16, 0), \
++        PARAM(lrx, 16, 16) | PARAM(lry, 16, 0) \
++    )
++
+ #endif // RT64_EXTENDED_GBI
+diff --git a/src/gbi/rt64_gbi_extended.cpp b/src/gbi/rt64_gbi_extended.cpp
+index af126e5..33c8af0 100644
+--- a/src/gbi/rt64_gbi_extended.cpp
++++ b/src/gbi/rt64_gbi_extended.cpp
+@@ -336,6 +336,15 @@ namespace RT64 {
+             state->rdp->setScissorAspect(aspect);
+         }
+ 
++        void setRectPreviousV1(State *state, DisplayList **dl) {
++            *dl = *dl + 1;
++            const int16_t ulx = int16_t((*dl)->p0(16, 16));
++            const int16_t uly = int16_t((*dl)->p0(0, 16));
++            const int16_t lrx = int16_t((*dl)->p1(16, 16));
++            const int16_t lry = int16_t((*dl)->p1(0, 16));
++            state->rdp->setRectPrevious(FixedRect(ulx, uly, lrx, lry));
++        }
++
+         void noOpHook(State *state, DisplayList **dl) {
+             uint32_t magicNumber = (*dl)->p0(0, 24);
+             if (magicNumber == RT64_HOOK_MAGIC_NUMBER) {
+@@ -445,6 +454,7 @@ namespace RT64 {
+             Map[G_EX_SETTEXCOORDWRAPPOINT_V1] = &setTexcoordWrapPointV1;
+             Map[G_EX_SETRECTASPECT_V1] = &setRectAspectV1;
+             Map[G_EX_SETSCISSORASPECT_V1] = &setScissorAspectV1;
++            Map[G_EX_SETRECTPREVIOUS_V1] = &setRectPreviousV1;
+             MapInitialized = true;
+         }
+     }
+diff --git a/src/hle/rt64_draw_call.h b/src/hle/rt64_draw_call.h
+index 681ad1a..02d8204 100644
+--- a/src/hle/rt64_draw_call.h
++++ b/src/hle/rt64_draw_call.h
+@@ -75,6 +75,8 @@ namespace RT64 {
+         uint16_t maxWorldMatrix;
+         uint32_t triangleCount;
+         FixedRect rect;
++        FixedRect rectPrevious; // Position in the previous frame (gEXSetRectPrevious), if rectPreviousSet.
++        bool rectPreviousSet;
+         int16_t rectDsdx;
+         int16_t rectDtdy;
+         uint16_t rectLeftOrigin;
+diff --git a/src/hle/rt64_rdp.cpp b/src/hle/rt64_rdp.cpp
+index 9a33a2d..1888e8d 100644
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -1065,6 +1065,11 @@ namespace RT64 {
+         extended.global.scissorAspect = aspect;
+     }
+ 
++    void RDP::setRectPrevious(const FixedRect &rect) {
++        extended.rectPrevious = rect;
++        extended.rectPreviousSet = true;
++    }
++
+     void RDP::forceUpscale2D(bool force) {
+         extended.drawExtendedFlags.forceUpscale2D = force;
+         state->updateDrawStatusAttribute(DrawAttribute::ExtendedFlags);
+@@ -1166,6 +1171,13 @@ namespace RT64 {
+     }
+     
+     void RDP::drawRect(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, int16_t uls, int16_t ult, int16_t dsdx, int16_t dtdy, bool flip, const ExtendedAlignment &extAlignment) {
++        // The previous position only applies to this rectangle. It is kept as an offset of each corner, so the
++        // adjustments below apply to both positions.
++        const bool rectPreviousSet = extended.rectPreviousSet;
++        const FixedRect rectPreviousOffset = rectPreviousSet ?
++            FixedRect(extended.rectPrevious.ulx - ulx, extended.rectPrevious.uly - uly, extended.rectPrevious.lrx - lrx, extended.rectPrevious.lry - lry) : FixedRect();
++        extended.rectPreviousSet = false;
++
+         // Round down the left and top coordinates in fill mode or copy mode.
+         const bool usesFillMode = (otherMode.cycleType() == G_CYC_FILL);
+         const bool usesCopyMode = (otherMode.cycleType() == G_CYC_COPY);
+@@ -1235,6 +1247,12 @@ namespace RT64 {
+         drawCall.minWorldMatrix = 0;
+         drawCall.maxWorldMatrix = 0;
+         drawCall.rect = drawRect;
++        drawCall.rectPreviousSet = rectPreviousSet;
++        if (rectPreviousSet) {
++            drawCall.rectPrevious = FixedRect(drawRect.ulx + rectPreviousOffset.ulx, drawRect.uly + rectPreviousOffset.uly,
++                drawRect.lrx + rectPreviousOffset.lrx, drawRect.lry + rectPreviousOffset.lry);
++        }
++
+         drawCall.rectDsdx = dsdx;
+         drawCall.rectDtdy = dtdy;
+         drawCall.rectLeftOrigin = extAlignment.leftOrigin;
+diff --git a/src/hle/rt64_rdp.h b/src/hle/rt64_rdp.h
+index 5ecaf70..363bc38 100644
+--- a/src/hle/rt64_rdp.h
++++ b/src/hle/rt64_rdp.h
+@@ -96,6 +96,10 @@ namespace RT64 {
+                 uint8_t scissorAspect;
+             } global;
+ 
++            // Previous position of the next rectangle (gEXSetRectPrevious), consumed by it.
++            FixedRect rectPrevious;
++            bool rectPreviousSet = false;
++
+             uint16_t scissorLeftOriginStack[RDP_EXTENDED_STACK_SIZE];
+             uint16_t scissorRightOriginStack[RDP_EXTENDED_STACK_SIZE];
+             DrawExtendedFlags drawExtendedFlags;
+@@ -198,6 +202,7 @@ namespace RT64 {
+         void setScissorAlign(const ExtendedAlignment &extAlignment);
+         void setRectAspect(uint8_t aspect);
+         void setScissorAspect(uint8_t aspect);
++        void setRectPrevious(const FixedRect &rect);
+         void forceUpscale2D(bool force);
+         void forceTrueBilerp(uint8_t mode);
+         void forceScaleLOD(bool force);
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+index 1a2ef89..ec46149 100644
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -103,6 +103,7 @@ namespace RT64 {
+         drawCall.minWorldMatrix = USHRT_MAX;
+         drawCall.maxWorldMatrix = 0;
+         drawCall.rect.reset();
++        drawCall.rectPreviousSet = false;
+         drawCall.rectDsdx = 0;
+         drawCall.rectDtdy = 0;
+         drawCall.rectLeftOrigin = G_EX_ORIGIN_NONE;
+@@ -555,6 +556,7 @@ namespace RT64 {
+         };
+         
+         // Reset attributes for the next draw call to be recorded.
++        drawCall.rectPreviousSet = false;
+         drawCall.rectDsdx = 0;
+         drawCall.rectDtdy = 0;
+         drawCall.loadIndex = 0;
+@@ -1344,6 +1346,7 @@ namespace RT64 {
+                         drawParams.rtEnabled = false;
+                         drawParams.submissionFrame = workload.submissionFrame;
+                         drawParams.deltaTimeMs = 0.0f;
++                        drawParams.curFrameWeight = 1.0f;
+                         drawParams.ubershadersOnly = false;
+                         drawParams.postBlendNoise = ext.emulatorConfig->dither.postBlendNoise;
+                         drawParams.postBlendNoiseNegative = ext.emulatorConfig->dither.postBlendNoiseNegative;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+index 6e094ce..bf21fea 100644
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -639,6 +639,7 @@ namespace RT64 {
+                     drawParams.rtEnabled = workloadConfig.raytracingEnabled;
+                     drawParams.submissionFrame = workload.submissionFrame;
+                     drawParams.deltaTimeMs = deltaTimeMs;
++                    drawParams.curFrameWeight = prevFrame.matched ? curFrameWeight : 1.0f;
+                     drawParams.ubershadersOnly = ubershadersOnly;
+                     drawParams.postBlendNoise = workloadConfig.postBlendNoise;
+                     drawParams.postBlendNoiseNegative = workloadConfig.postBlendNoiseNegative;
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+index 133c039..470b4b1 100644
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include "rt64_framebuffer_renderer.h"
+ 
++#include <algorithm>
++
+ #include "../include/rt64_extended_gbi.h"
+ 
+ #include "common/rt64_elapsed_timer.h"
+@@ -1653,6 +1655,16 @@ namespace RT64 {
+                             }
+ 
+                             RenderViewport viewportRect = convertViewportRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                            if (call.callDesc.rectPreviousSet && (p.curFrameWeight < 1.0f)) {
++                                // Rectangle placed by the game in screen space (particles): moved and scaled between its two positions.
++                                const RenderViewport prevRect = convertViewportRect(call.callDesc.rectPrevious, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                                const float w = std::clamp(p.curFrameWeight, 0.0f, 1.0f);
++                                viewportRect.x = prevRect.x + (viewportRect.x - prevRect.x) * w;
++                                viewportRect.y = prevRect.y + (viewportRect.y - prevRect.y) * w;
++                                viewportRect.width = prevRect.width + (viewportRect.width - prevRect.width) * w;
++                                viewportRect.height = prevRect.height + (viewportRect.height - prevRect.height) * w;
++                            }
++
+                             triangles.screenScale = { viewportRect.width / framebuffer.viewport.width, viewportRect.height / framebuffer.viewport.height };
+                             triangles.screenOffset.x = halfPixelOffset.x + ((viewportRect.x + viewportRect.width / 2.0f) - halfViewportSize.x) / halfViewportSize.x;
+                             triangles.screenOffset.y = halfPixelOffset.y + (halfViewportSize.y - (viewportRect.y + viewportRect.height / 2.0f)) / halfViewportSize.y;
+diff --git a/src/render/rt64_framebuffer_renderer.h b/src/render/rt64_framebuffer_renderer.h
+index 3add9c3..c990e96 100644
+--- a/src/render/rt64_framebuffer_renderer.h
++++ b/src/render/rt64_framebuffer_renderer.h
+@@ -143,6 +143,7 @@ namespace RT64 {
+             bool rtEnabled;
+             uint64_t submissionFrame;
+             float deltaTimeMs;
++            float curFrameWeight = 1.0f; // Intermediate frames: position between the previous frame (0) and this one (1).
+             bool ubershadersOnly;
+             bool postBlendNoise;
+             bool postBlendNoiseNegative;
