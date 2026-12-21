@@ -65,10 +65,22 @@ jeu à faire par l'utilisateur (CLAUDE.md).
 - Interpolation linéaire à l'écran (pas en 3D) : légère approximation pour un objet très proche qui traverse l'écran.
 - Variante « haute résolution » de `func_8000D7F8` (0x8000DC94, `D_80054D40`) non raccordée : mode désactivé par le
   hook 0x80006BE8.
-- Pluie : rien à faire (gouttes sans identité, déjà ancrées au décor par la matrice des lignes).
+- Pluie (21/12/2026, après coup) : voir « Pluie » ci-dessous.
 - Un arrêt en code 0xC0000005 après la jonction des threads, vu une fois (build intermédiaire, fermeture par taskkill),
   non reproduit sur une quinzaine d'arrêts suivants.
 
 ## Essais
 Démo forcée : `TopGearOverdriveRecomp.exe --no-launcher --windowed --timing-log --framerate 60 --extract-task demo18`
 (liste des courses : `tools/textures/extract_all.py` / `src/texture_pack/extract.cpp`, ordre trié).
+
+## Pluie (21/12/2026)
+Les gouttes n'ont pas d'identité (tirage au hasard à chaque image du jeu), donc pas de position précédente. Mais chaque
+goutte est une ligne tête → queue : `func_8003EF38` la trace de `p` à `p + 3·v` (`v` = `a1` + 100 en y). La goutte avance
+donc d'un tiers de sa traînée par image du jeu, vers le bas du monde (mesuré : y de fin − y de début ≈ +300 en moyenne,
+queue en haut, y vers le haut). Le hook de ligne (`tgo_interpolation_line`, branche pluie : météo = 2 et départ hors du
+pool) donne aux deux sommets la vitesse `−(fin − début)/3` : pendant les images intermédiaires, chaque goutte glisse vers
+sa place finale (`pos − vel·(1 − poids)`), au lieu de rester figée 2 à 3 images. Chaque tirage reste un nouvel ensemble de
+gouttes (comme à l'origine : renouvellement à 25/s) ; seul le mouvement à l'intérieur d'une image du jeu est lissé.
+Même interrupteur que les autres particules (`TGO_PARTICLE_INTERP=0`). Diagnostic : ligne `[particules] pluie : N gouttes,
+dy moyen`. Mesuré (démo 10) : ≈ 9 300 gouttes / 125 images, dy moyen +290 à +310. Captures `notes/screens/pluie/` : aucune
+goutte déformée. Le mouvement ne se juge pas sur une image fixe : test en jeu à faire (CLAUDE.md).

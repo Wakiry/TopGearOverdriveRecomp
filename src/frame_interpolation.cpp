@@ -120,6 +120,8 @@ struct ParticleStats {
     uint32_t sparks_moved = 0;
     uint32_t other = 0;
     uint32_t weather = 0;
+    uint32_t rain = 0;     // lignes de pluie recevant une vitesse
+    int64_t rain_dy = 0;   // somme de (y fin - y debut) des gouttes (controle du sens)
     std::array<uint32_t, 4> refused{}; // pas a l'image precedente, duree de vie, saut, rectangle trop deplace
 };
 ParticleStats g_stats;
@@ -148,6 +150,9 @@ void log_stats() {
     std::fprintf(stderr, "[particules] rect fumee %u/%u neige %u/%u halos %u/%u ; lignes %u, etincelles %u/%u ; sans identite %u ; refus nouv. %u vie %u saut %u ecran %u ; meteo %u\n",
         t.moved[1], t.rects[1], t.moved[2], t.rects[2], t.moved[3], t.rects[3], t.lines, t.sparks_moved, t.sparks,
         t.other, t.refused[0], t.refused[1], t.refused[2], t.refused[3], t.weather);
+    if (t.rain > 0) {
+        std::fprintf(stderr, "[particules] pluie : %u gouttes, dy moyen fin-debut %.1f\n", t.rain, double(t.rain_dy) / t.rain);
+    }
     g_stats = {};
 }
 
@@ -437,6 +442,26 @@ extern "C" void tgo_interpolation_line(uint8_t* rdram, uint32_t vertex, uint32_t
             g_stats.sparks_moved++;
         }
         known = Particle{ g_frame, life, position, line };
+    }
+    else if (read<uint32_t>(rdram, 0x8005B5E4) == 2) {
+        // Pluie : la goutte va de sa tete a sa queue (trainee de 3 pas, func_8003EF38) ; elle avance d'un tiers de
+        // la trainee par image du jeu. Les gouttes n'ont pas d'identite (nouveau tirage a chaque image) : on les
+        // fait glisser vers leur place pendant les images intermediaires, vers le bas du monde (y vers le haut).
+        std::array<float, 3> step{};
+        for (int i = 0; i < 3; i++) {
+            step[i] = float(line[3 + i] - line[i]) / 3.0f; // debut -> fin
+        }
+        g_stats.rain++;
+        g_stats.rain_dy += line[4] - line[1];
+        if (step[1] > 0.0f) {
+            for (float& s : step) {
+                s = -s; // la tete est du cote bas : le deplacement va de la queue vers la tete
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            velocity[i] = step[i];
+            velocity[3 + i] = step[i];
+        }
     }
     const uint32_t out = kLineVelocities + (index - 1) * 12;
     for (int i = 0; i < 6; i++) {
