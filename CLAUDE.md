@@ -75,7 +75,7 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\TopGearOverdriveRecomp.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- (aucun test en attente)
+- Fermeture normale du jeu (menus, puis en course, puis pendant une démo) : doit rester immédiate, sans plantage (correctif d'arrêt des threads du 21/12/2026).
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -172,7 +172,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 
 ### À faire plus tard
 - **Correctifs connus**
-  - Limite connue de l'arrêt : un thread du jeu qui boucle sans jamais appeler libultra ne peut pas être arrêté (jamais observé).
+  - (corrigé le 21/12/2026, non commité) thread du jeu qui boucle sans appeler libultra : suspendu après 5 s, RDRAM libérée, sortie code 0 (`notes/runtime-fixes-ai-threads.md`, section C). Reste non testé : blocage du thread de démarrage lui-même.
 - **Décompilation / symboles**
   - Confirmer les noms libultra en confiance faible (contpfs, leointerrupt, pfsisplug, sin/cos/tan, ldexp, log10) ; nommer les données libultra (`osViModeTable`…).
   - Revoir 3 frontières jeu incertaines (game, displayobj, list) et séparer les fichiers sans assert (entre shop et vehicle).

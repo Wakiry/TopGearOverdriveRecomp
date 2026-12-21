@@ -134,3 +134,24 @@ Aucun dépassement du délai de 5 s, aucun blocage.
   arrêté. Dans ce cas, le délai de 5 s se déclenche et la RDRAM est conservée (journalisé).
 - Le message AI n'est plus envoyé à chaque VI. Le comportement est donc plus proche de la console,
   mais il diffère de l'amont ultramodern (à signaler si une PR est proposée).
+
+## C. Thread du jeu qui ne rappelle jamais libultra (21/12/2026)
+
+Diff : `notes/patches/n64modernruntime-stuck-threads.diff` (fork `tgo-fixes`, non commité).
+
+- `ultramodern::join_game_threads` : au dépassement des 5 s, les threads encore vivants sont **suspendus
+  pour de bon** (Windows : `SuspendThread` + `GetThreadContext` pour synchroniser, `ultramodern::suspend_host_thread`).
+  Un thread suspendu ne touche plus jamais la RDRAM : si tous le sont, la fonction renvoie true et la RDRAM
+  est libérée normalement (avant : RDRAM conservée, `[Recomp] Game threads did not terminate`).
+  Hors Windows : comportement inchangé (false, RDRAM conservée).
+- `recomp::start` : le thread de démarrage (`game_thread`, pas dans `live_threads`) n'est plus joint sans
+  limite ; attente de 5 s, puis suspension et `detach()` (un `std::thread` joignable ne doit pas être détruit).
+  Cette branche n'a pas pu être exercée par le test (le thread bloqué était un thread créé par `osCreateThread`).
+- **Défaut trouvé par le test et corrigé** : un thread créé mais pas encore démarré, réveillé par la fermeture,
+  exécutait quand même sa fonction (`_thread_func`) ; `run_thread_function` lisait `current_game.value()` déjà
+  vidé → `bad_optional_access` hors de tout `try` → `std::terminate` (code 127). Désormais, un réveil dû à la
+  fermeture saute l'exécution (`quit_before_start`).
+- Test : `TGO_TEST_SPIN_THREAD=<n>` (`tgo_wide_mode`, `src/widescreen.cpp`) bloque le thread du jeu à son
+  n-ième appel dans une boucle sans appel libultra. `--null-renderer --quit-after 6000` avec n=1 : code 0 en 12 s
+  (6 s + 5 s de garde), `[Thread] 1 of 1 stuck thread(s) suspended`, RDRAM libérée, `[tgo] Fin`
+  (log `notes/logs/stuck-thread-n1.log`). Sans blocage : 2 lancements de 8 s, code 0, `10 game thread(s) joined`.

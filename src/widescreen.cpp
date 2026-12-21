@@ -9,6 +9,8 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iterator>
 
@@ -97,6 +99,20 @@ void tgo::widescreen::set_aspect(float aspect) {
 // Choix du mode video (debut de func_80006AC0). Les tables d'origine sont remises a 3 ou 4 joueurs, dont les
 // compteurs utilisent aussi le viewport plein cadre.
 extern "C" void tgo_wide_mode(uint8_t* rdram) {
+    // Test de l'arret : TGO_TEST_SPIN_THREAD=<n> bloque ce thread du jeu, a son n-ieme appel, dans une boucle
+    // sans appel libultra (verifie que la fermeture ne reste pas bloquee).
+    static const char* spin_env = std::getenv("TGO_TEST_SPIN_THREAD");
+    static const int spin_at = spin_env ? std::atoi(spin_env) : 0;
+    static int calls = 0;
+    if (spin_at > 0 && ++calls == spin_at) {
+        std::fprintf(stderr, "[tgo] test : thread du jeu bloque volontairement\n");
+        std::fflush(stderr);
+        for (volatile uint64_t i = 0;; i = i + 1) {
+        }
+    }
+    else if (spin_at > 0) {
+        std::fprintf(stderr, "[tgo] test : appel %d de tgo_wide_mode\n", calls);
+    }
     static uint32_t original[std::size(kWideFrames)][4];
     static bool saved = false;
     if (!enabled()) {
