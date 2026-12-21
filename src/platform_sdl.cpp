@@ -4,6 +4,11 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <mutex>
 #include <vector>
 
@@ -57,33 +62,78 @@ struct PadState {
     float y = 0.0f;
 };
 
+// Jusqu'a 4 joueurs. Chaque manette SDL prend la premiere place libre, dans l'ordre de
+// branchement, et la garde jusqu'a son debranchement. Le clavier commande toujours le joueur 1.
+constexpr int kMaxPlayers = 4;
+
 // Ecrit par le thread principal (update_gfx), lu par le thread du jeu (osContGetReadData).
 std::mutex g_pad_mutex;
-PadState g_pad{};
-SDL_GameController* g_controller = nullptr;
+PadState g_pads[kMaxPlayers]{};
+// Manettes par joueur : modifiees par le thread principal seulement. Le thread du jeu
+// (set_rumble) les lit sous g_controller_mutex.
+std::mutex g_controller_mutex;
+SDL_GameController* g_controllers[kMaxPlayers]{};
+int g_keyboard_slot = 0; // --keyboard-player, 0 = joueur 1
+bool g_test_pads_active = false; // TGO_TEST_PADS
 
 float axis_to_float(Sint16 v) {
     const float f = (v < 0) ? (v / 32768.0f) : (v / 32767.0f);
     return (f > -0.15f && f < 0.15f) ? 0.0f : f; // zone morte
 }
 
-void open_first_controller() {
-    if (g_controller != nullptr) {
-        return;
+bool controller_is_open(SDL_JoystickID id) {
+    for (SDL_GameController* c : g_controllers) {
+        if (c != nullptr && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id) {
+            return true;
+        }
     }
+    return false;
+}
+
+// Ouvre les manettes branchees qui n'ont pas encore de joueur.
+void open_controllers() {
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
-        if (SDL_IsGameController(i)) {
-            g_controller = SDL_GameControllerOpen(i);
-            if (g_controller != nullptr) {
-                std::printf("[tgo] Manette : %s\n", SDL_GameControllerName(g_controller));
-                return;
+        if (!SDL_IsGameController(i) || controller_is_open(SDL_JoystickGetDeviceInstanceID(i))) {
+            continue;
+        }
+        if (g_test_pads_active && !SDL_JoystickIsVirtual(i)) {
+            continue; // mode test : vraies manettes ignorees, la manette virtuelle n est le joueur n
+        }
+        int slot = 0;
+        while (slot < kMaxPlayers && g_controllers[slot] != nullptr) {
+            slot++;
+        }
+        if (slot == kMaxPlayers) {
+            return;
+        }
+        SDL_GameController* c = SDL_GameControllerOpen(i);
+        if (c == nullptr) {
+            continue;
+        }
+        {
+            std::lock_guard lock{ g_controller_mutex };
+            g_controllers[slot] = c;
+        }
+        SDL_GameControllerSetPlayerIndex(c, slot);
+        std::printf("[tgo] Manette du joueur %d : %s\n", slot + 1, SDL_GameControllerName(c));
+    }
+}
+
+void close_controller(SDL_JoystickID id) {
+    for (int slot = 0; slot < kMaxPlayers; slot++) {
+        SDL_GameController* c = g_controllers[slot];
+        if (c != nullptr && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id) {
+            {
+                std::lock_guard lock{ g_controller_mutex };
+                g_controllers[slot] = nullptr;
             }
+            SDL_GameControllerClose(c);
+            std::printf("[tgo] Manette du joueur %d debranchee\n", slot + 1);
         }
     }
 }
 
-void sample_inputs() {
-    PadState s{};
+void read_keyboard(PadState& s) {
     const Uint8* k = SDL_GetKeyboardState(nullptr);
     // Clavier (provisoire, a remplacer par une configuration) :
     // fleches = stick, X = A, C = B, Z = Z, Entree = Start, A/S = L/R,
@@ -106,37 +156,48 @@ void sample_inputs() {
     if (k[SDL_SCANCODE_G])      s.buttons |= N64_DD;
     if (k[SDL_SCANCODE_F])      s.buttons |= N64_DL;
     if (k[SDL_SCANCODE_H])      s.buttons |= N64_DR;
+}
 
-    if (g_controller != nullptr) {
-        auto btn = [](SDL_GameControllerButton b) { return SDL_GameControllerGetButton(g_controller, b) != 0; };
-        auto axis = [](SDL_GameControllerAxis a) { return SDL_GameControllerGetAxis(g_controller, a); };
-        if (btn(SDL_CONTROLLER_BUTTON_A))             s.buttons |= N64_A;
-        if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) s.buttons |= N64_B;
-        if (btn(SDL_CONTROLLER_BUTTON_START))         s.buttons |= N64_START;
-        if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER))  s.buttons |= N64_L;
-        if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) s.buttons |= N64_R;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP))       s.buttons |= N64_DU;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN))     s.buttons |= N64_DD;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT))     s.buttons |= N64_DL;
-        if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT))    s.buttons |= N64_DR;
-        if (axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16384)  s.buttons |= N64_Z;
-        if (axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16384) s.buttons |= N64_R;
-        const float rx = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTX));
-        const float ry = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTY));
-        if (rx < -0.5f) s.buttons |= N64_CL;
-        if (rx > 0.5f)  s.buttons |= N64_CR;
-        if (ry < -0.5f) s.buttons |= N64_CU;
-        if (ry > 0.5f)  s.buttons |= N64_CD;
-        const float lx = axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTX));
-        const float ly = -axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTY)); // SDL : bas positif
-        if (lx != 0.0f || ly != 0.0f) {
-            s.x = lx;
-            s.y = ly;
+void read_controller(SDL_GameController* c, PadState& s) {
+    auto btn = [c](SDL_GameControllerButton b) { return SDL_GameControllerGetButton(c, b) != 0; };
+    auto axis = [c](SDL_GameControllerAxis a) { return SDL_GameControllerGetAxis(c, a); };
+    if (btn(SDL_CONTROLLER_BUTTON_A))             s.buttons |= N64_A;
+    if (btn(SDL_CONTROLLER_BUTTON_B) || btn(SDL_CONTROLLER_BUTTON_X)) s.buttons |= N64_B;
+    if (btn(SDL_CONTROLLER_BUTTON_START))         s.buttons |= N64_START;
+    if (btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER))  s.buttons |= N64_L;
+    if (btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) s.buttons |= N64_R;
+    if (btn(SDL_CONTROLLER_BUTTON_DPAD_UP))       s.buttons |= N64_DU;
+    if (btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN))     s.buttons |= N64_DD;
+    if (btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT))     s.buttons |= N64_DL;
+    if (btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT))    s.buttons |= N64_DR;
+    if (axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16384)  s.buttons |= N64_Z;
+    if (axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16384) s.buttons |= N64_R;
+    const float rx = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTX));
+    const float ry = axis_to_float(axis(SDL_CONTROLLER_AXIS_RIGHTY));
+    if (rx < -0.5f) s.buttons |= N64_CL;
+    if (rx > 0.5f)  s.buttons |= N64_CR;
+    if (ry < -0.5f) s.buttons |= N64_CU;
+    if (ry > 0.5f)  s.buttons |= N64_CD;
+    const float lx = axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTX));
+    const float ly = -axis_to_float(axis(SDL_CONTROLLER_AXIS_LEFTY)); // SDL : bas positif
+    if (lx != 0.0f || ly != 0.0f) {
+        s.x = lx;
+        s.y = ly;
+    }
+}
+
+void sample_inputs() {
+    PadState s[kMaxPlayers]{};
+    read_keyboard(s[g_keyboard_slot]);
+    for (int slot = 0; slot < kMaxPlayers; slot++) {
+        if (g_controllers[slot] != nullptr) {
+            read_controller(g_controllers[slot], s[slot]);
         }
     }
-
     std::lock_guard lock{ g_pad_mutex };
-    g_pad = s;
+    for (int slot = 0; slot < kMaxPlayers; slot++) {
+        g_pads[slot] = s[slot];
+    }
 }
 
 void poll_input() {
@@ -144,27 +205,208 @@ void poll_input() {
 }
 
 bool get_input(int controller_num, uint16_t* buttons, float* x, float* y) {
-    if (controller_num != 0) {
+    if (controller_num < 0 || controller_num >= kMaxPlayers) {
         return false;
     }
     std::lock_guard lock{ g_pad_mutex };
-    *buttons = g_pad.buttons;
-    *x = g_pad.x;
-    *y = g_pad.y;
+    if (g_test_pads_active) {
+        // Mode test : chaque changement des boutons lus par le jeu est journalise.
+        static uint16_t seen[kMaxPlayers]{};
+        if (seen[controller_num] != g_pads[controller_num].buttons) {
+            seen[controller_num] = g_pads[controller_num].buttons;
+            std::printf("[test-pads] joueur %d lit %04X\n", controller_num + 1, seen[controller_num]);
+        }
+    }
+    *buttons = g_pads[controller_num].buttons;
+    *x = g_pads[controller_num].x;
+    *y = g_pads[controller_num].y;
     return true;
 }
 
 void set_rumble(int controller_num, bool rumble) {
-    if (controller_num == 0 && g_controller != nullptr) {
-        SDL_GameControllerRumble(g_controller, rumble ? 0xC000 : 0, rumble ? 0xC000 : 0, rumble ? 1000 : 0);
+    if (controller_num < 0 || controller_num >= kMaxPlayers) {
+        return;
+    }
+    std::lock_guard lock{ g_controller_mutex };
+    if (g_controllers[controller_num] != nullptr) {
+        SDL_GameControllerRumble(g_controllers[controller_num], rumble ? 0xC000 : 0, rumble ? 0xC000 : 0, rumble ? 1000 : 0);
     }
 }
 
+// Le jeu n'interroge les ports qu'une fois, au demarrage (osContInit, func_80008654), et ne lit
+// ensuite que les ports trouves. Les 4 ports sont donc annonces branches, avec un Rumble Pak :
+// une manette branchee apres le lancement fonctionne, et un port sans manette donne un joueur
+// immobile.
 ultramodern::input::connected_device_info_t get_connected_device_info(int controller_num) {
-    if (controller_num == 0) {
+    if (controller_num >= 0 && controller_num < kMaxPlayers) {
         return { ultramodern::input::Device::Controller, ultramodern::input::Pak::RumblePak };
     }
     return { ultramodern::input::Device::None, ultramodern::input::Pak::None };
+}
+
+// --- Manettes virtuelles de test (variable d'environnement TGO_TEST_PADS) ----------
+// TGO_TEST_PADS=<fichier> : le jeu lit les lignes ajoutees a ce fichier et pilote des manettes
+// SDL virtuelles, qui passent par le meme chemin que de vraies manettes (attribution des joueurs,
+// branchement, lecture, vibration). Sans la variable, rien n'est actif. Commandes, une par ligne :
+//   attach                      branche une manette virtuelle (numerotee 1, 2, 3... a sa creation)
+//   detach <n>                  la debranche
+//   button <n> <nom> 0|1        a b x y start back lb rb up down left right
+//   axis <n> <nom> <valeur>     lx ly rx ry lt rt, de -32768 a 32767 (ly : bas positif, comme SDL)
+// Les vraies manettes sont alors ignorees. Journal : vibrations ([test-pads] vibration <n> : <force>) et
+// boutons lus par le jeu ([test-pads] joueur <n> lit <boutons>).
+struct TestPad {
+    SDL_Joystick* joystick = nullptr;
+    int number = 0;
+    Uint16 last_rumble = 0;
+};
+std::string g_test_pads_file;
+std::uintmax_t g_test_pads_offset = 0;
+std::vector<TestPad*> g_test_pads;
+
+int SDLCALL test_pad_rumble(void* userdata, Uint16 low, Uint16 high) {
+    TestPad* pad = static_cast<TestPad*>(userdata);
+    const Uint16 force = low > high ? low : high;
+    if (force != pad->last_rumble) {
+        pad->last_rumble = force;
+        std::printf("[test-pads] vibration %d : %u\n", pad->number, force);
+    }
+    return 0;
+}
+
+TestPad* find_test_pad(int number) {
+    for (TestPad* pad : g_test_pads) {
+        if (pad->number == number) {
+            return pad;
+        }
+    }
+    return nullptr;
+}
+
+int test_pad_button(const std::string& name) {
+    static const char* names[] = { "a", "b", "x", "y", "back", "guide", "start", "ls", "rs", "lb", "rb", "up", "down", "left", "right" };
+    for (int i = 0; i < static_cast<int>(sizeof(names) / sizeof(names[0])); i++) {
+        if (name == names[i]) {
+            return i; // meme ordre que SDL_GameControllerButton
+        }
+    }
+    return -1;
+}
+
+int test_pad_axis(const std::string& name) {
+    static const char* names[] = { "lx", "ly", "rx", "ry", "lt", "rt" };
+    for (int i = 0; i < 6; i++) {
+        if (name == names[i]) {
+            return i; // meme ordre que SDL_GameControllerAxis
+        }
+    }
+    return -1;
+}
+
+void run_test_pad_command(const std::string& line) {
+    std::istringstream in{ line };
+    std::string cmd, name;
+    int number = 0;
+    in >> cmd;
+    if (cmd == "attach") {
+        static int next_number = 1;
+        TestPad* pad = new TestPad{};
+        pad->number = next_number++;
+        SDL_VirtualJoystickDesc desc{};
+        desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+        desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+        desc.naxes = SDL_CONTROLLER_AXIS_MAX;
+        desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+        desc.name = "TGO test pad";
+        desc.userdata = pad;
+        desc.Rumble = test_pad_rumble;
+        const int index = SDL_JoystickAttachVirtualEx(&desc);
+        pad->joystick = index >= 0 ? SDL_JoystickOpen(index) : nullptr;
+        if (pad->joystick == nullptr) {
+            std::printf("[test-pads] attach : %s\n", SDL_GetError());
+            delete pad;
+            return;
+        }
+        g_test_pads.push_back(pad);
+        std::printf("[test-pads] manette virtuelle %d branchee\n", pad->number);
+        return;
+    }
+    in >> number;
+    TestPad* pad = find_test_pad(number);
+    if (pad == nullptr) {
+        std::printf("[test-pads] manette virtuelle %d inconnue : %s\n", number, line.c_str());
+        return;
+    }
+    if (cmd == "detach") {
+        const SDL_JoystickID id = SDL_JoystickInstanceID(pad->joystick);
+        SDL_JoystickClose(pad->joystick);
+        for (int i = 0; i < SDL_NumJoysticks(); i++) {
+            if (SDL_JoystickGetDeviceInstanceID(i) == id) {
+                SDL_JoystickDetachVirtual(i);
+                break;
+            }
+        }
+        std::erase(g_test_pads, pad);
+        std::printf("[test-pads] manette virtuelle %d debranchee\n", number);
+        delete pad;
+        return;
+    }
+    int value = 0;
+    in >> name >> value;
+    if (cmd == "button" && test_pad_button(name) >= 0) {
+        SDL_JoystickSetVirtualButton(pad->joystick, test_pad_button(name), value != 0);
+    }
+    else if (cmd == "axis" && test_pad_axis(name) >= 0) {
+        SDL_JoystickSetVirtualAxis(pad->joystick, test_pad_axis(name), static_cast<Sint16>(value));
+    }
+    else {
+        std::printf("[test-pads] commande inconnue : %s\n", line.c_str());
+    }
+}
+
+// Appele a chaque iteration de update_gfx, avant le traitement des evenements SDL.
+void poll_test_pads() {
+    if (g_test_pads_file.empty()) {
+        return;
+    }
+    std::error_code ec;
+    const std::uintmax_t size = std::filesystem::file_size(g_test_pads_file, ec);
+    if (ec || size <= g_test_pads_offset) {
+        return;
+    }
+    std::ifstream f{ g_test_pads_file, std::ios::binary };
+    f.seekg(static_cast<std::streamoff>(g_test_pads_offset));
+    std::string chunk(static_cast<size_t>(size - g_test_pads_offset), '\0');
+    f.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+    const size_t last_newline = chunk.rfind('\n');
+    if (last_newline == std::string::npos) {
+        return; // ligne incomplete : attendre la suite
+    }
+    g_test_pads_offset += last_newline + 1;
+    std::istringstream lines{ chunk.substr(0, last_newline) };
+    std::string line;
+    while (std::getline(lines, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (!line.empty()) {
+            run_test_pad_command(line);
+        }
+    }
+}
+
+void init_test_pads() {
+    const char* file = std::getenv("TGO_TEST_PADS");
+    if (file == nullptr || file[0] == '\0') {
+        return;
+    }
+    g_test_pads_file = file;
+    g_test_pads_active = true;
+    std::error_code ec;
+    g_test_pads_offset = std::filesystem::file_size(g_test_pads_file, ec); // commandes futures seulement
+    if (ec) {
+        g_test_pads_offset = 0;
+    }
+    std::printf("[test-pads] commandes lues dans %s\n", file);
 }
 
 // --- Audio -------------------------------------------------------------------
@@ -235,7 +477,8 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
         std::fprintf(stderr, "[tgo] SDL_Init : %s\n", SDL_GetError());
         return nullptr;
     }
-    open_first_controller();
+    init_test_pads();
+    open_controllers();
     g_start_time = std::chrono::steady_clock::now();
     return nullptr;
 }
@@ -270,22 +513,27 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
         }
     }
 
+    poll_test_pads();
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         switch (ev.type) {
             case SDL_QUIT:
                 g_quit_requested = true;
                 break;
+            case SDL_KEYDOWN:
+                // F5 a F8 : le clavier commande le joueur 1 a 4 (par exemple pour regler la
+                // voiture du joueur 2 au clavier, la manette restant au joueur 1 dans les menus).
+                if (ev.key.repeat == 0 && ev.key.keysym.scancode >= SDL_SCANCODE_F5 && ev.key.keysym.scancode <= SDL_SCANCODE_F8) {
+                    g_keyboard_slot = ev.key.keysym.scancode - SDL_SCANCODE_F5;
+                    std::printf("[tgo] Clavier : joueur %d\n", g_keyboard_slot + 1);
+                }
+                break;
             case SDL_CONTROLLERDEVICEADDED:
-                open_first_controller();
+                open_controllers();
                 break;
             case SDL_CONTROLLERDEVICEREMOVED:
-                if (g_controller != nullptr &&
-                    ev.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller))) {
-                    SDL_GameControllerClose(g_controller);
-                    g_controller = nullptr;
-                    open_first_controller();
-                }
+                close_controller(ev.cdevice.which);
+                open_controllers(); // une manette en surnombre peut prendre la place liberee
                 break;
             default:
                 break;
@@ -319,6 +567,7 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
 } // namespace
 
 void set_window_options(const WindowOptions& options) { g_window_options = options; }
+void set_keyboard_player(int player) { g_keyboard_slot = (player >= 1 && player <= kMaxPlayers) ? player - 1 : 0; }
 void set_start_hook(void (*hook)(), uint32_t min_vis) { g_start_hook = hook; g_start_min_vis = min_vis; }
 void on_vi() {
     const uint32_t vis = g_vi_count.fetch_add(1) + 1;
@@ -451,9 +700,15 @@ void shutdown() {
             g_audio_device = 0;
         }
     }
-    if (g_controller != nullptr) {
-        SDL_GameControllerClose(g_controller);
-        g_controller = nullptr;
+    for (int slot = 0; slot < kMaxPlayers; slot++) {
+        SDL_GameController* c = g_controllers[slot];
+        if (c != nullptr) {
+            {
+                std::lock_guard lock{ g_controller_mutex };
+                g_controllers[slot] = nullptr;
+            }
+            SDL_GameControllerClose(c);
+        }
     }
     if (g_window != nullptr) {
         SDL_DestroyWindow(g_window);

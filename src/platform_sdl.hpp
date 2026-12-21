@@ -14,6 +14,10 @@ struct WindowOptions {
 
 void set_window_options(const WindowOptions& options);
 
+// Joueur (1 a 4) commande par le clavier ; 1 par defaut, F5 a F8 en cours de partie. Les manettes prennent les joueurs
+// 1 a 4 dans l'ordre de branchement ; clavier et manette d'un meme joueur s'additionnent.
+void set_keyboard_player(int player);
+
 // Callbacks gfx (create_gfx / create_window / update_gfx) appeles par recomp::start
 // sur le thread principal. update_gfx pompe les evenements SDL.
 ultramodern::gfx_callbacks_t gfx_callbacks();

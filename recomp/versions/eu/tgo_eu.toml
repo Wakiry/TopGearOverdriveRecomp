@@ -210,6 +210,12 @@ before_vram = 0x800023B0
 text = "{ extern void tgo_wide_depth_clear(uint8_t*, uint32_t, uint64_t*, uint64_t*); tgo_wide_depth_clear(rdram, (uint32_t)ctx->r5, &ctx->r6, &ctx->r7); }"
 
 [[patches.hook]]
+# 0x80002498 - a0 : indicateur D_800521F9 lu ; non nul, le jeu efface l'image en noir (3-4 joueurs : bords)
+func = "func_80001FE4"
+before_vram = 0x80002498
+text = "{ extern int tgo_wide_frame_clear(const uint8_t*, int); ctx->r4 = tgo_wide_frame_clear(rdram, (int)ctx->r4); }"
+
+[[patches.hook]]
 # 0x80002698 - marges x (a2) et y (a3) du fond uni
 func = "func_80001FE4"
 before_vram = 0x80002698

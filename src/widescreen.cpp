@@ -24,6 +24,7 @@ constexpr uint32_t kViewportPointer = 0x800F7014;
 constexpr uint32_t kScreenWidth = 0x80118494;
 constexpr uint32_t kScreenHeight = 0x8011DCD8;
 constexpr uint32_t kPlayerCount = 0x801008C0;
+constexpr uint32_t kScene = 0x80118524;       // 2 : course
 constexpr uint32_t kCommandPointer = 0x8011DCCC;
 constexpr uint32_t kFov = 0x801000D0;           // demi-angles par vue, pas 0x24
 constexpr uint32_t kWorldPlanes = 0x801003E4;   // 5 normales par vue : 2 cotes, haut, bas, axe ; pas 0x3C
@@ -76,6 +77,11 @@ constexpr FrameTable kWideFrames[] = {
     { 0x80052438, { 0, 0, 320, 240 } }, // compteurs a 1 et 2 joueurs
 };
 
+// Course a 3 ou 4 joueurs (image d'origine en 4:3).
+bool split4_race(const uint8_t* rdram) {
+    return read_u32(rdram, kScene) == 2 && read_u32(rdram, kPlayerCount) >= 3;
+}
+
 bool wide_race_view(const uint8_t* rdram) {
     const uint32_t viewport = read_u32(rdram, kViewportPointer);
     return enabled() && (viewport == kRaceViewport || viewport == kSplitViewport);
@@ -107,6 +113,13 @@ extern "C" void tgo_wide_mode(uint8_t* rdram) {
     }
 }
 
+// Effacement de l'image en noir en debut d'image, prevu par le jeu mais desactive (D_800521F9 = 0). A 3 ou 4 joueurs,
+// rien n'est dessine hors des vues : sans lui, les bordures (et, en ecran large, les cotes) gardent l'image precedente,
+// par exemple le texte de Track Select. Active dans ce cas, aussi en 4:3 ; le scissor est corrige avant (depth_clear).
+extern "C" int tgo_wide_frame_clear(const uint8_t* rdram, int flag) {
+    return split4_race(rdram) ? 1 : flag;
+}
+
 // Marges du fond uni des pistes sans ciel (pluie, brouillard).
 extern "C" void tgo_wide_background(const uint8_t* rdram, uint64_t* margin_x, uint64_t* margin_y) {
     if (wide_race_view(rdram)) {
@@ -118,11 +131,14 @@ extern "C" void tgo_wide_background(const uint8_t* rdram, uint64_t* margin_x, ui
 // Effacement de la profondeur : sans marges. Le scissor ecrit juste avant (0x38 octets avant la prochaine
 // commande) vaut toujours 640x480 ; plus large que l'image, il empeche RT64 d'effacer les cotes.
 extern "C" void tgo_wide_depth_clear(uint8_t* rdram, uint32_t commands, uint64_t* margin_x, uint64_t* margin_y) {
-    if (!wide_race_view(rdram)) {
+    const bool split4 = enabled() && split4_race(rdram); // 3-4 joueurs : scissor seul, pour l'effacement de l'image
+    if (!wide_race_view(rdram) && !split4) {
         return;
     }
-    *margin_x = 0;
-    *margin_y = 0;
+    if (!split4) {
+        *margin_x = 0;
+        *margin_y = 0;
+    }
     const uint32_t scissor = commands - 0x30;
     if (read_u32(rdram, scissor) == 0xED000000u) {
         write_u32(rdram, scissor + 4, read_u32(rdram, kScreenWidth) << 14 | read_u32(rdram, kScreenHeight) << 2);

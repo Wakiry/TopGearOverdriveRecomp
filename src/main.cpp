@@ -4,7 +4,7 @@
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
 //                   [--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8]
 //                   [--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off]
-//                   [--aspect original|expand] [--dump-textures <dossier>]
+//                   [--aspect original|expand] [--dump-textures <dossier>] [--keyboard-player 1|2|3|4]
 //
 // Pack de textures : sans option, userdata/textures/ (avec rt64.json) ou userdata/textures.rtz s'il existe.
 //
@@ -67,6 +67,7 @@ struct Options {
     std::optional<int> framerate;
     std::optional<std::string> texture_pack; // "off" ou un chemin
     std::optional<fs::path> texture_dump_dir;
+    int keyboard_player = 1; // joueur commande par le clavier
 };
 
 Options g_options{};
@@ -76,7 +77,8 @@ void print_usage(const char* argv0) {
                 "[--userdata <dossier>] [--no-dialogs] [--timing-log] "
                 "[--resolution auto|original|2x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
                 "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
-                "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>]\n", argv0);
+                "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>] "
+                "[--keyboard-player 1|2|3|4]\n", argv0);
 }
 
 // Lit la valeur d'une option graphique. Renvoie false (avec un message) si elle manque ou est invalide.
@@ -158,6 +160,15 @@ bool parse_args(int argc, char** argv, Options& out) {
             const char* v = need_value(a);
             if (!v) return false;
             out.texture_dump_dir = fs::path(v);
+        }
+        else if (std::strcmp(a, "--keyboard-player") == 0) {
+            const char* v = need_value(a);
+            if (!v) return false;
+            if (v[0] < '1' || v[0] > '4' || v[1] != '\0') {
+                std::fprintf(stderr, "Valeur invalide pour %s : %s (1 a 4)\n", a, v);
+                return false;
+            }
+            out.keyboard_player = v[0] - '0';
         }
         else if (std::strcmp(a, "--help") == 0 || std::strcmp(a, "-h") == 0) {
             print_usage(argv[0]);
@@ -397,6 +408,7 @@ int main(int argc, char** argv) {
     // 6. Callbacks et lancement.
     tgo::platform::set_window_options({ .title = "Top Gear Overdrive (Europe) - Recomp" });
     tgo::platform::set_auto_quit_ms(g_options.quit_after_ms);
+    tgo::platform::set_keyboard_player(g_options.keyboard_player);
     tgo::platform::enable_timing_probe(g_options.timing_log);
     tgo::platform::set_start_hook(start_game_when_vi_ready, 2);
 

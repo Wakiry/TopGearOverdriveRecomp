@@ -43,9 +43,9 @@ perte, le rendu PC étant déjà plus fin.
 - Cadence : 50 VI/s et 25 display lists/s en 4:3, 16:9 à 1 joueur et 16:9 à 2 joueurs.
 
 ## Limites
-- 3-4 joueurs : 4:3, RT64 n'élargit pas les vues en demi-largeur.
+- 3-4 joueurs : 4:3, RT64 n'élargit pas les vues en demi-largeur. Côtés effacés en noir depuis le 21/12/2026 (hook 0x80002498, voir `notes/multi-controller-eu.md`).
 - Menus : 4:3 (fond et panneaux conçus pour ce format).
-- Plusieurs joueurs : la version PC ne gère qu'une manette (`get_input`, `src/platform_sdl.cpp`).
+- Plusieurs joueurs : jusqu'à 4 manettes depuis le 21/12/2026 (`notes/multi-controller-eu.md`).
 - Rétroviseur : visible en course dans l'une des vues (caméra de type 2), dessiné comme une deuxième vue (caméra de type 6).
 
 ## Adresses utiles (analyse statique)
