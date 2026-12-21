@@ -22,6 +22,9 @@ void set_resolution_scale(int scale);
 // Mipmaps choisis selon la resolution de rendu au lieu de 320x240. A appeler avant create_rt64_context.
 void set_full_texture_detail(bool enabled);
 
+// Latence d'affichage (tgo::Latency : 0 normale, 1 reduite, 2 minimale). Modifiable en cours de partie.
+void set_latency(int mode);
+
 // Pack de textures RT64 (dossier contenant rt64.json, ou fichier .rtz). A appeler avant create_rt64_context.
 void set_texture_pack(const std::filesystem::path& path);
 

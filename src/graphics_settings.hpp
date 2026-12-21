@@ -13,6 +13,10 @@
 namespace tgo {
 
 enum class TextureDetail { Original, Full };
+// Latence d'affichage (notes/input-latency.md). Normal : RT64 d'origine (image montree au VI suivant, reserve d'une
+// demi-image du jeu en images intermediaires). Reduced : image montree des qu'elle est calculee, reserve d'une image
+// intermediaire. Minimal : sans reserve (un peu moins regulier).
+enum class Latency { Normal, Reduced, Minimal };
 
 struct GraphicsSettings {
     // 0 : suit la hauteur de la fenetre (auto) ; sinon multiple fixe de l'image N64 (1 = 320x240, 2, 3, 4, 6, 8).
@@ -27,6 +31,7 @@ struct GraphicsSettings {
     // Images affichees par seconde (images intermediaires calculees par RT64, vitesse du jeu inchangee).
     // 0 : cadence du jeu ; -1 : celle de l'ecran ; sinon valeur voulue, limitee a celle de l'ecran.
     int framerate = 60;
+    Latency latency = Latency::Reduced;
     // Pack de textures : "auto" (userdata/textures/ ou userdata/textures.rtz s'il existe), "off", ou un chemin.
     std::string texture_pack = "auto";
     bool fullscreen = false;   // fenetre plein ecran (F11 en cours de partie)
@@ -46,10 +51,12 @@ bool parse_msaa(const char* text, ultramodern::renderer::Antialiasing& out);    
 bool parse_texture_detail(const char* text, TextureDetail& out);                 // original | full
 bool parse_aspect(const char* text, ultramodern::renderer::AspectRatio& out);             // original | expand
 bool parse_framerate(const char* text, int& out);                                // original | display | 30 a 360
+bool parse_latency(const char* text, Latency& out);                              // normal | reduced | minimal
 
 const char* to_text(ultramodern::renderer::AspectRatio value);
 std::string resolution_text(int resolution); // auto | original | <n>x
 const char* to_text(TextureDetail value);
+const char* to_text(Latency value);
 int msaa_samples(ultramodern::renderer::Antialiasing value); // 1 = desactive
 std::string framerate_text(int framerate);                   // original | display | nombre
 

@@ -86,6 +86,7 @@ struct Options {
     std::optional<tgo::TextureDetail> texture_detail;
     std::optional<ultramodern::renderer::AspectRatio> aspect;
     std::optional<int> framerate;
+    std::optional<tgo::Latency> latency;
     std::optional<std::string> texture_pack; // "off" ou un chemin
     std::optional<fs::path> texture_dump_dir;
     std::optional<int> keyboard_player; // joueur commande par le clavier
@@ -106,7 +107,8 @@ void print_usage(const char* argv0) {
                 "[--game <rom>] [--userdata <dossier>] [--no-dialogs] [--timing-log] "
                 "[--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8] "
                 "[--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off] "
-                "[--aspect original|expand] [--framerate original|display|<n>] [--dump-textures <dossier>] "
+                "[--aspect original|expand] [--framerate original|display|<n>] [--latency normal|reduced|minimal] "
+                "[--dump-textures <dossier>] "
                 "[--keyboard-player 1|2|3|4] [--fullscreen|--windowed] [--launcher|--no-launcher]\n", argv0);
 }
 
@@ -202,6 +204,9 @@ bool parse_args(int argc, char** argv, Options& out) {
         }
         else if (std::strcmp(a, "--framerate") == 0) {
             if (!parse_graphics_option(a, need_value(a), tgo::parse_framerate, out.framerate)) return false;
+        }
+        else if (std::strcmp(a, "--latency") == 0) {
+            if (!parse_graphics_option(a, need_value(a), tgo::parse_latency, out.latency)) return false;
         }
         else if (std::strcmp(a, "--texture-pack") == 0) {
             const char* v = need_value(a);
@@ -574,6 +579,7 @@ int main(int argc, char** argv) {
     settings.texture_detail = g_options.texture_detail.value_or(settings.texture_detail);
     settings.aspect = g_options.aspect.value_or(settings.aspect);
     settings.framerate = g_options.framerate.value_or(settings.framerate);
+    settings.latency = g_options.latency.value_or(settings.latency);
 #if TGO_HAS_RT64
     const bool pack_from_settings = !g_options.texture_pack && settings.texture_pack != "auto";
     if (pack_from_settings) {
@@ -607,6 +613,7 @@ int main(int argc, char** argv) {
     auto apply_graphics = [api_option, vi_rate_hz](const tgo::GraphicsSettings& s) {
         tgo::renderer::set_resolution_scale(s.resolution);
         tgo::renderer::set_full_texture_detail(s.texture_detail == tgo::TextureDetail::Full);
+        tgo::renderer::set_latency(static_cast<int>(s.latency));
         ultramodern::renderer::GraphicsConfig gfx{};
         gfx.developer_mode = false;
         // Multiple fixe : passe par Original, multiplicateur transmis au renderer (set_resolution_scale).

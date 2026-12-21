@@ -120,6 +120,7 @@ add_library(tgo_host STATIC
     src/launcher_i18n.cpp
     src/main.cpp
     src/platform_sdl.cpp
+    src/latency_probe.cpp
     src/frame_interpolation.cpp
     src/widescreen.cpp
     src/rom_id.cpp

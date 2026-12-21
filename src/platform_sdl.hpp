@@ -60,6 +60,10 @@ void count_l3d_line(bool drawn);
 // Sous --timing-log : journalise les registres VI transmis au renderer quand ils changent
 // (appele par le renderer avant chaque presentation).
 void log_vi_regs_if_changed();
+// Mesure de latence (TGO_LATENCY_LOG, src/latency_probe.hpp) : display list recue par le renderer (journal dl et
+// detection du curseur de menu qui bouge), changement de selection d'un menu.
+void latency_display_list(uint64_t seq);
+void latency_cursor_changed(uint8_t* rdram, uint32_t obj);
 
 // Arret automatique apres N millisecondes (0 = desactive). Pour les tests courts.
 void set_auto_quit_ms(uint32_t ms);

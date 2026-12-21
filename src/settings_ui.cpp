@@ -136,6 +136,13 @@ bool draw_display(GraphicsSettings& s) {
     }
     changed |= combo("Images par seconde", s.framerate, rates,
         "Images intermédiaires calculées entre celles du jeu : plus fluide, vitesse du jeu inchangée. Limité à la fréquence de l'écran.");
+    int latency = static_cast<int>(s.latency);
+    if (combo("Latence", latency, { { "Normale", 0 }, { "Réduite (conseillé)", 1 }, { "Minimale", 2 } },
+            "Délai entre un appui et l'image. Réduite : l'image s'affiche dès qu'elle est prête (environ 15 ms de moins). "
+            "Minimale : encore 10 à 15 ms de moins avec des images par seconde au-delà de l'originale, mouvement un peu moins régulier.")) {
+        s.latency = static_cast<Latency>(latency);
+        changed = true;
+    }
     return changed;
 }
 

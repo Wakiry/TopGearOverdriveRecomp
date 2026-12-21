@@ -6,16 +6,22 @@
 #include "hle/rt64_interpreter.h"
 #include "rhi/rt64_render_hooks.h"
 #include "gbi/rt64_gbi_rdp.h"
+#if defined(_WIN32)
+#   include "plume_d3d12.h"
+#endif
 
 #include "renderer.hpp"
 #include "widescreen.hpp"
 #include "platform_sdl.hpp"
 #include "game_menu.hpp"
+#include "latency_probe.hpp"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 
 namespace tgo::renderer {
@@ -52,11 +58,62 @@ constexpr uint32_t kUcodeAddressMask = 0xFFFFF8;  // identique a Interpreter::lo
 
 std::atomic<bool> g_unknown_ucode_logged{false};
 std::atomic<bool> g_full_texture_detail{false};
+std::atomic<int> g_latency{1}; // tgo::Latency
 // Ecrits avant le demarrage du jeu, lus a la creation du contexte.
 std::filesystem::path g_texture_pack;
 std::filesystem::path g_texture_dump_directory;
 
 void load_ucode_guard(RT64::State* state, RT64::DisplayList** dl);
+
+// --- Mesure de latence (TGO_LATENCY_LOG, notes/input-latency.md) ----------------------------------------------------
+#if defined(_WIN32)
+IDXGISwapChain3* g_latency_swap_chain = nullptr; // lu par le seul thread de presentation de RT64
+#endif
+
+// Apres chaque present() : workload affiche et, en D3D12, numero DXGI du present et instant d'affichage du dernier
+// present effectivement montre a l'ecran (statistiques DXGI, meme horloge QueryPerformanceCounter).
+void latency_present_hook(uint64_t workload_id, uint32_t frame_index, uint32_t frame_count) {
+    const int64_t t = tgo::latency::now_us();
+    UINT present_count = 0;
+#if defined(_WIN32)
+    if (g_latency_swap_chain != nullptr) {
+        g_latency_swap_chain->GetLastPresentCount(&present_count);
+        static UINT last_synced = 0;
+        DXGI_FRAME_STATISTICS stats{};
+        if (SUCCEEDED(g_latency_swap_chain->GetFrameStatistics(&stats)) && stats.PresentCount != last_synced && stats.SyncQPCTime.QuadPart != 0) {
+            last_synced = stats.PresentCount;
+            tgo::latency::event_at("sync", tgo::latency::qpc_to_us(stats.SyncQPCTime.QuadPart), stats.PresentCount, stats.SyncRefreshCount);
+        }
+    }
+#endif
+    tgo::latency::event_at("pr", t, static_cast<int64_t>(workload_id), frame_index, frame_count, present_count);
+}
+
+// Essais de presentation (variables d'environnement, mesures de latence) : TGO_RT64_PRESENT=console|skip|early,
+// TGO_RT64_PRESENT_WAIT=auto|on|off, TGO_RT64_BUFFERING=double|triple, TGO_INTERP_RESERVE=<n> (-1 : moitie du groupe).
+void apply_test_overrides(RT64::Application& app) {
+    if (const char* v = std::getenv("TGO_RT64_PRESENT")) {
+        using Mode = RT64::EnhancementConfiguration::Presentation::Mode;
+        if (std::strcmp(v, "console") == 0) app.enhancementConfig.presentation.mode = Mode::Console;
+        else if (std::strcmp(v, "skip") == 0) app.enhancementConfig.presentation.mode = Mode::SkipBuffering;
+        else if (std::strcmp(v, "early") == 0) app.enhancementConfig.presentation.mode = Mode::PresentEarly;
+        std::printf("[tgo] Presentation RT64 : %s\n", v);
+    }
+    if (const char* v = std::getenv("TGO_INTERP_RESERVE")) {
+        app.enhancementConfig.presentation.interpolationReserve = std::atoi(v);
+        std::printf("[tgo] Reserve d'images intermediaires RT64 : %s\n", v);
+    }
+    if (const char* v = std::getenv("TGO_RT64_PRESENT_WAIT")) {
+        using PW = RT64::UserConfiguration::PresentWait;
+        app.userConfig.presentWait = std::strcmp(v, "on") == 0 ? PW::Enabled : std::strcmp(v, "off") == 0 ? PW::Disabled : PW::Automatic;
+        std::printf("[tgo] presentWait RT64 : %s\n", v);
+    }
+    if (const char* v = std::getenv("TGO_RT64_BUFFERING")) {
+        using DB = RT64::UserConfiguration::DisplayBuffering;
+        app.userConfig.displayBuffering = std::strcmp(v, "triple") == 0 ? DB::Triple : DB::Double;
+        std::printf("[tgo] Tampons d'affichage RT64 : %s\n", v);
+    }
+}
 void line3d_counter(RT64::State* state, RT64::DisplayList** dl);
 RT64::GBIFunction g_rt64_line3d = nullptr;
 
@@ -176,6 +233,16 @@ void apply_resolution(RT64::UserConfiguration& uc, const ultramodern::renderer::
     uc.downsampleMultiplier = supersampling;
 }
 
+// Latence (notes/input-latency.md). Normale : RT64 d'origine. Reduite : l'image est presentee des la fin de son calcul
+// (PresentEarly, sans attendre le VI de osViSwapBuffer) et une seule image intermediaire reste en reserve. Minimale : sans
+// reserve. Mesure (course, appui -> affichage) : -14 ms en cadence d'origine, -14 a -17 ms a 60/240 i/s (reduite), -27 a -29 ms
+// (minimale) ; menus -19 ms.
+void apply_latency(RT64::EnhancementConfiguration& ec, int mode) {
+    using Mode = RT64::EnhancementConfiguration::Presentation::Mode;
+    ec.presentation.mode = mode == 0 ? Mode::SkipBuffering : Mode::PresentEarly;
+    ec.presentation.interpolationReserve = mode == 0 ? -1 : mode == 1 ? 1 : 0;
+}
+
 void apply_config(RT64::UserConfiguration& uc, const ultramodern::renderer::GraphicsConfig& cfg, uint32_t window_height) {
     uc.graphicsAPI = to_rt64_api(cfg.api_option);
     uc.developerMode = cfg.developer_mode;
@@ -246,6 +313,11 @@ public:
         apply_config(app_->userConfig, config_, window_height_);
         app_->userConfig.developerMode = developer_mode;
         app_->enhancementConfig.textureLOD.scale = g_full_texture_detail;
+        apply_latency(app_->enhancementConfig, g_latency);
+        apply_test_overrides(*app_);
+        if (tgo::latency::g_enabled) {
+            RT64::SetRenderHookPresent(&latency_present_hook);
+        }
 
 #if defined(_WIN32)
         const uint32_t thread_id = window_handle.thread_id;
@@ -265,11 +337,17 @@ public:
             // RT64 desactive le MSAA si la carte graphique ne gere pas le nombre d'echantillons demande, et
             // l'ignore sans modifier userConfig si elle ne gere pas les positions d'echantillons.
             disable_unsupported_msaa();
+#if defined(_WIN32)
+            if (tgo::latency::g_enabled && chosen_api == UmApi::D3D12) {
+                g_latency_swap_chain = static_cast<plume::D3D12SwapChain*>(app_->swapChain.get())->d3d;
+            }
+#endif
             if (app_->userConfig.antialiasing != to_rt64_msaa(config_.msaa_option)) {
                 std::fprintf(stderr, "[tgo] MSAA demande non gere par la carte graphique : desactive\n");
             }
             applied_resolution_scale_ = g_resolution_scale;
             applied_texture_detail_ = g_full_texture_detail;
+            applied_latency_ = g_latency;
             tgo::game_menu::attach(app_->device.get(), app_->swapChain.get(),
                 chosen_api == UmApi::D3D12 ? 0 : chosen_api == UmApi::Vulkan ? 1 : -1, tgo::platform::sdl_window());
             if (!g_texture_dump_directory.empty()) {
@@ -290,7 +368,8 @@ public:
     bool update_config(const ultramodern::renderer::GraphicsConfig& old_config,
                        const ultramodern::renderer::GraphicsConfig& new_config) override {
         // Multiple de resolution fixe et nettete des textures : hors de GraphicsConfig (menu en jeu).
-        const bool extras_changed = applied_resolution_scale_ != g_resolution_scale || applied_texture_detail_ != g_full_texture_detail;
+        const bool extras_changed = applied_resolution_scale_ != g_resolution_scale || applied_texture_detail_ != g_full_texture_detail
+            || applied_latency_ != g_latency;
         if (old_config == new_config && !extras_changed) {
             return false;
         }
@@ -298,6 +377,11 @@ public:
         if (applied_texture_detail_ != g_full_texture_detail) {
             applied_texture_detail_ = g_full_texture_detail;
             app_->enhancementConfig.textureLOD.scale = applied_texture_detail_;
+            app_->updateEnhancementConfig();
+        }
+        if (applied_latency_ != g_latency) {
+            applied_latency_ = g_latency;
+            apply_latency(app_->enhancementConfig, applied_latency_);
             app_->updateEnhancementConfig();
         }
         // Le changement d'API graphique exige de recreer le contexte : non gere ici.
@@ -334,6 +418,13 @@ public:
         }
         // Bascules de microcode en cours de liste (L3DEX2 fifo 2.06) : voir load_ucode_guard.
         install_hooks(app_->interpreter.get(), gbi);
+        if (tgo::latency::g_enabled) {
+            static uint64_t seq = 0;
+            tgo::platform::latency_display_list(++seq);
+            app_->processDisplayLists(app_->core.RDRAM, dl, 0, true);
+            tgo::latency::event("wl", static_cast<int64_t>(seq), static_cast<int64_t>(app_->state->workloadId));
+            return;
+        }
         app_->processDisplayLists(app_->core.RDRAM, dl, 0, true);
     }
 
@@ -343,6 +434,9 @@ public:
 
     void update_screen() override {
         tgo::platform::log_vi_regs_if_changed();
+        if (tgo::latency::g_enabled) {
+            tgo::latency::event("vi", ultramodern::renderer::get_vi_regs()->VI_ORIGIN_REG);
+        }
         update_window_size();
         app_->updateScreen();
     }
@@ -402,6 +496,7 @@ private:
     bool valid_ = false;
     int applied_resolution_scale_ = 0;
     bool applied_texture_detail_ = false;
+    int applied_latency_ = 1;
 };
 
 } // namespace
@@ -412,6 +507,10 @@ void set_resolution_scale(int scale) {
 
 void set_full_texture_detail(bool enabled) {
     g_full_texture_detail = enabled;
+}
+
+void set_latency(int mode) {
+    g_latency = mode;
 }
 
 void set_texture_pack(const std::filesystem::path& path) {

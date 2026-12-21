@@ -147,6 +147,7 @@ void save_settings() {
     file.texture_detail = g_settings.texture_detail;
     file.aspect = g_settings.aspect;
     file.framerate = g_settings.framerate;
+    file.latency = g_settings.latency;
     file.fullscreen = g_settings.fullscreen;
     file.keyboard_player = g_settings.keyboard_player;
     file.volume = g_settings.volume;

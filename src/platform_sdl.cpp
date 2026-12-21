@@ -1,4 +1,5 @@
 #include "platform_sdl.hpp"
+#include "latency_probe.hpp"
 #if defined(TGO_HAS_RT64)
 #include "game_menu.hpp"
 #endif
@@ -199,6 +200,13 @@ void sample_inputs() {
         s[0].x = std::clamp(s[0].x + x, -1.0f, 1.0f);
         s[0].y = std::clamp(s[0].y + y, -1.0f, 1.0f);
     }
+    if (tgo::latency::g_enabled) {
+        static PadState last{};
+        if (s[0].buttons != last.buttons || s[0].x != last.x || s[0].y != last.y) {
+            last = s[0];
+            tgo::latency::event("in", s[0].buttons, static_cast<int64_t>(s[0].x * 100.0f), static_cast<int64_t>(s[0].y * 100.0f));
+        }
+    }
     std::lock_guard lock{ g_pad_mutex };
     for (int slot = 0; slot < kMaxPlayers; slot++) {
         g_pads[slot] = s[slot];
@@ -225,6 +233,9 @@ bool get_input(int controller_num, uint16_t* buttons, float* x, float* y) {
     *buttons = g_pads[controller_num].buttons;
     *x = g_pads[controller_num].x;
     *y = g_pads[controller_num].y;
+    if (tgo::latency::g_enabled && controller_num == 0) {
+        tgo::latency::event("rd", *buttons, static_cast<int64_t>(*x * 100.0f), static_cast<int64_t>(*y * 100.0f));
+    }
     return true;
 }
 
@@ -487,6 +498,7 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
         return nullptr;
     }
     init_test_pads();
+    tgo::latency::init();
     open_controllers();
     g_start_time = std::chrono::steady_clock::now();
     return nullptr;
@@ -516,6 +528,9 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
 }
 
 void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
+    if (tgo::latency::g_enabled) {
+        tgo::latency::main_loop_tick();
+    }
     if (!g_start_done && g_vi_count.load() >= g_start_min_vis) {
         g_start_done = true;
         if (g_start_hook != nullptr) {
@@ -609,6 +624,7 @@ void update_gfx(ultramodern::gfx_callbacks_t::gfx_data_t) {
         }
         g_quit_requested = false;
         g_auto_quit_ms = 0;
+        tgo::latency::finish();
         ultramodern::quit();
     }
 }
@@ -692,6 +708,59 @@ void count_presented_frame() {
     }
     previous = now;
     g_presented.fetch_add(1, std::memory_order_relaxed);
+}
+// Mesure de latence : position du curseur de menu au changement de selection, puis premiere display list ou il a bouge.
+std::atomic<uint32_t> g_cursor_obj{0};
+uint32_t g_cursor_pos[2]{};
+std::mutex g_cursor_mutex;
+void latency_cursor_changed(uint8_t* rdram, uint32_t obj) {
+    std::lock_guard lock{ g_cursor_mutex };
+    std::memcpy(&g_cursor_pos[0], rdram + (obj - 0x80000000u), 4);
+    std::memcpy(&g_cursor_pos[1], rdram + (obj + 4 - 0x80000000u), 4);
+    g_cursor_obj.store(obj);
+    tgo::latency::event("cur", obj);
+}
+void latency_display_list(uint64_t seq) {
+    tgo::latency::event("dl", static_cast<int64_t>(seq));
+    const uint32_t obj = g_cursor_obj.load();
+    uint8_t* rdram = g_probe_rdram.load();
+    if (rdram != nullptr) {
+        // Scene du jeu (0 logos, 1 menus, 2 course) et images par VI (1 menus, 2 course) : reperes pour l'analyse.
+        static uint32_t last_scene = 0xFFFFFFFFu;
+        uint32_t scene;
+        float vis;
+        std::memcpy(&scene, rdram + (0x80118524u - 0x80000000u), 4);
+        std::memcpy(&vis, rdram + (0x800521F4u - 0x80000000u), 4);
+        if (scene == 2) {
+            // Course : rotation de la camera du joueur 1 (reaction au volant, analyse hors ligne).
+            float cam[6];
+            uint32_t starting;
+            std::memcpy(cam, rdram + (0x801004D8u - 0x80000000u), sizeof(cam));
+            std::memcpy(&starting, rdram + (0x800EA7B4u - 0x80000000u), 4);
+            tgo::latency::event("cam", static_cast<int64_t>(seq), static_cast<int64_t>(cam[4] * 1e6f),
+                static_cast<int64_t>(cam[0] * 1e3f), static_cast<int64_t>(cam[2] * 1e3f));
+            if (starting != 0) {
+                tgo::latency::event("start", static_cast<int64_t>(seq), starting);
+            }
+        }
+        if (scene != last_scene) {
+            last_scene = scene;
+            tgo::latency::event("scn", scene, static_cast<int64_t>(vis));
+            std::printf("[latence] scene %u\n", scene);
+            std::fflush(stdout);
+        }
+    }
+    if (obj == 0 || rdram == nullptr) {
+        return;
+    }
+    std::lock_guard lock{ g_cursor_mutex };
+    uint32_t pos[2];
+    std::memcpy(&pos[0], rdram + (obj - 0x80000000u), 4);
+    std::memcpy(&pos[1], rdram + (obj + 4 - 0x80000000u), 4);
+    if (pos[0] != g_cursor_pos[0] || pos[1] != g_cursor_pos[1]) {
+        g_cursor_obj.store(0);
+        tgo::latency::event("cmv", static_cast<int64_t>(seq));
+    }
 }
 void count_display_list() {
     g_dl_count.fetch_add(1, std::memory_order_relaxed);
@@ -808,6 +877,9 @@ float read_f32(const uint8_t* rdram, uint32_t vram) {
 // jeu ne met 0x7C a jour qu'en fin d'animation : un appui avant la fin la renvoyait a la ligne de depart.
 // Position : x = 0x80 + 0x74 * ligne, y = 0x84 - 0x78 * ligne.
 extern "C" void tgo_menu_cursor_retarget(uint8_t* rdram, uint32_t obj) {
+    if (tgo::latency::g_enabled) {
+        tgo::platform::latency_cursor_changed(rdram, obj);
+    }
     if (read_f32(rdram, obj + 0x68) >= 1.0f) {
         return; // animation terminee : comportement d'origine
     }

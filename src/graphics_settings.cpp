@@ -82,6 +82,18 @@ bool parse_framerate(const char* text, int& out) {
     return true;
 }
 
+bool parse_latency(const char* text, Latency& out) {
+    if (std::strcmp(text, "normal") == 0)       out = Latency::Normal;
+    else if (std::strcmp(text, "reduced") == 0) out = Latency::Reduced;
+    else if (std::strcmp(text, "minimal") == 0) out = Latency::Minimal;
+    else return false;
+    return true;
+}
+
+const char* to_text(Latency value) {
+    return value == Latency::Normal ? "normal" : value == Latency::Minimal ? "minimal" : "reduced";
+}
+
 const char* to_text(AspectRatio value) {
     return value == AspectRatio::Expand ? "expand" : "original";
 }
@@ -117,6 +129,7 @@ bool save_graphics_settings(const std::filesystem::path& path, const GraphicsSet
     j["texture_detail"] = to_text(s.texture_detail);
     j["aspect"] = to_text(s.aspect);
     j["framerate"] = framerate_text(s.framerate);
+    j["latency"] = to_text(s.latency);
     j["texture_pack"] = s.texture_pack;
     j["fullscreen"] = s.fullscreen;
     j["keyboard_player"] = s.keyboard_player;
@@ -187,6 +200,7 @@ GraphicsSettings load_graphics_settings(const std::filesystem::path& path) {
     read_value(j, "texture_detail", parse_texture_detail, settings.texture_detail);
     read_value(j, "aspect", parse_aspect, settings.aspect);
     read_value(j, "framerate", parse_framerate, settings.framerate);
+    read_value(j, "latency", parse_latency, settings.latency);
     if (const auto it = j.find("texture_pack"); it != j.end() && it->is_string() && !it->get<std::string>().empty()) {
         settings.texture_pack = it->get<std::string>();
     }

@@ -1,0 +1,129 @@
+diff --git a/src/common/rt64_enhancement_configuration.cpp b/src/common/rt64_enhancement_configuration.cpp
+index 3d72a79..7bb28a9 100644
+--- a/src/common/rt64_enhancement_configuration.cpp
++++ b/src/common/rt64_enhancement_configuration.cpp
+@@ -11,6 +11,7 @@ namespace RT64 {
+         framebuffer.reinterpretFixULS = true;
+         presentation.mode = Presentation::Mode::SkipBuffering;
+         presentation.removeBlackBorders = true;
++        presentation.interpolationReserve = -1;
+         rect.fixRectLR = true;
+         rect.clampSpriteEdges = true;
+         f3dex.forceBranch = false;
+diff --git a/src/common/rt64_enhancement_configuration.h b/src/common/rt64_enhancement_configuration.h
+index 87022c6..ede4eb8 100644
+--- a/src/common/rt64_enhancement_configuration.h
++++ b/src/common/rt64_enhancement_configuration.h
+@@ -21,6 +21,11 @@ namespace RT64 {
+ 
+             Mode mode;
+             bool removeBlackBorders;
++
++            // Interpolated frames the present queue may still have to show from the previous workload when a new one is
++            // rendered before one of them is dropped. More frames absorb irregular arrival times, at the cost of latency.
++            // A negative value keeps half of the previous set.
++            int interpolationReserve;
+         };
+         
+         struct Rect {
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+index 7a5efc8..35a9a69 100644
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -443,6 +443,11 @@ namespace RT64 {
+                 presentTimestamp = nextTimestamp;
+                 swapChainValid = ext.swapChain->present(swapChainIndex, &waitSemaphore, 1);
+                 presentProfiler.logAndRestart();
++
++                RenderHookPresent *presentHook = GetRenderHookPresent();
++                if (presentHook != nullptr) {
++                    presentHook(present.workloadId, uint32_t(i), uint32_t(framesToPresent));
++                }
+             }
+         }
+     }
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+index 382aaef..6e094ce 100644
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -238,6 +238,7 @@ namespace RT64 {
+ 
+         // Store the rate that was chosen for the configuration.
+         ext.sharedResources->targetRate = workloadConfig.targetRate;
++        workloadConfig.interpolationReserve = ext.sharedResources->enhancementConfig.presentation.interpolationReserve;
+ 
+ #   if RT_ENABLED
+         workloadConfig.raytracingEnabled = rtEnabled;
+@@ -1109,9 +1110,10 @@ namespace RT64 {
+                                 // Wait until the target has finished presenting if the alternate frame counter (used by the present queue) is making use of this target.
+                                 std::unique_lock<std::mutex> interpolatedLock(ext.sharedResources->interpolatedMutex);
+ 
+-                                // Only generate one less frame next time if the present queue is behind by more than half of the previous set. A smaller
+-                                // delay is expected and is what absorbs the variations in the arrival time of the workloads.
+-                                if ((targetIndex == 0) && ((prevFrameCounters.presented + ((prevFrameCounters.available + 1) / 2)) < prevFrameCounters.available)) {
++                                // Only generate one less frame next time if the present queue is behind by more than the reserve (by default half of the
++                                // previous set). A smaller delay is expected and is what absorbs the variations in the arrival time of the workloads.
++                                const uint32_t reserve = (workloadConfig.interpolationReserve >= 0) ? uint32_t(workloadConfig.interpolationReserve) : ((prevFrameCounters.available + 1) / 2);
++                                if ((targetIndex == 0) && ((prevFrameCounters.presented + reserve) < prevFrameCounters.available)) {
+                                     frameReduction = true;
+                                 }
+ 
+diff --git a/src/hle/rt64_workload_queue.h b/src/hle/rt64_workload_queue.h
+index bde2f03..83b1674 100644
+--- a/src/hle/rt64_workload_queue.h
++++ b/src/hle/rt64_workload_queue.h
+@@ -56,6 +56,7 @@ namespace RT64 {
+             float aspectRatioScale = 1.0f;
+             float extAspectPercentage = 1.0f;
+             uint32_t targetRate = 0;
++            int interpolationReserve = -1;
+             bool postBlendNoise = false;
+             bool postBlendNoiseNegative = false;
+         };
+diff --git a/src/rhi/rt64_render_hooks.cpp b/src/rhi/rt64_render_hooks.cpp
+index 2e60745..1b7257a 100644
+--- a/src/rhi/rt64_render_hooks.cpp
++++ b/src/rhi/rt64_render_hooks.cpp
+@@ -8,6 +8,7 @@ namespace RT64 {
+     static RenderHookInit *init = nullptr;
+     static RenderHookDraw *draw = nullptr;
+     static RenderHookDeinit *deinit = nullptr;
++    static RenderHookPresent *presentHook = nullptr;
+ 
+     RenderHookInit *GetRenderHookInit() {
+         return init;
+@@ -26,4 +27,12 @@ namespace RT64 {
+         draw = draw_;
+         deinit = deinit_;
+     }
++
++    RenderHookPresent *GetRenderHookPresent() {
++        return presentHook;
++    }
++
++    void SetRenderHookPresent(RenderHookPresent *present_) {
++        presentHook = present_;
++    }
+ };
+\ No newline at end of file
+diff --git a/src/rhi/rt64_render_hooks.h b/src/rhi/rt64_render_hooks.h
+index be01701..9741e8a 100644
+--- a/src/rhi/rt64_render_hooks.h
++++ b/src/rhi/rt64_render_hooks.h
+@@ -11,9 +11,16 @@ namespace RT64 {
+     using RenderHookDraw = void(RenderCommandList *list, RenderFramebuffer *swapChainFramebuffer);
+     using RenderHookDeinit = void();
+ 
++    // Called by the present thread right after each swap chain present, with the workload shown and the index of the frame
++    // among the frames generated for it (interpolation). Meant for latency measurements: null by default.
++    using RenderHookPresent = void(uint64_t workloadId, uint32_t frameIndex, uint32_t frameCount);
++
+     RenderHookInit *GetRenderHookInit();
+     RenderHookDraw *GetRenderHookDraw();
+     RenderHookDeinit *GetRenderHookDeinit();
+ 
+     void SetRenderHooks(RenderHookInit *init, RenderHookDraw *draw, RenderHookDeinit *deinit);
++
++    RenderHookPresent *GetRenderHookPresent();
++    void SetRenderHookPresent(RenderHookPresent *present);
+ };
