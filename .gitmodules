@@ -3,7 +3,9 @@
 	url = https://github.com/N64Recomp/N64Recomp.git
 [submodule "external/RT64"]
 	path = external/RT64
-	url = https://github.com/rt64/rt64.git
+	url = https://github.com/Wakiry/rt64.git
+	branch = tgo-fixes
 [submodule "external/N64ModernRuntime"]
 	path = external/N64ModernRuntime
-	url = https://github.com/N64Recomp/N64ModernRuntime.git
+	url = https://github.com/Wakiry/N64ModernRuntime.git
+	branch = tgo-fixes

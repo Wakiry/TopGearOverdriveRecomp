@@ -9,8 +9,8 @@
 - La ROM appartient à l'utilisateur. Ne la télécharge jamais, ne la publie jamais, ne la commite jamais.
 - Les dossiers `baserom/`, `assets/`, `asm/` (sorties de splat) et `build/` doivent figurer dans `.gitignore`.
 - Ne modifie pas les sous-modules (`external/N64Recomp`, `external/N64ModernRuntime`, `external/RT64`). Signale-moi s'il faut en changer.
-  - **Exception validée** : `external/N64ModernRuntime` est forké localement, branche `tgo-fixes` (base e4342ae), pour corriger les bugs d'ultramodern. Modifications autorisées sur cette branche uniquement ; commits seulement sur ma demande. Le fork GitHub et l'URL dans `.gitmodules` seront faits quand le dépôt sera publié.
-  - **Exception validée (18/12/2026)** : `external/RT64` est forké localement, branche `tgo-fixes` (base d9817c6), pour ajouter L3DEX2 fifo 2.06 et `line3D`. Même règles : modifications sur cette branche uniquement, commits seulement sur ma demande. Ces forks sont maintenus par nous et resteront nos sous-modules (fork GitHub + URL dans `.gitmodules` à la publication ; tant que ce n'est pas fait, leurs commits n'existent qu'en local).
+  - **Exception validée** : `external/N64ModernRuntime` est forké localement, branche `tgo-fixes` (base e4342ae), pour corriger les bugs d'ultramodern. Modifications autorisées sur cette branche uniquement ; commits seulement sur ma demande. Fork GitHub : https://github.com/Wakiry/N64ModernRuntime (branche `tgo-fixes`, remote `origin` ; l'original est le remote `upstream`).
+  - **Exception validée (18/12/2026)** : `external/RT64` est forké localement, branche `tgo-fixes` (base d9817c6), pour ajouter L3DEX2 fifo 2.06 et `line3D`. Même règles : modifications sur cette branche uniquement, commits seulement sur ma demande. Ces forks sont maintenus par nous et restent nos sous-modules. Fork GitHub : https://github.com/Wakiry/rt64 (branche `tgo-fixes`, remote `origin` ; l'original est `upstream`). Un nouveau commit d'un fork doit être poussé sur son fork avant le push du dépôt principal qui le référence.
 
 - Ne fais aucun commit ni push sans ma demande explicite.
 - Tous les messages de commit, les releases et le changelog sont rédigés **en anglais**.
@@ -30,7 +30,7 @@
   - `decomp/tools/` : scripts communs (vérification des SHA-1, portage des symboles entre versions).
 - `recomp/versions/<ver>/` : TOML N64Recomp par version ; `recomp/patches/` : patches écrits par **nom de symbole**, jamais par adresse.
 - `src/` : code PC (runtime, intégration RT64). `notes/` : logs et rapports des sous-agents.
-- Dépôt **local uniquement** : aucun remote GitHub tant que je ne le demande pas.
+- Dépôt GitHub : https://github.com/Wakiry/TopGearOverdriveRecomp (public, licence GPL-3.0, depuis le 21/12/2026). Push seulement sur ma demande, jamais de release sans mon accord.
 
 ## Versions de ROM connues
 | Version | Code | Rév. | SHA-1 | Fichier |
@@ -174,4 +174,4 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - **Petit launcher** : fait, voir « En cours ».
   - Configuration des contrôles (remappage clavier/manette, AZERTY), menus hôte (options graphiques, audio, contrôles).
 - **Partage avec les amis de l'utilisateur** (chacun a sa ROM) : liste des fichiers, points à régler et plan dans `notes/partage.md`. Ne jamais donner `userdata/` (copie de la ROM).
-- **Publication** : création du dépôt GitHub ; forks GitHub de N64ModernRuntime et RT64 et mise à jour de l'URL dans `.gitmodules` ; proposition des correctifs ultramodern en amont (PR).
+- **Publication** : dépôt et forks publiés le 21/12/2026 (`.gitmodules` pointe vers les forks, branche `tgo-fixes`). Restent : première release GitHub et soumission à RecompLauncher (`notes/release.md`), proposition des correctifs ultramodern en amont (PR).
