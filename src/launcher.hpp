@@ -17,7 +17,7 @@ struct Context {
     std::filesystem::path settings_file;                     // userdata/graphics.json
     std::optional<std::filesystem::path> detected_rom;       // ROM trouvee dans baserom/
     std::function<bool(const std::filesystem::path&)> rom_ok; // verification SHA-1 d'une ROM choisie
-    std::filesystem::path executable;                        // tgo_eu.exe (relance pour l'extraction des textures)
+    std::filesystem::path executable;                        // TopGearOverdriveRecomp.exe (relance pour l'extraction des textures)
 };
 
 enum class Result { Play, Quit };

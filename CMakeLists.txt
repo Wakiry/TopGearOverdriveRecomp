@@ -8,7 +8,8 @@
 # Disposition multi-versions :
 #   recomp/versions/<ver>/generated/   C produit par N64Recomp (non versionne)
 #   tgo_recomp_<ver>                   bibliotheque statique du C genere
-#   tgo_<ver>                          executable (une version par executable :
+#   tgo_<ver>                          executable TopGearOverdriveRecomp.exe pour la premiere version de
+#                                      TGO_VERSIONS, TopGearOverdriveRecomp-<VER>.exe pour les autres (une version par executable :
 #                                      les symboles func_XXXXXXXX des differentes
 #                                      versions ne peuvent pas cohabiter).
 #   src/versions/<ver>/                description de la version (hash, overlays)
@@ -214,7 +215,15 @@ function(tgo_add_executable ver)
         # Application fenetree : pas de console noire au double-clic ; main() reste le point d'entree.
         target_link_options(${target} PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
     endif()
+    list(GET TGO_VERSIONS 0 first_ver)
+    if (ver STREQUAL first_ver)
+        set(exe_name "TopGearOverdriveRecomp")
+    else()
+        string(TOUPPER "${ver}" ver_upper)
+        set(exe_name "TopGearOverdriveRecomp-${ver_upper}")
+    endif()
     set_target_properties(${target} PROPERTIES
+        OUTPUT_NAME "${exe_name}"
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     # DLL a cote de l'executable : SDL2 (+ dxcompiler/dxil pour RT64 sous D3D12).
     set(dlls "${TGO_SDL2_DIR}/lib/x64/SDL2.dll")

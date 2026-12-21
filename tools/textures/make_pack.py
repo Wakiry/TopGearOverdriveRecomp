@@ -1,8 +1,8 @@
 """Fabrique un pack de textures RT64 a partir des textures extraites par le jeu.
 
-1. Extraire :  tgo_eu.exe --dump-textures <dump>       (jouer les pistes voulues)
+1. Extraire :  TopGearOverdriveRecomp.exe --dump-textures <dump>       (jouer les pistes voulues)
 2. Fabriquer : py tools/textures/make_pack.py <dump> <pack> [--upscaler <realesrgan-ncnn-vulkan.exe>]
-3. Utiliser :  tgo_eu.exe --texture-pack <pack>        (ou copier le pack dans userdata/textures/)
+3. Utiliser :  TopGearOverdriveRecomp.exe --texture-pack <pack>        (ou copier le pack dans userdata/textures/)
 
 Sans --upscaler, l'agrandissement est un simple filtre Lanczos (essai de la chaine, sans IA).
 Les images produites derivent de la ROM : ne pas les publier ni les committer. Necessite Pillow et numpy.

@@ -1,6 +1,6 @@
 // Top Gear Overdrive - point d'entree PC (librecomp + ultramodern).
 //
-// Usage : tgo_<ver> [rom | --game <rom>] [--null-renderer] [--api auto|d3d12|vulkan]
+// Usage : TopGearOverdriveRecomp [rom | --game <rom>] [--null-renderer] [--api auto|d3d12|vulkan]
 //                   [--quit-after <ms>] [--userdata <dossier>] [--no-dialogs] [--timing-log]
 //                   [--resolution auto|original|2x|3x|4x|6x|8x] [--supersampling 1|2|4] [--msaa off|2|4|8]
 //                   [--texture-detail original|full] [--texture-pack <dossier|fichier.rtz>|off]
@@ -287,7 +287,7 @@ fs::path executable_path() {
     }
     return fs::path(buf);
 #else
-    return executable_dir() / "tgo_eu";
+    return executable_dir() / "TopGearOverdriveRecomp";
 #endif
 }
 

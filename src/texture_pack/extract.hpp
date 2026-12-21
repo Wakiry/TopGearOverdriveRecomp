@@ -1,6 +1,6 @@
 // Extraction des textures de tout le jeu (version EU) sans y jouer, pour fabriquer le pack HD (make_pack.hpp).
 // Portage de tools/textures/extract_all.py, sans Python ni pilotage d'un autre processus :
-//  - cote enfant : tgo_eu.exe --extract-task <nom> --dump-textures <dossier> ; un thread du jeu pilote la partie
+//  - cote enfant : TopGearOverdriveRecomp.exe --extract-task <nom> --dump-textures <dossier> ; un thread du jeu pilote la partie
 //    (entrees simulees du joueur 1, ecritures dans la RDRAM : jamais dans la ROM), puis ferme le jeu ;
 //  - cote launcher : extract_all lance plusieurs enfants en parallele et reunit leurs textures.
 // Les images produites derivent de la ROM : ne pas les publier.
@@ -26,7 +26,7 @@ int finish_extract_task();
 
 // --- Launcher ---
 struct ExtractOptions {
-    std::filesystem::path exe;   // tgo_eu.exe
+    std::filesystem::path exe;   // TopGearOverdriveRecomp.exe
     std::filesystem::path rom;
     std::filesystem::path dump;  // textures reunies (PNG + .tile.json + .tmem)
     int jobs = 4;                // instances du jeu en parallele

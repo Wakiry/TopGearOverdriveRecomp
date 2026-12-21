@@ -55,12 +55,12 @@
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
 - Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
-- Pack HD fabriqué par l'exe (sans Python) : bouton « Créer le pack HD… » du launcher, ou `tgo_eu.exe --make-texture-pack` (extraction dans `userdata/textures-extraites/`, pack dans `userdata/textures/`) ; `--extract-all <dossier>` pour l'extraction seule, `build\bin\tgo_make_pack.exe <extraction> <pack>` pour l'assemblage seul ; Real-ESRGAN copié dans `build/bin/realesrgan/` au build
+- Pack HD fabriqué par l'exe (sans Python) : bouton « Créer le pack HD… » du launcher, ou `TopGearOverdriveRecomp.exe --make-texture-pack` (extraction dans `userdata/textures-extraites/`, pack dans `userdata/textures/`) ; `--extract-all <dossier>` pour l'extraction seule, `build\bin\tgo_make_pack.exe <extraction> <pack>` pour l'assemblage seul ; Real-ESRGAN copié dans `build/bin/realesrgan/` au build
 - Pack IA : chargé d'office depuis `build/bin/userdata/textures/` (copie de `build/textures-ia/`, à recopier après chaque nouvelle fabrication) ; `--texture-pack off` pour les textures d'origine
 - Manettes : jusqu'à 4, joueurs attribués dans l'ordre de branchement ; clavier = joueur 1, `--keyboard-player 1|2|3|4` ou F5 à F8 en cours de partie.
 - Launcher : s'ouvre quand le jeu est lancé sans option (double-clic), si `"launcher": true` dans `graphics.json` ou si Maj est enfoncée ; `--launcher` le force, `--no-launcher` l'empêche. Plein écran : `--fullscreen`/`--windowed`, F11 en jeu
 - Release Windows : `py tools/release/package.py <version>` → `build/release/TopGearOverdriveRecomp-v<version>-Windows-x64.zip` (+ `-symbols.zip`), avec `recomplauncher.json`, runtime VC, Real-ESRGAN et licences ; détail `notes/release.md`
-- Lancer le jeu : `build\bin\tgo_eu.exe` (ROM lue dans `baserom/`, ou celle choisie dans le launcher, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
+- Lancer le jeu : `build\bin\TopGearOverdriveRecomp.exe` (ROM lue dans `baserom/`, ou celle choisie dans le launcher, vérifiée par SHA-1) ; `--timing-log` affiche chaque seconde VI, display lists, échantillons audio et chronos de course lus en RDRAM
 
 ## Règles techniques acquises
 - splat : toute frontière de subsegment .text doit être alignée sur 16 octets (sinon `as` insère du padding et la ROM ne matche plus).
@@ -70,10 +70,10 @@
 - Aucun overlay de code : tout le code est dans le segment `main`.
 
 ## Tests en jeu (à faire par l'utilisateur)
-Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\tgo_eu.exe` (`--timing-log` pour les mesures).
+Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\TopGearOverdriveRecomp.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- [ ] **Release 0.1.0** (`build/release/`, voir `notes/release.md`) : décompresser le zip dans un dossier neuf, double-clic sur `tgo_eu.exe` → launcher **sans fenêtre de console noire** ; « Choisir la ROM… », Jouer, une course. Si possible sur un autre PC (sans Visual Studio) ou celui d'un ami.
+- (aucun test en attente)
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -112,6 +112,7 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 21/12/2026 : plusieurs manettes (Versus avec une manette par joueur, vibrations, débranchement et rebranchement).
 - ✅ 21/12/2026 : écran large à 2 joueurs en jouant.
 - ✅ 21/12/2026 : 3 et 4 joueurs, côtés de l'écran noirs : validé à la demande de l'utilisateur (pas assez de manettes pour jouer à 3-4) sur la foi du test de Claude avec des manettes virtuelles (écran large et `--aspect original`).
+- ✅ 21/12/2026 : release 0.1.0 (`TopGearOverdriveRecomp.exe`) décompressée dans un dossier neuf : launcher sans console, choix de la ROM, course. Sur le PC de l'utilisateur ; pas encore essayée sur un autre PC.
 
 ## Avancement
 Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
@@ -123,7 +124,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 4. **Compression** : LZ77 + 2 arbres de Huffman (`decompress` 0x8003CF18, c/compress.c). Outil `decomp/tools/tgo_decompress.py`, 53/53 ressources validées. MP3 brut 0x70AF20-0xBC8330, banque SFX 0xBC8330. Rapport `notes/decompress-eu.md`.
 5. **ELF + ROM identique** : `decomp/build.py` → `decomp/versions/eu/build/tgo_eu.elf` (5105 symboles), SHA-1 de la ROM reconstruite identique. Toolchain binutils 2.45 `mips64-elf-*` (libdragon, hors dépôt). Rapport `notes/elf-build-eu.md`.
 6. **Recompilation** : `recomp/versions/eu/tgo_eu.toml` → `recomp/versions/eu/generated/` (551 fonctions, 0 erreur ; renommages anti-conflit libc, 7 hooks d'attente active, 2 hooks AI). Rapport `notes/recomp-eu-pass1.md`.
-7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/tgo_eu.exe` (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
+7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/TopGearOverdriveRecomp.exe` (cible CMake `tgo_eu` ; exe nommé `tgo_eu.exe` jusqu'au 21/12/2026) (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
 8. **Fork N64ModernRuntime** : branche locale `tgo-fixes`, commit c4dab91 (`thread_queue_remove` + arrêt/join du thread timer avant libération de la RDRAM ; 13/13 arrêts en code 0). Diff `notes/patches/n64modernruntime-tgo-fixes.diff`, rapport `notes/ultramodern-fixes.md`. Option `TGO_ULTRAMODERN_THREADQUEUE_FIX` à OFF (fichier `src/runtime_fixes/thread_queue.cpp` conservé, inutilisé).
 9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Hooks AI retirés à l'étape 13.
 10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.

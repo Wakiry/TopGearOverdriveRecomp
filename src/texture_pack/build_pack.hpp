@@ -1,6 +1,6 @@
 // Fabrication complete du pack HD dans userdata : extraction (extract.hpp), agrandissement par IA et assemblage
 // (make_pack.hpp), puis remplacement de userdata/textures. Appele par le bouton du launcher et par
-// tgo_eu.exe --make-texture-pack. Les images produites derivent de la ROM : ne pas les publier.
+// TopGearOverdriveRecomp.exe --make-texture-pack. Les images produites derivent de la ROM : ne pas les publier.
 #pragma once
 
 #include <atomic>

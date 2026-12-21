@@ -1,6 +1,6 @@
 """Extrait les textures de tout le jeu (version EU) sans y jouer, pour make_pack.py.
 
-py tools/textures/extract_all.py <dump> [--exe <tgo_eu.exe>] [--rom <rom.z64>] [--jobs 6] [--only <taches>]
+py tools/textures/extract_all.py <dump> [--exe <TopGearOverdriveRecomp.exe>] [--rom <rom.z64>] [--jobs 6] [--only <taches>]
 
 Le jeu est lance plusieurs fois avec --dump-textures. Ce script ecrit dans la memoire du jeu lance (jamais dans la
 ROM) pour imposer a la demo automatique chaque combinaison piste/meteo, puis visite les menus, les courses du joueur,
@@ -268,7 +268,7 @@ def colors(game, _):
 def main():
     parser = argparse.ArgumentParser(description="Extraction des textures de tout le jeu (EU)")
     parser.add_argument("dump", type=Path)
-    parser.add_argument("--exe", type=Path, default=ROOT / "build/bin/tgo_eu.exe")
+    parser.add_argument("--exe", type=Path, default=ROOT / "build/bin/TopGearOverdriveRecomp.exe")
     parser.add_argument("--rom", type=Path, default=ROOT / "baserom/Top Gear Overdrive (Europe).z64")
     parser.add_argument("--jobs", type=int, default=6, help="instances du jeu en parallele")
     parser.add_argument("--only", help="noms de taches separes par des virgules (sinon toutes)")

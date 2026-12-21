@@ -12,7 +12,7 @@ Requirements
   Expected SHA-1 (.z64): bad781b7a3fe73a0127223cd807fafbc4007dccf
 
 Play
-1. Double-click tgo_eu.exe. The launcher opens.
+1. Double-click TopGearOverdriveRecomp.exe. The launcher opens.
 2. Click "Choisir la ROM..." and select your ROM (checked by SHA-1).
 3. Pick your settings and click "Jouer" (Enter or Start also work).
 Hold Shift while starting to reopen the launcher if you turned it off.
@@ -28,10 +28,10 @@ Files
   Never share this folder: it contains your ROM.
 
 Command line (optional)
-  tgo_eu.exe [--game <rom>] [--fullscreen|--windowed] [--resolution auto|original|2x|3x|4x|6x|8x]
-             [--supersampling 1|2|4] [--msaa off|2|4|8] [--framerate original|display|<n>]
-             [--aspect original|expand] [--texture-pack <folder|file.rtz>|off] [--no-launcher]
-  tgo_eu.exe --help lists every option.
+  TopGearOverdriveRecomp.exe [--game <rom>] [--fullscreen|--windowed] [--resolution auto|original|2x|3x|4x|6x|8x]
+                             [--supersampling 1|2|4] [--msaa off|2|4|8] [--framerate original|display|<n>]
+                             [--aspect original|expand] [--texture-pack <folder|file.rtz>|off] [--no-launcher]
+  TopGearOverdriveRecomp.exe --help lists every option.
 
 Licenses
 This program is distributed under the GNU General Public License v3 (it uses

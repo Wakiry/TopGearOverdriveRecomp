@@ -14,7 +14,7 @@
         }
     ],
     "start": {
-        "program": ["tgo_eu.exe"],
+        "program": ["TopGearOverdriveRecomp.exe"],
         "args": ["--game", "{input:game}"]
     },
     "saves": ["{data}/saves"]

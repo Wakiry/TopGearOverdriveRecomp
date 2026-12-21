@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "TopGearOverdriveRecomp"
 
-GAME_FILES = ["tgo_eu.exe", "SDL2.dll", "dxcompiler.dll", "dxil.dll"]
+GAME_FILES = ["TopGearOverdriveRecomp.exe", "SDL2.dll", "dxcompiler.dll", "dxil.dll"]
 # Microsoft Visual C++ runtime, deployed next to the exe (app-local, allowed by the Visual Studio redist list).
 VC_RUNTIME = ["msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll",
               "vcruntime140.dll", "vcruntime140_1.dll"]
@@ -150,7 +150,7 @@ def main():
                 z.write(full, os.path.join(folder, os.path.relpath(full, stage)))
     sym_zip = os.path.join(out_dir, f"{NAME}-v{args.version}-Windows-x64-symbols.zip")
     with zipfile.ZipFile(sym_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        z.write(os.path.join(bin_dir, "tgo_eu.pdb"), "tgo_eu.pdb")
+        z.write(os.path.join(bin_dir, "TopGearOverdriveRecomp.pdb"), "TopGearOverdriveRecomp.pdb")
 
     for path in (game_zip, sym_zip):
         print(f"[release] {os.path.basename(path)}  {os.path.getsize(path) / 1e6:.1f} Mo  sha256 {sha256(path)}")
