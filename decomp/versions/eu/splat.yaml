@@ -69,9 +69,9 @@ segments:
       - [0x1050, asm, game/main]  # asserts c/main.c
       - [0x8C30, asm, game/pad]  # asserts c/pad.c ; debut deduit (seul candidat aligne coherent avec les refs .data)
       - [0x9D50, asm, game/ren_n64]  # asserts c/ren_n64.c ; bourrage nop
-      - [0x129B0, asm, game/game]  # asserts ../c/game.c ; debut INCERTAIN (alternatives 0x80011870 / 0x80011C40)
+      - [0x12840, asm, game/game]  # asserts ../c/game.c ; debut 0x80011C40 : ses statiques D_800E9DF0/4/8 ne sont lues que par 0x80011C40, 0x80011DB0, 0x80011E34 (21/12/2026)
       - [0x14B60, asm, game/camera]  # asserts ../c/camera.c ; seul candidat aligne
-      - [0x187D0, asm, game/displayobj]  # asserts ../c/displayobj.c ; debut INCERTAIN (alternative 0x80017B80)
+      - [0x187D0, asm, game/displayobj]  # asserts ../c/displayobj.c ; debut confirme (0x80017B80 est appelee par camera seul)
       - [0x18D10, asm, game/logos]  # asserts c/logos.c ; seul candidat aligne
       - [0x1ACF0, asm, game/menu]  # asserts ../c/menu.c ; bourrage nop (peut inclure un autre fichier jusqu'a 0x8001AC10)
       - [0x209D0, asm, game/shop]  # asserts ../c/shop.c ; bourrage nop

@@ -1,0 +1,68 @@
+80018110	logos_build_dissolve_order	moyenne	parcourt les pixels d une image 320x240 dans un ordre LFSR et liste ceux qui passent un seuil glissant (ordre de desintegration du logo, passes terminees par 0)
+80018344	logos_accumulate_points	moyenne	construit le pinceau radial 5x5 (D_800E9E70) puis ajoute chaque point de la liste dans le tampon 16 bits D_800F8EA0
+80018550	logos_copy_to_texture	moyenne	recopie un rectangle du tampon 16 bits vers la texture 8 bits D_8011D7D8 (sature a 255, entrelacement TMEM des lignes impaires)
+800185E4	logos_erase_brush	moyenne	retire le pinceau 5x5 autour d un point du tampon 16 bits et met a jour la texture 8 bits
+8001870C	logos_particle_spawn	moyenne	prend un noeud libre du pool (1399 noeuds) et y range position et vitesse d une particule du logo
+8001875C	logos_build_dlists	moyenne	construit les deux display lists de l ecran des logos (bandes texturees plein ecran de 320 pixels)
+800189F0	logos_particles_update	moyenne	deplace les particules du logo (vent oscillant en cosinus, gravite) et libere celles sorties de l ecran 320x240
+80018BAC	logos_draw	moyenne	dessine l ecran des logos (appele par render_views selon la phase D_80053980)
+80019420	logos_paint_disc	moyenne	peint un disque degrade de 13x13 pixels dans une image RGBA5551, couleur choisie selon func_80008FA0 - CONFIRME en jeu : appelee pendant les logos du demarrage
+80019830	logos_init	haute	etat 0 du jeu, reserve les tampons des logos (message used memory up to), prepare le pool de particules et les display lists
+800199DC	logos_update	haute	etat 0 du jeu, phases des logos (desintegration en particules, fondus, musique), passage au menu en fin ou sur appui du bouton 0x20
+8001A0F0	menu_init	haute	etat 1 du jeu, initialise les menus et ouvre l ecran de depart selon le mode de la course precedente (D_800FC950)
+8001A2C8	menu_goto_screen	haute	change d ecran de menu (appel leave de l ancien, bascule de calque, curseur Menu Cursor si prevu, appel enter du nouveau)
+8001A44C	menu_main_enter	haute	ecran 0 enter, cree les objets Menu Title, Menu Main et cht smiley
+8001A6C4	menu_main_leave	moyenne	ecran 0 leave, supprime les objets du menu principal
+8001A754	menu_main_update	moyenne	ecran 0 update, fondu du smiley de triche et lancement de la demo automatique apres 300 unites sans entree (piste tiree de D_80054D84)
+8001A998	menu_players_enter	haute	ecrans 3 et 4 enter, cree le titre, Player number, More cont et cont#
+8001AC10	menu_players_update	moyenne	ecrans 3 et 4 update, nombre de joueurs = ligne + 1 (D_801008C0), message More cont si une manette manque (D_800F8B24)
+8001AD54	menu_players_leave	moyenne	ecrans 3 et 4 leave, fixe le mode (championnat ou course simple), charge voitures et ameliorations des joueurs, supprime les objets
+8001AFC4	menu_laps_enter	haute	ecran 10 enter, cree Title et Lap gfx (choix du nombre de tours)
+8001B198	menu_laps_update	moyenne	ecran 10 update, nombre de tours D_80118E20 = ligne x 2 + 1
+8001B1C8	menu_laps_leave	moyenne	ecran 10 leave, supprime les objets du choix des tours
+8001B240	menu_stat_bars_create	moyenne	cree la grille 4 x 12 sprites des barres de caracteristiques des voitures (D_800E9F18)
+8001B37C	menu_stat_bars_hide	moyenne	masque les 48 sprites des barres de caracteristiques
+8001B3C8	menu_stat_bars_delete	moyenne	supprime les 48 sprites des barres de caracteristiques
+8001B414	menu_stat_bars_update	moyenne	allume les segments des 4 barres selon les valeurs donnees, normalisees par le min et le max des 10 voitures (D_80053D90)
+8001B6F0	menu_rect_create	haute	cree un objet Rectangle (position, taille, couleur RGB)
+8001B7F8	menu_sprite_create	moyenne	cree un sprite d interface (objet type 6, image a0) a la position x y
+8001B85C	menu_car_select_enter	moyenne	ecrans 8 et 9 enter, choix de la voiture (modele 3D, barres de caracteristiques, couleurs par joueur)
+8001BE08	menu_car_select_leave	moyenne	ecrans 8 et 9 leave, libere le choix de la voiture
+8001BF10	menu_car_select_update	moyenne	ecrans 8 et 9 update, entrees des joueurs, rotation et couleurs de la voiture, barres de caracteristiques
+8001CD08	menu_track_select_enter	moyenne	ecrans 1 et 2 enter, choix du championnat ou de la piste (groupes D_80055190, niveau debloque D_80102A68)
+8001D290	menu_track_select_leave	moyenne	ecrans 1 et 2 leave, masque et supprime tous les objets de la liste courante
+8001D2E0	menu_track_select_update	moyenne	ecrans 1 et 2 update, deplacement dans les pistes, fixe les parametres de la course choisie
+8001DD48	menu_options_enter	haute	ecran 5 enter, cree Title, Select graphic et On/off
+8001E05C	menu_options_update	moyenne	ecran 5 update, bascule marche/arret (D_80102AC3) et mode graphique (D_80102AC4, 3 valeurs avec Expansion Pak sinon 2)
+8001E268	menu_options_leave	moyenne	ecran 5 leave, supprime les objets des options
+8001E350	menu_options_start_race	moyenne	ecran 11 enter, lance directement une course a 1 joueur sur la piste du groupe special D_800551B4 (mode 2, retour aux options) - CONFIRME en jeu : lance depuis Options le mode de jeu 2 (course d essai avec dialogue de reglage du son)
+8001E3F0	menu_options_race_leave	moyenne	ecran 11 leave, fonction vide
+8001E3F8	menu_pad_options_enter	haute	ecran 12 enter, cree Pad, Pad B, Pad Options, Cursor, Arrow, Next config et config#
+8001E7B8	menu_pad_options_leave	moyenne	ecran 12 leave, supprime les objets de la configuration de la manette
+8001E8C8	menu_pad_options_update	moyenne	ecran 12 update, choix et reaffectation des boutons de chaque joueur (D_80102AC6), retour aux reglages par defaut
+8001ECE4	menu_pad_arrow_point	moyenne	place la fleche sur le bouton de la manette correspondant au masque donne
+8001EE54	menu_confirm_enter	haute	ecran 6 enter, cree Title, Confirm et yes/no
+8001F0A0	menu_confirm_leave	moyenne	ecran 6 leave, supprime les objets de confirmation
+8001F130	menu_start_credits_race	moyenne	ecran 7 enter (4e choix du menu principal), lance une course sans joueur humain sur la piste D_800551BC (mode 4) - CONFIRME en jeu : 4e choix du menu principal = generique de fin sur une course sans joueur (renomme, etait start_ai_race)
+8001F1D4	menu_ai_race_leave	moyenne	ecran 7 leave, fonction vide
+8001F42C	menu_update	haute	etat 1 du jeu, musique, update de l ecran courant, boutons valider et retour, codes de triche, lancement de la course
+8001FC14	menu_cheat_apply	moyenne	applique le code de triche n (voitures speciales D_80102A71, championnats debloques D_80102A68, D_80101F40) puis sauvegarde
+8001FDD0	shop_colors_visibility_cb	moyenne	callback de l objet Colors, visible seulement sur la page des couleurs (D_800EA03C)
+8001FE08	shop_page_visibility_cb	moyenne	callback commun, objet visible seulement quand la page principale de la boutique est affichee (D_800EA034)
+8001FE40	shop_stat_bars_cb	moyenne	callback, met a jour les barres de caracteristiques de la voiture affichee
+8001FFDC	shop_rect_create	haute	cree un objet Rectangle de la boutique (assert dans c/shop.c)
+80020114	shop_color_picker_cb	moyenne	callback du nuancier, regle les deux couleurs de la voiture au stick (D_800EA054 et D_800EA058)
+80020498	shop_init	haute	etat 3 du jeu, cree les objets de la boutique (Bgd, Cursor, Colors, Cash, carValue, t, unkown car) et la voiture du premier joueur
+80020B58	shop_select_player	moyenne	passe au joueur suivant (ou au premier si a0 = -1), charge sa voiture et ses couleurs, recalcule la valeur
+80020CA0	shop_update	moyenne	etat 3 du jeu, boucle de la boutique (achats, voitures, couleurs, joueur suivant, depart de la course)
+80021A58	shop_compute_car_value	moyenne	valeur de la voiture = prix de base + moitie des ameliorations et nitros achetes, plus total avec l argent du joueur
+80021D80	shop_cursor_cb	moyenne	callback du curseur, deplacement entre les lignes, choix de la voiture et changement de modele
+8002211C	shop_unknown_car_label_cb	haute	callback de l objet unkown car, suit la position du modele de la voiture
+80022194	shop_cash_cb	haute	callback de l objet Cash, affiche l argent du joueur (D_800F5904)
+80022274	shop_car_value_cb	haute	callback de l objet carValue, affiche la valeur de la voiture (D_800EA04C)
+80022334	shop_total_cb	moyenne	callback de l objet t, affiche le total argent + valeur de la voiture (D_800EA050)
+80022440	shop_money_counter_update	moyenne	fait defiler un compteur d argent vers la valeur cible et l affiche
+800226A0	shop_price_cb	moyenne	callback des lignes a a e, affiche le prix de la ligne (3 ameliorations, nitro, voiture choisie)
+80022904	shop_nitro_count_cb	moyenne	callback de l objet f, affiche le nombre de nitros du joueur (D_800F590F, minimum 3)
+800229CC	shop_upgrade_level_cb	moyenne	callback des objets g, affiche le niveau de l une des 3 ameliorations (D_800F590C, D_800F590D, D_800F590E)
+80022B6C	shop_player_label_cb	moyenne	callback de l objet h, affiche le numero du joueur courant

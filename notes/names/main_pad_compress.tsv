@@ -1,0 +1,44 @@
+80000450	main_boot	haute	Point d entree C du jeu appele par entrypoint, efface la memoire haute, remplit les piles de 0xAA (sentinelles), copie deux modes VI, osInitialize puis cree et lance le thread idle
+800005DC	main_idle_thread	haute	Thread idle (id 1), cree les gestionnaires VI et PI, lance le thread d initialisation (id 3) puis boucle a priorite 0
+8000066C	main_init_thread	moyenne	Thread d initialisation (id 3), tables de segments, files de messages, copies ROM vers RAM des tables de depart, init des manettes, init du jeu, lancement des threads puis feu vert a la boucle principale
+800007F8	main_screen_transition	moyenne	Transition d ecran selon un code 0 a 5 (osViBlack, glissement de l image via les parametres de vi_retrace_update, attente de fin de glissement)
+800009CC	main_game_loop	haute	Boucle principale du jeu (thread id 7), verifie les sentinelles de pile (assert c/main.c), lit les manettes, mesure le temps, machine a etats des ecrans (course, victoire, menus), rendu et envoi des taches graphiques, arret sur __osShutdown
+80001520	main_shutdown	haute	Gestion du reset (pre-NMI), transition au noir, restaure les modes VI d origine, osViSetYScale 1.0, affiche shutdown puis boucle sans fin
+800015E0	main_transition_start	moyenne	Demarre une animation de glissement de l image (vitesse 1 sur duree, positions de depart et deltas lus en pile) pour vi_retrace_update
+80001658	main_transition_set_offset	moyenne	Fixe un decalage statique de l image (x y) sans animation, utilise pour remettre l image en place
+80001AF8	main_rsp_timer_thread	moyenne	Thread qui attend l evenement SP (fin de tache RSP) et memorise le temps RSP ecoule en images, affiche par l overlay de debug
+80001B44	main_rdp_done_thread	moyenne	Thread qui attend l evenement DP (fin du RDP), memorise le temps RDP, libere le drapeau tache graphique en cours et previent la boucle principale
+80001BB4	main_init_message_queues	haute	Cree les files de messages du jeu et les associe aux evenements SP, DP, VI et pre-NMI
+80001CF0	main_start_threads	haute	Cree et lance les threads RDP, RSP, boucle principale et retrace VI, puis remet l image a sa position
+80001E0C	main_game_init	moyenne	Initialisation du jeu, pools memoire, particules, table de services (res_load, etincelles, vibrations, sauvegarde, transitions) puis init des modules de jeu
+8000454C	main_object_setup_lights	moyenne	Pour un objet eclaire, calcule les directions des lumieres et ecrit dans la display list les commandes de lumieres (nombre, movemem) et de lookat, puis cherche les objets proches dans un rayon de 1200
+80005FAC	main_pads_to_input	haute	Convertit les boutons N64 des 4 manettes en actions du jeu et normalise les sticks (division par 80)
+800065CC	res_free_group	haute	Libere un groupe de ressources charge (Freeing group %d), desenregistre ses elements aupres du rendu
+80006768	res_entry_register_model	haute	exige l etat 4 (en attente) d une entree de ressource, la passe a 1 et enregistre son modele aupres du rendu (asm lu en entier)
+800067DC	main_init_light_colors	moyenne	Initialise les couleurs des lumieres par vue et par joueur et une table de 11 teintes degradees a partir de la couleur de la scene - CONFIRME en jeu : appelee a chaque changement de scene
+800069F8	main_mtx_pool_reset	moyenne	Remet a zero le compteur du pool de matrices de l image
+80006A04	main_mtx_alloc	moyenne	Alloue une matrice de 0x40 octets dans le pool de l image courante (au plus 0x180, assert sinon)
+80006A7C	main_cycles_to_frames	haute	Convertit une duree en cycles du compteur CPU en nombre d images a 60 Hz (cycles fois 60 divise par 46875000)
+8000753C	main_vi_apply_gamma	haute	Active ou desactive la correction gamma du VI (osViSetSpecialFeatures) selon le reglage du jeu
+80007664	main_debug_overlay	haute	Overlay de debug, affiche les temps CPU RSP RDP, polygones, objets, canaux audio et barres de performance
+80007954	main_debug_object_info	haute	Overlay de debug de l objet suivi (DObj, position, rotation, vitesse, etat, objet auxiliaire)
+80007BFC	main_debug_text_reset	haute	Remet a zero le numero de ligne du texte de debug
+80007C08	main_debug_print	haute	Ecrit une chaine de debug directement dans le framebuffer avec une petite police bitmap, ligne suivante a chaque appel
+80007D64	main_debug_perf_bars	moyenne	Dessine les barres de performance de debug (temps RSP, RDP, CPU, remplissage de la display list)
+80007EF0	main_debug_draw_bar	moyenne	Dessine une barre horizontale coloree dans le framebuffer, longueur proportionnelle a une duree
+80008030	pad_mutex_init	haute	Cree une file a un message et y depose un message, utilisee comme verrou
+8000806C	pad_mutex_lock	haute	Prend le verrou (osRecvMesg bloquant)
+8000808C	pad_mutex_unlock	haute	Rend le verrou (osSendMesg)
+800080AC	pad_rumble_thread	moyenne	Thread des vibrations, recoit les demandes et les ticks du timer, pilote les moteurs des Rumble Pak par manette, detecte branchement et retrait, s arrete au reset
+800083F8	pad_rumble_set	moyenne	Demande une vibration a une manette, intensite 0 a 1 convertie en cycle marche arret sur 8, duree en centiemes, message au thread des vibrations
+80008550	pad_rumble_pulse	moyenne	Demande une vibration de type impulsion (drapeau 0x02000000) a une manette, force 0 a 1 sur 16 niveaux - CONFIRME en jeu : appelee pendant la course (vibrations)
+80008654	pad_init	haute	Init des manettes, osContInit, verrous, osMotorInit par port, lance les threads de lecture et de vibration, timer periodique, detection de l EEPROM, renvoie le nombre de manettes
+800088A4	pad_lfsr64_step	moyenne	Fait avancer d un pas un registre a decalage 64 bits (polynome 0xA3000000 sur chaque moitie), sert a signer la sauvegarde
+80008910	pad_save_checksum	moyenne	Calcule la signature 64 bits des 0x90 octets de la sauvegarde et la range en globale
+800089B8	pad_eeprom_read	haute	Lit une zone de l EEPROM bloc de 8 octets par bloc (osEepromRead), taille multiple de 4 verifiee par assert
+80008A48	pad_eeprom_write	haute	Ecrit une zone de l EEPROM bloc de 8 octets par bloc (osEepromWrite), taille multiple de 4 verifiee par assert
+80008AD8	pad_save_load	haute	Charge la sauvegarde (load game %d), lit les deux copies en EEPROM, verifie l en-tete et la signature, copie la premiere valide
+80008D94	pad_save_write	haute	Ecrit la sauvegarde (saving game.), en-tete, signature eventuellement avancee de 0 a 2 pas, puis ecriture des deux copies en EEPROM
+80008FA0	pad_save_get_variant	haute	variante 0 a 2 de la sauvegarde codee dans sa signature, tiree a la creation (62, 31 et 6 pour cent), fixe le nombre de voitures debloquees (12, 13 ou 14) et la couleur du disque des logos
+80009020	pad_start_read	haute	Fixe la destination des etats manette et lance une lecture (osContStartReadData) puis reveille le thread de lecture
+80009064	pad_read_thread	haute	Thread de lecture des manettes, attend la fin de lecture SI, osContGetReadData et copie les manettes sans erreur dans la destination

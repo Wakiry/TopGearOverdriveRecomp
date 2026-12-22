@@ -101,13 +101,13 @@ renamed = [
 # Adresse - variable attendue - fonction
 [[patches.hook]]
 # 0x80000A14 - attend *(s32*)0x8006B34C != 0
-func = "func_800009CC"
+func = "main_game_loop"
 before_vram = 0x80000A14
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x8000099C - attend *(s8*)0x800525C0 >= 15 (compteur incremente par func_800016BC)
-func = "func_800007F8"
+func = "main_screen_transition"
 before_vram = 0x8000099C
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
@@ -119,7 +119,7 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x80006608 - attend *(s32*)0x800F8334 == 0
-func = "func_800065CC"
+func = "res_free_group"
 before_vram = 0x80006608
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
@@ -137,7 +137,7 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
 [[patches.hook]]
 # 0x800091B0 - attend *(s32*)0x800F8334 == 0
-func = "func_80009180"
+func = "ren_dlcache_defrag"
 before_vram = 0x800091B0
 text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 
@@ -164,6 +164,13 @@ text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
 func = "assert"
 before_vram = 0x800093E0
 text = "{ extern void tgo_game_assert(uint32_t, uint32_t); tgo_game_assert((uint32_t)ctx->r6, (uint32_t)ctx->r31); }"
+
+[[patches.hook]]
+# 0x8000615C - entree de res_load (a0 : groupe/type, a1 : index, a2 : destination) : diagnostic seulement
+# (TGO_RES_LOG=1, src/platform_sdl.cpp). Sert a relier chaque ressource a ce qui la charge.
+func = "res_load"
+before_vram = 0x8000615C
+text = "{ extern void tgo_res_load_log(uint32_t, uint32_t, uint32_t, uint32_t); tgo_res_load_log((uint32_t)ctx->r4, (uint32_t)ctx->r5, (uint32_t)ctx->r6, (uint32_t)ctx->r31); }"
 
 # ---------------------------------------------------------------------------
 # Corrections de comportement du jeu d'origine

@@ -1,0 +1,77 @@
+80009150	ren_dlcache_init	moyenne	Initialise le pool de cache des display lists d'objets (D_80083CC0, 0x4AFF0 octets, liste circulaire de blocs)
+80009180	ren_dlcache_defrag	haute	Si le cache est plein (D_8005264C) attend la fin du RSP, affiche « defrag cache » et libere tous les blocs (hook d'attente active du TOML)
+80009264	ren_dlcache_alloc	moyenne	Alloue un bloc du cache de DL pour un identifiant de modele, reprend les blocs non utilises depuis 2 images (LRU), signale le cache plein
+80009408	ren_build_glow_texture	moyenne	Calcule une texture d'intensite 64x64 en degrade radial (D_800CED00) a l'initialisation du rendu
+8000949C	ren_emit_texture_load	moyenne	Emet le chargement d'une texture en TMEM (settimg, settile, loadblock, settilesize, palette) d'apres un descripteur de texture
+80009C14	ren_build_object_dl	moyenne	Convertit un modele en display list F3DEX2 (vertex, tri1/tri2, textures, combine), appele deux fois par draw_object pour mesurer puis ecrire
+8000B43C	ren_set_scene_env	moyenne	Memorise la scene courante (D_80052654) et prepare deux petites DL setenvcolor/enddl avec la couleur lue en fin de palette - CONFIRME en jeu : appelee a chaque changement de scene
+8000B4E4	ren_set_render_flags	moyenne	Change l'etat RDP/RSP (pipesync, othermode, combine, geometry mode, fog) uniquement pour les bits qui different de l'etat courant D_800FC96C
+8000B958	ren_set_segment4	moyenne	Emet un moveword segment 4 (DB060010) avec l'adresse index x 0x60
+8000B98C	ren_set_mirror_mode	moyenne	Segment 9 et culling avant ou arriere selon l'image miroir (vue retroviseur), memorise dans D_80052620
+8000BA64	ren_palette_copy_opaque	haute	copie les 48 couleurs des palettes marquees 0x80 vers la variante demandee en forcant le bit alpha, code mort (asm lu en entier)
+8000BAF4	ren_tint_palette	moyenne	Fabrique une variante de palette (peinture de voiture) en reetalant la luminosite des couleurs entre deux teintes donnees
+8000BE7C	ren_depth_to_screen_z	moyenne	Convertit une profondeur de camera en valeur de Z ecran 0 a 0x7FFF (0 si trop proche)
+8000BF30	ren_headlights_light_vertices	haute	phares, ecrit l alpha des sommets d un objet selon leur distance a des points situes devant les vehicules proches, seulement si la meteo vaut 1 (nuit, verifie en jeu)
+8000C908	ren_setup_view_state	moyenne	Etat RDP et RSP de debut de vue (othermode, clip ratios, fog, cycle, blend) selon des drapeaux et le mode D_8005B5E8
+8000CD24	ren_model_unregister	moyenne	Libere les 3 entrees de la table de modeles d'un objet et leurs blocs du cache de DL
+8000CE2C	ren_model_register	moyenne	Reserve 3 entrees consecutives de la table de modeles (D_80077CC4, 0x1000 entrees) pour une ressource chargee et les initialise
+8000D0F4	ren_build_particle_textures	moyenne	Calcule deux petites textures 8x8 (degrade radial et blanc) a l'initialisation du rendu - CONFIRME en jeu : une fois a l initialisation du rendu
+8000D2C0	ren_init	moyenne	Initialisation du moteur de rendu avant course (textures calculees, feux d'artifice, table des modeles, cache de DL, traces)
+8000D324	ren_particles_begin	moyenne	Debut du dessin des particules (appel de la DL D_80053668, remise a zero de l'etat de texture), rappel D_80102174
+8000D388	ren_particle_load_texture	moyenne	Charge en TMEM la texture de particule demandee (switch sur l'index, settimg et settile), rappel D_80102178
+8000D73C	ren_set_viewport_params	moyenne	Memorise echelle et translation du viewport et rapports de projection pour les projections a l'ecran
+8000EEB0	ren_particles_end	moyenne	Fin du dessin des particules, restaure othermode et etat RSP, rappel D_80102180
+8000EF7C	ren_skidmarks_init	moyenne	Initialise la liste libre des 800 segments de traces de 0x30 octets et remet le temps a zero
+8000EFE4	ren_skidmarks_advance_time	moyenne	Ajoute le pas de temps a l'horloge double des traces (D_800DC7B0) - CONFIRME en jeu : appelee en continu dans toutes les scenes
+8000F000	ren_draw_skidmarks	moyenne	Dessine les segments de traces actifs en triangles textures apres la geometrie de la piste et recycle les plus vieux
+8000F6A0	ren_skidmark_add	moyenne	Ajoute un segment de trace sous une roue d'un vehicule et renvoie le nouveau segment (rappel D_8010216C appele par vehicle)
+8000FDF4	ren_rand	haute	Generateur pseudo-aleatoire congruentiel (x * 0x19660D + 0x3C6EF35F), renvoie les 16 bits hauts
+8000FE28	ren_fw_spawn_trail	haute	rappel de particule range par ren_fw_init, emet le gabarit D_800DCAE0 (traine de feu d artifice)
+8000FE54	ren_fw_spawn_trail_alt	haute	Rappel de particule qui emet une particule du gabarit D_800DCCA0 - CONFIRME en jeu : appelee pendant le feu d artifice de l arrivee
+8000FE78	ren_fw_emitter_remove	moyenne	Retire de la table des 30 emetteurs les entrees attachees a une particule
+8000FEA8	ren_fw_on_particle_end	moyenne	Rappel de fin de particule qui retire ses emetteurs
+8000FEC4	ren_fw_emitter_add	moyenne	Ajoute un emetteur (particule, gabarit, parametre) a la table des 30 emetteurs de feux d'artifice
+8000FF84	ren_fw_burst_ring	haute	Explosion de feu d'artifice en couronne avec emetteurs de traine - CONFIRME en jeu : feu d artifice de l arrivee
+80010148	ren_fw_random_color	moyenne	Tire une couleur au hasard parmi 7 (D_80053710)
+800101A8	ren_fw_burst_a	haute	Explosion de feu d'artifice variante A (gerbe de particules colorees) - CONFIRME en jeu : feu d artifice de l arrivee
+80010408	ren_fw_burst_b	haute	Explosion de feu d'artifice variante B - CONFIRME en jeu : feu d artifice de l arrivee
+8001065C	ren_fw_burst_c	haute	Explosion de feu d'artifice variante C - CONFIRME en jeu : feu d artifice de l arrivee
+80010884	ren_fw_rocket_explode	moyenne	Fin de fusee, son d'explosion a hauteur aleatoire puis une des trois explosions au hasard
+800109C8	ren_fw_rocket_explode_alt	moyenne	Variante de fin de fusee avec explosion en couronne possible
+80010B04	ren_fw_init	haute	Cree les gabarits de particules des feux d'artifice de victoire, appele apres « Starting Victory. »
+800110CC	ren_fw_update	haute	Lance les fusees et fait vivre les emetteurs pendant la sequence de victoire jusqu'a « done with fireworks »
+80011870	ren_begin_frame	moyenne	Debut d'image de rendu, incremente le compteur d'images D_80052648 et memorise la tache graphique courante
+80011898	ren_draw_waving_flag	moyenne	Dessine une grille de sommets ondulant au sinus du temps (drapeau anime probable) pour draw_hud_objects - CONFIRME en jeu : appelee dans les menus (scene 1)
+80011C40	game_init	moyenne	Initialise l'etat du jeu (structure D_800FFD10, pool de 350 objets de 0x90 octets, vues, file d'evenements)
+80011D14	game_reset_slot_tables	moyenne	remet a 0xFF deux tables 12 x 16 octets et a zero 12 demi-mots D_800FFD74, les deux tables ne sont lues nulle part
+80011DB0	game_event_post	moyenne	Ajoute un evenement (deux mots) a la file circulaire de 16 evenements, assert si elle deborde
+80011E34	game_event_pop	moyenne	Retire l'evenement le plus ancien de la file (0 si vide), renvoie le premier mot et ecrit le second
+80011EC4	game_object_create	moyenne	Alloue un objet de jeu de 0x90 octets dans le pool, le met a zero et renseigne type, index, nom et fonction de mise a jour
+80011F68	game_racer_add	moyenne	Ajoute un vehicule a la liste des concurrents (au plus 12)
+80011FE4	game_racer_index	moyenne	Renvoie l'index d'un vehicule dans la liste des concurrents, assert s'il est absent
+80012050	game_camera_create	haute	Cree un objet camera (nom « camera ») dans la table D_801004D8 avec sa fonction de mise a jour
+800120DC	game_views_reset	moyenne	Remet a zero la table des vues (4 x 0x24 octets) et leur nombre
+80012108	game_view_add	moyenne	Ajoute une vue (champ de vision 70 et rectangle a l'ecran) puis calcule sa projection, au plus 4
+80012228	game_view_set_fov	moyenne	Change le champ de vision d'une vue puis recalcule sa projection
+80012750	game_object_move	moyenne	Avance la position d'un objet selon sa direction, sa vitesse et le pas de temps
+800127C0	game_object_set_state	moyenne	Change l'etat d'un objet en memorisant l'etat precedent
+800127D0	game_object_state_changed	moyenne	Indique si l'etat d'un objet a change depuis le dernier appel et resynchronise
+800127F4	game_rand_seed	haute	Fixe l'index du tirage aleatoire par table
+80012804	game_rand	haute	Tirage pseudo-aleatoire dans une table de 256 valeurs 16 bits (D_80053750)
+80012848	game_memclear	haute	Met a zero une zone memoire (mots puis octets restants)
+80012898	game_objects_reset	moyenne	Rend tous les objets de jeu actifs au pool et vide les listes de concurrents et de cameras
+80012958	game_pad_update	moyenne	Met a jour l'etat d'une manette de joueur (appuis, relachements, durees de maintien, directions du stick)
+80012D3C	game_pad_add_buttons	haute	ajoute des bits au masque de boutons logiques d une manette, main_pads_to_input y traduit les boutons N64 (A 0x20, B 0x40, Z 0x800)
+80012D74	game_find_nearest_racer	moyenne	Cherche le concurrent le plus proche d'un objet, renvoie lui et sa distance
+80012E38	game_angle_approach	moyenne	Fait tourner un angle en degres vers une cible a vitesse limitee par le pas de temps, renvoie l'ecart restant
+80012F7C	game_angle_diff_deg	moyenne	Plus petit ecart entre deux angles en degres (modulo 360)
+80012FFC	game_gravity_drop	haute	chute due a la pesanteur (9,8) entre les pas t et t+1 a 30 par seconde, mise a l echelle et gardee comme minimum, code mort
+80013074	game_object_look_at	haute	oriente la rotation (+0xC) d un objet vers un point, code mort (asm lu en entier)
+800130C0	game_slot_clear	moyenne	met 0xFF dans D_800FFD8C[ligne][colonne], table jamais lue
+800130E0	game_objects_overlap	moyenne	Teste le recouvrement de deux objets par leurs spheres englobantes tirees de la table des modeles (sans appelant direct)
+80013214	game_view_compute_frustum	moyenne	Calcule la matrice de camera et les plans de decoupe d'une vue a partir de son objet camera - CONFIRME en jeu : appelee a chaque image
+80013440	game_sphere_in_view	moyenne	Teste si une sphere est dans le champ d'une vue (plans proche, lointain et lateraux)
+8001362C	game_cameras_update	moyenne	Met a jour les objets camera (position precedente, deplacement, fonction de mise a jour)
+800136C0	game_tick	moyenne	Une image de logique de jeu (mise a jour des objets puis visibilite)
+800136E4	game_objects_update	moyenne	Met a jour manettes, objets de jeu actifs (fonctions de mise a jour, liberations) et cameras
+80013B08	game_objects_cull	moyenne	Pour chaque vue calcule le frustum et marque les objets visibles - CONFIRME en jeu : appelee a chaque image

@@ -19,7 +19,7 @@ def main():
     print("|---|---|---|---|---|---|---|---|---|---|")
     for path in sys.argv[1:]:
         name = os.path.splitext(os.path.basename(path))[0]
-        out, rows = analyze(path, "x" if name.startswith("race") else "y")
+        out, rows = analyze(path, "x" if name.startswith(("race", "vs")) else "y")
         pp, pd = out["pipeline_dl_to_present"], out["pipeline_dl_to_display"]
         print(f"| {name} | {out['presses']} | {cell(out['rd'])} | {out['dl'] and round(out['dl']['med'], 1)} | {cell(out['pr0'])} | "
               f"{cell(out['disp0'])} | {cell(out['dispN'])} | {cell(stats([r['disp0'] - r['rd'] for r in rows if r.get('disp0') is not None]))} | {pp and round(pp['med'], 1)} | {pd and round(pd['med'], 1)} |")

@@ -107,5 +107,30 @@ Captures : `build/latency/shots/v_early_*`, `v_skip_*`, `v2_early_*`.
 `--framerate 60`, réglage par défaut : course 78,2 ms (lecture→affiché, contre 90,8), 60,0 images/s, 99,8 % des images
 tenues 4 rafraîchissements ; menus 45,3 ms (contre 55,0). Launcher : ligne « Latence — Réduite (conseillé) » affichée.
 
+## 3-4 joueurs, Vulkan, écran 60 Hz (22/12/2026)
+Écran actuel : 3840x2160 à 60 Hz (maximum annoncé par Windows), fenêtre, MSAA x4, `--framerate 60` sauf mention. 40 appuis
+par série (`build/latency/s5`). **Mesure différente des tableaux ci-dessus** : de la lecture par le jeu jusqu'à `present()`
+de RT64 (les statistiques DXGI d'affichage ne renvoient rien sur cet écran) ; ne pas comparer aux valeurs « affiché ».
+Médianes en ms :
+
+| Situation | `normal` | `reduced` | `minimal` |
+|---|---|---|---|
+| Menus, D3D12 | 44,4 | 39,8 | 34,3 |
+| Menus, Vulkan | 42,8 | 38,8 | 34,2 |
+| Course 1 joueur, D3D12 | 69,9 | 59,2 | 58,1 |
+| Course 1 joueur, Vulkan | 70,2 | 61,3 | 61,8 |
+| Versus 3 joueurs, D3D12 | 74,2 | 60,2 | 58,8 |
+| Versus 4 joueurs, D3D12 | 70,2 | 60,2 | 52,8 |
+| Versus 4 joueurs, Vulkan | 63,8 | 51,1 | 58,9 |
+| Course 1 joueur, cadence d'origine | 57,9 | 49,1 | - |
+| Versus 4 joueurs, cadence d'origine | 55,7 | 45,9 | - |
+
+- Le réglage garde son effet à 3-4 joueurs (−10 à −14 ms) et sous Vulkan (−9 à −13 ms en course). Les écarts entre
+  `reduced` et `minimal`, ou entre APIs, de moins de ~8 ms ne sont pas significatifs (une seule série).
+- Cadence : 60,0 présentations/s partout (59,9 au pire), 0 à 3 écarts de plus de 1,5 période par série.
+- Versus : manettes virtuelles, `run_latency.py --scenario versus --players N` (nouveau), écran partagé vérifié par capture ;
+  seule la manette 1 donne les coups de volant.
+
 ## Non testé
-Vulkan, autres cartes, écrans 60/144 Hz, G-Sync/FreeSync, 3-4 joueurs, menu Setup/Options.
+Écrans 144 Hz (l'écran actuel plafonne à 60 Hz), autres cartes, G-Sync/FreeSync, menu Setup/Options, instant d'affichage
+réel à 60 Hz.

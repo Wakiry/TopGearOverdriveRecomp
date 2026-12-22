@@ -4,7 +4,8 @@ Lance le jeu avec une manette virtuelle (TGO_TEST_PADS) et le journal de latence
 principal, puis envoie des appuis a des instants aleatoires :
   menu   stick haut/bas dans le menu principal (le curseur du jeu donne l'image ou il reagit) ;
   race   course (Car Select, A, A), accelerateur (B) tenu, coups de volant gauche/droite.
-Usage : py tools/latency/run_latency.py --label <nom> --scenario menu|race [--presses 40] [--out <dossier>]
+  versus   comme race, mais en Versus a --players joueurs (1 a 4), tous accelerateur tenu, coups de volant du joueur 1.
+Usage : py tools/latency/run_latency.py --label <nom> --scenario menu|race|versus [--players 4] [--presses 40] [--out <dossier>]
         [--env CLE=VALEUR ...] [-- <options du jeu>]
 Sorties : <out>/<nom>.csv (evenements) et <out>/<nom>.log (sortie du jeu). Analyse : analyze_latency.py.
 """
@@ -83,8 +84,9 @@ def presses(game, count, kind, name, values, hold, gap, on_half=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True)
-    ap.add_argument("--scenario", choices=["menu", "race"], required=True)
+    ap.add_argument("--scenario", choices=["menu", "race", "versus"], required=True)
     ap.add_argument("--presses", type=int, default=40)
+    ap.add_argument("--players", type=int, choices=range(1, 5), default=2)
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "latency"))
     ap.add_argument("--env", action="append", default=[])
     ap.add_argument("--seed", type=int, default=1)
@@ -106,6 +108,39 @@ def main():
         if args.scenario == "menu":
             # Bas puis haut : le curseur va et vient entre les deux premieres lignes.
             presses(game, args.presses, "axis", "ly", [32767, -32768], 0.12, (0.25, 0.5))
+        elif args.scenario == "versus":
+            for _ in range(args.players - 1):
+                game.cmd("attach")
+            time.sleep(1)
+            game.tap("axis", "ly", 32767)                       # Versus
+            time.sleep(1)
+            game.tap("button", "a", 1)
+            time.sleep(2)
+            for _ in range(args.players - 1):                  # nombre de joueurs
+                game.tap("axis", "ly", 32767)
+                time.sleep(1)
+            game.tap("button", "a", 1)
+            time.sleep(2)
+            game.tap("button", "a", 1)                          # nombre de tours
+            time.sleep(3)
+            for _ in range(30):                                 # voiture de chaque joueur, puis piste
+                if game.output_has("[latence] scene 2"):
+                    break
+                for n in range(1, args.players + 1):
+                    game.cmd(f"button {n} a 1")
+                    time.sleep(0.1)
+                    game.cmd(f"button {n} a 0")
+                    time.sleep(1.2)
+            if not game.wait_for("[latence] scene 2", 30):
+                print("course non atteinte", file=sys.stderr)
+                return 1
+            time.sleep(9)
+            for n in range(1, args.players + 1):
+                game.cmd(f"button {n} b 1")
+            time.sleep(2)
+            presses(game, args.presses, "axis", "lx", [-32768, 32767], 0.15, (0.3, 0.55))
+            for n in range(1, args.players + 1):
+                game.cmd(f"button {n} b 0")
         else:
             for _ in range(40):
                 if game.output_has("width=640"):

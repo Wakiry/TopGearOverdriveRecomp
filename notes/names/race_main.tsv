@@ -1,0 +1,58 @@
+8002C8B0	race_main_init	moyenne	initialisation au demarrage (appelee par main) - callbacks de scene D_8010215C/D_80102160, remise a zero des voitures et du championnat, chargement de la sauvegarde, volumes musique/effets, scene 0 ou 5
+8002CB44	race_main_set_scene	haute	change de scene (D_80118524 - 0 logos, 1 menu, 2 course, 3 boutique, 4 fin de saison, 5 erreur), libere les objets, coupe les sons 3D, arme D_800EA7B4
+8002CBF8	race_reset_cars	moyenne	efface les 12 fiches voiture (D_800F5900, pas 0x1EC), argent nul, 3 nitros, ordre par defaut, puis sauvegarde argent/nitro
+8002CCF0	race_scene_init	haute	initialisation de la scene course (scene 2) - chronos a zero, ciel Dome, voitures joueurs et adversaires, minicarte, compte a rebours Countdown, menu pause
+8002D408	race_setup_lighting	moyenne	eclairage de la piste (cas special saison 2 course 1 via func_80034FD0) puis direction du soleil depuis les donnees de piste (D_801021CC + 0x4000) - CONFIRME en jeu : une fois au debut de chaque course
+8002D494	race_set_sun_direction	moyenne	copie la direction du soleil dans D_80118508 et calcule le decalage des ombres (D_800FD870, D_80102A58), evenement 0xC
+8002D584	race_spawn_players	moyenne	cree les voitures des joueurs humains - en championnat la grille suit le classement D_80100884, sinon l'ordre des joueurs
+8002D744	race_spawn_opponents	moyenne	cree les voitures adversaires (place sur la grille, niveau D_8011D870 decroissant de 1)
+8002DA30	race_apply_car_stats	moyenne	calcule les caracteristiques de chaque voiture depuis la table des modeles D_80053D90 et ses ameliorations (+0xC, +0xD, +0xE), variation aleatoire pour l'IA
+8002DD9C	race_assign_car_paints	moyenne	attribue a chaque voiture une variante de peinture par modele (table D_801007A0, champ +0x34), evenement 0xF - CONFIRME en jeu : au debut de chaque course et a la selection
+8002DEF0	race_set_player_paint	moyenne	ecrit les deux couleurs de la voiture du joueur 1 dans D_801007A0 (menus et boutique), evenement 0xF - CONFIRME en jeu : appelee dans Car Select (choix de peinture)
+8002DF68	race_main_pre_update	moyenne	callback vide appele avant la mise a jour des objets (D_8010215C)
+8002DF70	race_main_update_scene	haute	repartiteur de scene par image - init de la nouvelle scene puis mise a jour (logos, menu, course, boutique, fin de saison, erreur), choix du menu pause, minuterie D_800F58CC
+8002E1BC	race_scene_update	haute	mise a jour de la course - tours, classement D_800F5952, arrivees, fin de course vers boutique ou fin de saison, sortie de la demo, bonus, sons 3D
+8002E83C	race_camera_input	moyenne	change de vue camera quand un joueur appuie sur sa touche camera (D_80102AD0), champ de vision 70 ou 90
+8002EA08	race_car_finish	moyenne	arrivee d'une voiture - prime selon la place (D_800551C0) et bonus, affichage Placed/Rank, resultats du championnat, camera de bord de piste
+8002EC54	race_error_scene_init	moyenne	initialisation de la scene 5 (objet error)
+8002ECC4	race_error_scene_update	moyenne	mise a jour de la scene 5 (evenement 9 seulement)
+8002ECE4	race_clear_car_models	haute	efface les 6 emplacements de modeles de voiture D_800F8B18, code mort
+8002ED08	race_load_car_models	moyenne	demande le chargement des modeles de voiture des n premiers emplacements D_800F8B18
+8002ED68	race_car_set_model	moyenne	remplace le modele d'une voiture (menus, boutique) - charge le modele, recalcule la hauteur depuis D_80053D90
+8002EE28	race_car_create	haute	cree une voiture (objet AI Player ou Player), position sur la grille, marqueur de minicarte et etat initial
+8002F6A4	race_car_hide	moyenne	pose le drapeau 0x4 sur une voiture et ses 4 objets lies (D_800F8CD8) - CONFIRME en jeu : appelee dans les apercus de piste et apres l arrivee
+8002F6F8	race_sound_reset	moyenne	coupe les 8 voix et vide les 32 sources sonores 3D (D_800EA7C0, pas 0x24)
+8002F798	race_sound_update	moyenne	mise a jour des sources sonores 3D (volume et panoramique par rapport a l'ecouteur D_80100510, attribution des 8 voix)
+8002FE18	race_sound_camera_distance	moyenne	distance minimale entre un point et les cameras actives
+8002FEDC	race_sound_stop_all	moyenne	coupe toutes les voix et libere les sources sonores 3D non persistantes (ouverture du menu pause)
+8002FF88	race_sound_play_3d	moyenne	alloue une source sonore 3D (effet, hauteur aleatoire si -1, position, volume), renvoie son indice ou -1
+800301D8	race_sound_set_pitch	moyenne	change la hauteur d'une source sonore 3D
+8003020C	race_sound_set_volume	moyenne	change le volume d'une source sonore 3D (entre 0 et 1)
+800302C4	race_car_set_track_pos	moyenne	enregistre le troncon et le segment de piste d'une voiture (D_800F5AB0, historique decale) - CONFIRME en jeu : appelee en continu pendant la course
+80030428	race_minimap_move	haute	deplace la minicarte de dx, dy, appelee par camera_hud_create quand D_80054D40 vaut 1
+80030458	race_minimap_create	haute	cree la minicarte (objet Map) et le marqueur du premier (lead), position selon le nombre de joueurs
+80030730	race_minimap_add_marker	haute	ajoute le marqueur d'une voiture sur la minicarte (objet Map Sym)
+800307E8	race_minimap_marker_update	moyenne	place un marqueur de minicarte selon la position de sa voiture
+80030888	race_sound_dialog_update	moyenne	dialogue de reglage du son en mode de jeu 2 (barres Sbar, SCur, Cur, volumes D_80102AC0 a D_80102AC2) - CONFIRME en jeu : mode de jeu 2 atteint depuis Options (reglages son, barres Sbar et SCur)
+80031080	race_sound_dialog_cursor_update	moyenne	place un curseur du dialogue de son par rapport a son objet parent (+0x8C) - CONFIRME en jeu : mode de jeu 2 atteint depuis Options
+800310A4	race_pause_menu_create	haute	cree le menu pause (Ex Dlg, Ex cur, Ex fx cur, Ex snd cur), objet D_800EAC44
+80031148	race_pause_menu_update	moyenne	mise a jour du menu pause - ouverture, choix, volumes musique et effets, arret des sons 3D
+800314E0	race_pause_menu_item_update	moyenne	mise a jour d'un curseur du menu pause (choix, volume effets, volume musique) - observe pendant la pause mais aussi en course normale (objets crees d avance)
+800316AC	race_update_pickups	moyenne	bonus ramasses sur la piste (D_801021CC + 0x47D8) - nitro ou argent, son 0x11, masque par tour D_800F5AAE
+80031A80	race_car_shadow_create	haute	cree l'ombre d'une voiture (objet Player Shadow)
+80031B04	race_car_shadow_update	moyenne	place l'ombre d'une voiture au sol selon le decalage du soleil
+80031FEC	race_season_summary_create	moyenne	ecran de fin de saison (objets SC, SS, cont, T par course, R, who)
+800325D0	race_season_icon_update	haute	animation d'une icone de resultat de l'ecran de fin de saison - CONFIRME en jeu : ecran de resultats a l arrivee de la course
+800326D4	race_show_finish_rank	haute	affiche la place a l'arrivee (Placed, Rank, suffixe ex) et la prime ($) en championnat
+800329BC	race_prize_money_update	haute	animation de l'affichage de la prime a l'arrivee - CONFIRME en jeu : affichage de la prime a l arrivee
+80032BB0	race_countdown_update	haute	compte a rebours du depart (objet Countdown, D_801026F4 de 3 a 0, son)
+80032D04	race_hud_set_number	moyenne	encode un nombre ou un temps (minutes, secondes, centiemes) en chiffres d'un objet texte
+800331F0	race_hud_number_width	moyenne	largeur d'un nombre affiche et remise a zero de l'iterateur D_800EAC4C
+80033294	race_hud_number_next_glyph	moyenne	glyphe suivant d'un nombre affiche (iterateur D_800EAC4C) - CONFIRME en jeu : appelee en continu pendant la course (compteurs du HUD)
+800332E0	race_hud_number_glyph	moyenne	glyphe et largeur du chiffre n d'un nombre affiche (separateurs de temps D_80055280 et de milliers D_800552A0)
+800334D8	race_save_wallets	moyenne	sauvegarde argent et nitros des 12 voitures dans D_80102700
+80033530	race_restore_wallets	moyenne	restaure argent et nitros des 12 voitures depuis D_80102700 (course recommencee)
+80033588	race_controls_set_default	moyenne	affecte les boutons par defaut d'un joueur (D_80102AC6, dont la touche camera D_80102AD0)
+800335F8	race_championship_reset	moyenne	remet a zero la progression du championnat (resultats D_80102A69, D_80102A68) et les commandes des 4 joueurs
+800336E4	race_season_end_init	moyenne	initialisation de la scene 4 (fin de saison) - ciel Dome, voitures placees, camera
+80033C98	race_season_end_update	moyenne	mise a jour de la scene 4 - resume de la saison, sauvegarde, puis course suivante ou boutique

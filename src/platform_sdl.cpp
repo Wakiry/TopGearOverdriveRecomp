@@ -929,3 +929,13 @@ extern "C" uint32_t tgo_transition_hregion(uint8_t* rdram, uint32_t hregion) {
     const uint32_t end = hregion & 0xFFFFu;
     return (end << 16) | end; // debut = fin : aucune colonne affichee
 }
+
+// Diagnostic : appele par le hook 0x8000615C (entree de res_load). TGO_RES_LOG=1 journalise chaque chargement de
+// ressource (groupe, index, destination, appelant) ; sans la variable, ne fait rien.
+extern "C" void tgo_res_load_log(uint32_t group, uint32_t index, uint32_t dest, uint32_t caller) {
+    static const bool enabled = std::getenv("TGO_RES_LOG") != nullptr;
+    if (enabled) {
+        std::fprintf(stderr, "[res] groupe %u index %u dest 0x%08X appelant 0x%08X\n", group, index, dest, caller);
+        std::fflush(stderr);
+    }
+}

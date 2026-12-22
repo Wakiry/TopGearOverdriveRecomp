@@ -1,0 +1,122 @@
+80013F60	camera_update_attached	haute	camera fixee au vehicule, sert a la vue arriere (R maintenu) et a la camera secondaire 0x80100568 en mode 6, non visible a l ecran
+800140D4	camera_update	moyenne	mise a jour d'une camera (creation du HUD, navigation, choix du mode par table de sauts)
+80014494	camera_reset_nav	moyenne	replace la camera sur le vehicule et recherche le noeud de piste le plus proche
+80014580	camera_init	moyenne	premier appel de l'objet camera (mode 6) puis rappel camera_update installe
+800145B8	camera_update_chase	moyenne	camera de poursuite derriere le vehicule (mode 0, distance selon la vitesse)
+80014988	camera_update_ground	moyenne	cherche la face de sol sous la camera et note les surfaces couvertes (drapeau 0x1000)
+80014BB4	camera_update_vehicle_view	haute	vue rapprochee du vehicule (modes 1 et 2), choisie avec C bas, verifie en jeu
+80014E60	camera_update_track_flyby	moyenne	camera qui suit le trace de la piste par noeuds a vitesse D_801000D0 (mode 4) - CONFIRME en jeu : mode 4 utilise a l arrivee de la course et dans les demos
+800154C4	camera_flyby_place	moyenne	place la camera de survol par rapport au vehicule et la fait viser - CONFIRME en jeu : appelee dans les demos avec la camera de survol
+80015774	camera_update_free	haute	camera libre pilotee a la manette (mode 3), A avance, B recule, stick tourne, Z prend la direction du soleil, verifie en jeu en forcant le mode
+800159D0	camera_update_fixed_lookat	moyenne	camera immobile qui vise le vehicule (mode 8) - CONFIRME en jeu : mode 8 utilise apres l arrivee de la course
+80015B24	camera_follow_smooth	haute	rapproche la camera de sa cible axe par axe, saut direct au-dela de 480, code mort
+80015D80	camera_smooth_angles	moyenne	rapproche les trois angles de la camera de leurs cibles (0x74-0x7C)
+80015DEC	camera_hud_create	haute	cree les elements du HUD (Position Slash, Lap text, Hud N20 1, Mph, Wrong way, Bonus, Tach 0, Gearbox, Lap time)
+80015FCC	camera_hud_tach_update	moyenne	rappel du compte-tours et de l'aiguille (Tach 0, Tach 1, Speedo Needle)
+8001624C	camera_hud_nitro_update	moyenne	rappel de la jauge de nitro (Hud N20 1, Hud N20 2, Nitr Num)
+800167E0	camera_hud_gear_update	moyenne	rappel de l'indicateur de rapport (Gearbox, image selon le rapport ou la marche arriere)
+800168A4	camera_hud_speed_update	moyenne	rappel de l'affichage de la vitesse (Mph, mph t)
+80016BD0	camera_hud_laptime_update	moyenne	rappel de l'affichage du temps au tour (Lap time)
+80016D34	camera_hud_lap_update	moyenne	rappel du compteur de tours (Lap text, Lap num, Max lap)
+80017108	camera_hud_position_update	moyenne	rappel de la position en course (Position Slash, Position number, Player count)
+80017518	camera_hud_wrong_way_update	moyenne	rappel de l'indicateur Wrong way (clignotement selon le sens du vehicule)
+800176D8	camera_hud_bonus_update	moyenne	rappel du compteur de bonus (Bonus, Bonus num)
+80017B80	camera_hud_update_visibility	moyenne	masque ou affiche un element du HUD selon le drapeau 0x8 du joueur
+80017BD0	dobj_visible_reset	moyenne	vide le champ de bits des modeles deja vus et la liste des modeles visibles
+80017BFC	dobj_visible_add_node	moyenne	ajoute a la liste visible les modeles d'un noeud de chemin (filtre optionnel, 255 au plus)
+80017D3C	dobj_visible_finish	moyenne	termine la liste des modeles visibles par -1 et la renvoie
+80017D6C	dobj_path_find_link	haute	cherche dans un chemin le lien partant d un noeud et rend le chemin et le noeud d arrivee, code mort
+80017E28	dobj_path_find_link_reverse	haute	cherche le noeud de depart du lien arrivant sur un noeud donne, code mort
+80017E98	dobj_find_nearest_path_node	moyenne	trouve le chemin et le noeud les plus proches d'un point
+8001803C	dobj_path_wrap_node	haute	ramene un indice de noeud dans le chemin (bouclage optionnel, sinon 0)
+80022C10	game2_credits_init	haute	choisit la liste des pages du generique (12 ou 22 pages selon D_80101F40) et remet la page a 0
+80022C5C	game2_credits_update	haute	avance le generique d'une page toutes les 210 unites de temps et cree son texte
+80022D24	game2_credits_spawn_text	haute	cree un objet par caractere d'une page du generique (lignes centrees, sequences ~ pour les symboles)
+80023080	game2_credits_char_update	moyenne	rappel d'un caractere du generique (animation et affichage)
+80033FD0	track_init_after_load	moyenne	preparation de la piste apres chargement (relocation des modeles, chemins, plans et sol des noeuds)
+80034FD0	track_tint_vertex_colors	haute	ajoute un decalage RGB borne aux couleurs du premier modele de la piste et copie deux couleurs en +0x4000 et +0x4004, seulement saison 2 course 1
+80035104	track_init_breakable_models	moyenne	prepare chaque modele de piste marque 0x1000000 (decoupe en faces independantes) - CONFIRME en jeu : une fois au debut de chaque course
+8003518C	track_split_model_faces	moyenne	enregistre chaque face d'un modele avec son centre dans D_80116E80 pour la casse - CONFIRME en jeu : une fois au debut de chaque course
+800356C8	track_update_animations	moyenne	fait tourner les modeles animes (drapeau 0x800) et avance les compteurs d'animation de la piste
+800358FC	track_build_visible_models	moyenne	construit la liste des modeles visibles depuis le noeud courant et ses voisins pour une vue
+80035C1C	track_model_in_view	moyenne	filtre de visibilite d'un modele par sa sphere englobante
+80035C94	track_object_is_visible	moyenne	teste si un objet figure dans une des trois listes de modeles visibles
+80035D7C	track_find_nearest_node	moyenne	trouve le noeud de chemin le plus proche devant un point et met a jour l'etat de navigation
+80036090	track_nav_update	moyenne	fait avancer l'etat de navigation d'un objet le long des noeuds de la piste - CONFIRME en jeu : appelee en continu pendant la course
+80036584	track_vector_to_node	moyenne	vecteur de l'objet vers le noeud suivant selon le sens de parcours
+800366D8	track_nav_take_link	moyenne	applique le lien de chemin correspondant au noeud courant (assert si absent)
+80036754	track_find_ground_height	moyenne	hauteur du sol sous un point parmi les modeles visibles d'un noeud, la plus proche en y
+8003697C	track_ground_height_on_face	moyenne	hauteur du sol sous un point sur une face connue (rayon vertical)
+80036AD4	track_raycast_section	moyenne	lance un rayon contre les modeles visibles d'un noeud et renvoie le premier impact - CONFIRME en jeu : appelee en continu pendant la course
+80036EBC	track_segment_hit_face	moyenne	intersection d'un segment avec une face connue, sort la normale et le materiau de la face
+80036FFC	track_vehicle_collide	moyenne	collisions d'un vehicule contre les modeles de la piste (murs, objets cassables) - CONFIRME en jeu : appelee en continu pendant la course
+80037698	track_vehicle_collision_points	moyenne	calcule les points de collision du vehicule pour les tests contre la piste - CONFIRME en jeu : appelee en continu pendant la course
+80037C90	track_shatter_model	moyenne	casse un modele en debris (un objet par face, vitesses aleatoires)
+800381C4	track_debris_update	moyenne	rappel d'un debris (rotation, gravite, frottement, duree de vie)
+80038304	track_grid_test	moyenne	lit le bit de la grille de piste (cases de 64 unites) sous un point
+800383F4	track_grid_count_around	moyenne	compte les cases marquees de la grille de piste autour d'un point (3x3)
+80038550	math_segment_clip_plane	moyenne	coupe un segment par un plan (point du plan, normale), remplace l'extremite situee derriere par l'intersection (inutilisee)
+80038684	math_face_contains_point_xz	moyenne	teste si un point est dans un triangle d'un modele en projection XZ (sommets tries par x, balayage)
+80038A68	math_ray_face_distance	moyenne	distance d'intersection d'un rayon avec une face d'un modele (plan puis test XZ), -1e6 si pas d'impact
+80038BD8	math_init	haute	initialise la pile de matrices (identite, profondeur 0) et le pointeur de la table des cosinus D_80116DE4
+80038C10	math_mtx_push	haute	empile la matrice courante D_800F90C8 (pile D_801027C8 de 8 matrices, assert profondeur)
+80038C7C	math_mtx_pop	haute	depile la matrice courante depuis D_801027C8 (assert profondeur)
+80038CE4	math_mtx_identity	haute	ecrit une matrice identite 4x4 float
+80038D38	math_mtx_copy	haute	copie une matrice 4x4 float (destination a0, source a1)
+80038DBC	math_mtx_mul	haute	multiplication de matrices 4x4 float (a0 x a1 vers a2, colonne w affine)
+800390DC	math_mtx_scale	moyenne	multiplie la matrice courante par une matrice d'echelle (x, y, z) (inutilisee)
+80039174	math_mtx_translate	haute	multiplie la matrice courante par une translation (x, y, z)
+800391F8	math_mtx_rotate_xyz	haute	rotation de la matrice courante d'un angle en degres autour des axes X, Y ou Z selon les drapeaux
+800393E0	math_mtx_mul_current	moyenne	multiplie la matrice courante par la matrice donnee (inutilisee)
+8003940C	math_mtx_load	haute	charge une matrice dans la matrice courante D_800F90C8
+80039450	math_mtx_load_identity	haute	remet la matrice courante a l'identite
+80039470	math_mtx_rotate_axis	haute	rotation de la matrice courante d'un angle en degres autour d'un axe quelconque (formule de Rodrigues)
+800395E8	math_point_transform_z	haute	composante z d'un point transforme par une matrice (avec translation)
+800396B4	math_segment_plane_intersect	haute	intersection segment-plan, renvoie 1 si t dans 0..1, sort le point et la longueur restante
+800397F4	math_vec_rotate	haute	transforme un vecteur par la partie 3x3 d'une matrice (sans translation)
+80039870	math_vec_cross	haute	produit vectoriel de deux vecteurs 3D
+800398D4	math_vec_dot	haute	produit scalaire de deux vecteurs 3D
+80039904	math_vec_sub	haute	soustraction de vecteurs 3D (a0 - a1 vers a2)
+80039938	math_vec_length	haute	norme d'un vecteur 3D
+80039970	math_vec_normalize	haute	normalise un vecteur 3D sur place et renvoie sa norme
+800399E8	math_vec_distance	haute	distance entre deux points 3D
+80039A38	math_vec_dist_sq_xz_unused	haute	carre de la distance entre deux points sur le plan XZ (doublon inutilise de math_vec_dist_sq_xz)
+80039A60	math_sqrtf	haute	racine carree float via sqrt.d (repli sur sqrt de la libm si NaN)
+80039A94	math_vec_dist_sq	haute	carre de la distance entre deux points 3D
+80039AD0	math_vec_dist_sq_xz	haute	carre de la distance entre deux points sur le plan XZ
+80039AF8	math_model_relocate	moyenne	reloge les pointeurs internes d'un modele charge (sommets, faces, tables optionnelles selon les drapeaux 0x3C)
+80039BE4	math_model_list_relocate	moyenne	reloge une liste de modeles (nombre, tableau de pointeurs) apres chargement
+80039C6C	math_model_floor_height	moyenne	hauteur du sol sous un point parmi les faces d'un modele dont la normale y depasse un seuil, la plus proche en y
+80039EC0	math_model_face_normals	moyenne	calcule la normale de chaque face d'un modele (inutilisee)
+80039F78	math_model_bounding_sphere	haute	sphere englobante d'un modele (methode de Ritter, centre en 0x28, rayon en 0x34)
+8003A524	math_model_list_bounding_sphere	moyenne	sphere englobante d'une liste de modeles (methode de Ritter, inutilisee)
+8003AA5C	math_plane_distance	haute	distance signee d'un point a un plan (point du plan, normale)
+8003AAA4	math_line_hits_sphere	haute	teste si une droite passe a moins du rayon d une sphere, code mort (asm lu en entier)
+8003AB70	math_segment_face_intersect	moyenne	intersection segment-face d'un modele avec rejet optionnel des faces de dos, sort le point d'impact
+8003ACC0	math_point_in_face_xz_angles	moyenne	teste si un point est dans une face en XZ par la somme des angles egale a 360 (inutilisee)
+8003AEE4	math_sin_deg	haute	sinus d'un angle en degres par table au dixieme de degre (D_800552E0)
+8003B014	math_cos_deg	haute	cosinus d'un angle en degres par table au dixieme de degre (pointeur D_80116DE4)
+8003B144	math_acos_deg	haute	arc cosinus en degres par tables interpolees (bords fins pres de -1 et 1)
+8003B2CC	math_angle_wrap_deg	haute	ramene un angle en degres dans 0..359.9 (assert)
+8003B3B4	math_point_in_face	moyenne	teste si un point est dans une face (plans des aretes avec tolerance, distance au plan optionnelle)
+8003B5F4	math_line_walk	moyenne	parcourt une ligne 2D en virgule fixe 16.16 et appelle une fonction pour chaque point (inutilisee)
+8003B76C	math_triangle_normal	haute	normale normalisee d'un triangle (produit vectoriel des aretes)
+8003B7E4	math_look_at_angles	moyenne	angles de tangage et de lacet pour viser un point depuis un autre
+8003B860	math_dir_to_angles	moyenne	convertit une direction en angles de tangage et de lacet (degres) selon les drapeaux
+8003B9C4	math_angles_to_dir	haute	convertit des angles de tangage et de lacet (degres) en vecteur direction unitaire
+8003BA40	math_ceil_unsigned	moyenne	arrondi a l'entier superieur d'un float positif (inutilisee)
+8003BB1C	math_hsv_to_rgb	haute	conversion teinte, saturation, valeur vers rouge, vert, bleu en float (secteurs de 60 degres)
+8003BC88	math_hsv_to_rgb8	moyenne	conversion TSV vers couleurs RGB 8 bits (teinte 0..1 multipliee par 360)
+8003C1CC	math_hermite	haute	interpolation cubique d'Hermite (deux valeurs, deux tangentes, t)
+8003C240	list_init_node_pool	haute	cree la liste libre et y place les 750 noeuds de D_800FD9E0
+8003C2C4	list_alloc	haute	alloue une des 8 listes doublement chainees (assert si aucune libre)
+8003C344	list_clear	haute	vide une liste (tete et queue a zero)
+8003C364	list_add_array	haute	ajoute count elements d'un tableau (base, pas) a une liste
+8003C3D8	list_add_data	haute	prend un noeud libre, y range la donnee et l'ajoute en tete de liste
+8003C49C	list_push_front	haute	insere un noeud en tete de liste
+8003C4EC	list_push_back	haute	insere un noeud en queue de liste
+8003C53C	list_pop_front	haute	retire le noeud de tete (assert si liste vide)
+8003C5B4	list_pop_back	haute	retire le noeud de queue
+8003C5EC	list_unlink	haute	retire un noeud quelconque d'une liste
+8003C64C	list_move_front	haute	deplace le noeud de tete d'une liste vers la tete d'une autre et renvoie sa donnee
+8003C688	list_move_node	haute	deplace un noeud d'une liste vers la queue d'une autre

@@ -1,0 +1,55 @@
+8003DD60	particle_type_init	moyenne	initialise un type de particule (couleur de depart et ecarts, vitesse de vieillissement 1/duree, gravite en 0x20, drapeaux en 0x36, rappel de fin de vie en 0x38)
+8003DE78	particle_vec3_copy	moyenne	copie un vecteur de 3 flottants (a1 vers a0), appelee par vehicle
+8003DE94	particle_get_position	haute	copie la position d'une particule dans a1 (assert ligne 0x48 de particle.c si nulle)
+8003DEF4	particle_get_age	haute	renvoie l'age normalise (0 a 1) d'une particule, champ 0x20 (assert particle.c)
+8003DF34	particle_spawn	haute	prend un noeud libre (D_800EAF40) et l'ajoute a la liste fumee D_800EAF44 ou etincelles D_800EAF48 (drapeau 2 du type) avec position, vitesse et age
+8003E04C	particle_set_weather	haute	choisit la meteo D_8005B5E4 (1 neige, 2 pluie) et son intensite (nombre de flocons borne a 600, densite de pluie)
+8003E0DC	particle_list_update	haute	fait vieillir et avancer les particules d'une liste (vitesse, gravite), libere celles d'age >= 1 et appelle le rappel de fin de vie du type
+8003E248	particle_update	haute	mise a jour par image des deux listes de particules et de la derive aleatoire du vent de neige et pluie (D_8005B5C0 a D_8005B5E0)
+8003F7B8	particle_halos_reset	moyenne	remet a zero le nombre de halos de feux enregistres (D_8005B5EC, incremente par light_halo_register)
+8003F7D0	mp3_stream_init	moyenne	cree la file de messages du DMA de streaming MP3 (D_800F2568)
+8003F7FC	mp3_stream_open	haute	ouvre un morceau MP3 en ROM (debut, fin) et lance le DMA du premier bloc de 0x800 octets dans le double tampon D_800EBF20
+8003F8E4	mp3_stream_at_end	moyenne	vrai si la position de lecture ROM atteint la fin du morceau moins 100 octets
+8003F904	mp3_stream_read	haute	copie n octets du flux MP3 depuis le double tampon et relance le DMA du bloc suivant (renvoie 1 a la fin du morceau)
+8003FC50	snd_timer_thread	moyenne	thread minuteur du son (priorite 0x64) qui attend le minuteur de 17,5 ms puis remonte la priorite du thread audio
+8003FC94	snd_main_thread	haute	vrai point d'entree du thread audio (osCreateThread) qui lit les commandes D_80118F40, decode le MP3, mixe les effets et appelle audio_stream_thread pour l'envoi AI
+80040030	snd_init	haute	initialisation du son (file de commandes de 128 messages, creation et demarrage du thread audio et du thread minuteur, priorites)
+80040140	snd_music_play	haute	commande 0 au thread audio pour jouer le morceau MP3 n (bit 16 pour boucler)
+8004017C	snd_sfx_play	haute	commande 1 au thread audio pour jouer l'echantillon d'effet sur une voix (voix < 16, echantillon, volumes gauche et droit < 256)
+800402FC	snd_sfx_set_volume_pan	haute	commande 2 au thread audio pour changer les deux volumes d'une voix d'effet
+80040424	snd_sfx_set_pitch	haute	commande 3 au thread audio pour changer la hauteur d'une voix (rapport flottant x 8192 borne a 64 a 0x7FFF)
+800404EC	snd_sfx_stop	haute	commande 6 au thread audio pour arreter une voix d'effet
+80040564	snd_music_set_volume	haute	commande 4 au thread audio pour le volume de la musique (0 a 255, 0 coupe le decodage)
+800405DC	snd_sfx_is_playing	haute	indique si une voix d'effet joue encore (enveloppe de snd_voice_is_playing)
+800405F8	snd_sfx_set_master_volume	haute	commande 5 au thread audio pour le volume general des effets (0 a 256)
+80040670	mp3_header_fetch	moyenne	lit n octets du flux dans le tampon d'en-tete D_800ECF20 et remet son pointeur de bits a zero
+8004069C	mp3_header_getbits	haute	lit n bits (1 a 24) dans le tampon d'en-tete de trame
+80040760	mp3_find_sync	haute	cherche le mot de synchronisation 0xFFF de la trame suivante en decalant octet par octet (message poo)
+800407EC	mp3_reservoir_fill	haute	ajoute n octets de donnees principales au reservoir de bits D_800ECFA0 (0x1800 octets) en compactant ce qui a ete lu
+800408C0	mp3_getbits	haute	lit n bits (1 a 24) dans le reservoir de bits et avance
+80040984	mp3_showbits	haute	lit n bits du reservoir sans avancer
+80040A3C	mp3_get1bit	haute	lit un bit du reservoir
+80040A74	mp3_skipbits	haute	avance de n bits dans le reservoir
+80040A8C	mp3_get_bitpos	haute	renvoie la position courante en bits dans le reservoir
+80040A98	mp3_read_frame_header	haute	synchronise puis lit les champs de l'en-tete de trame (ID, couche, protection, debit, frequence, bourrage, mode, extension, emphase) dans D_801185A0 et saute le CRC
+80040B9C	mp3_read_side_info	haute	lit les informations annexes MPEG-2 LSF mono (main_data_begin, part2_3_length, big_values, global_gain, scalefac_compress, blocs, tables, gains de sous-blocs, scalefac_scale) et avertit Side info bad
+80040DBC	mp3_read_scalefactors	haute	decode les facteurs d'echelle MPEG-2 LSF selon scalefac_compress (tables nr_of_sfb D_8005D2E0) pour blocs longs, courts ou mixtes
+8004125C	mp3_huffman_decode_value	moyenne	decode un symbole Huffman en parcourant un arbre de paires d'octets (feuilles >= 0xFA) a partir de 19 bits lus d'avance
+800413AC	mp3_huffman_decode_spectrum	haute	decode les 576 valeurs quantifiees (zones big_values avec linbits et signes puis zone count1) dans D_800EE7A0
+80041718	mp3_requantize	moyenne	requantification des raies (table puissance 4/3 D_800F25D0, gain global, facteurs d'echelle, gains de sous-blocs, table 2^(n/4)) vers D_800EF0B0
+80041C78	mp3_antialias	haute	reduction de repliement entre sous-bandes (papillons avec les coefficients cs et ca de D_80061010 et D_80061030)
+80041F1C	mp3_imdct_short	moyenne	IMDCT des blocs courts (3 x 12 points, cos(pi/6)) avec fenetre et recouvrement d'une sous-bande
+8004252C	mp3_imdct_long	moyenne	IMDCT 36 points des blocs longs avec fenetre, recouvrement et inversion des sous-bandes impaires
+80042E18	mp3_set_volume	haute	recopie la fenetre de synthese D_8005D530 multipliee par le volume de la musique dans D_800F0BC0
+80042E54	mp3_init_tables	haute	met la fenetre de synthese a l'echelle (x 32000) et calcule la table puissance 4/3 de 512 entrees (D_800F25D0)
+80042EEC	mp3_polyphase_synth	haute	banc de filtres polyphase de synthese (DCT 32 rapide et fenetre) qui ecrit 32 echantillons s16 satures dans le tampon AI courant
+80043C1C	mp3_decode_frame	haute	decode une trame MP3 complete (en-tete, informations annexes, reservoir, facteurs, Huffman, requantification, antirepliement, IMDCT, synthese) et renvoie 1 a la fin du flux
+80043F20	snd_voice_dma_next	moyenne	lance le DMA PI du bloc suivant de donnees ADPCM d'une voix depuis la banque d'effets en ROM (0xBC8330) avec gestion de la boucle
+80044368	snd_voice_start	haute	demarre un echantillon sur une voix du mixeur (8 voix de 0xB0 octets en D_800F2DD0) avec volumes et pas d'avance selon sa frequence
+80044480	snd_voice_set_volume_pan	haute	change les deux volumes d'une voix du mixeur (octets 0xAE et 0xAF)
+80044504	snd_voice_stop	haute	arrete une voix du mixeur (efface le bit 2 de ses drapeaux)
+80044574	snd_voice_set_pitch	haute	change le pas d'avance d'une voix selon un rapport sur 8096 (borne a 0x2000)
+80044684	snd_mix_set_master_volume	haute	fixe le volume general des effets D_8005D970 (0 a 256)
+800446FC	snd_voice_is_playing	haute	renvoie le bit lecture en cours des drapeaux d'une voix
+80044724	snd_mix_voices	haute	decode l'ADPCM 4 bits de chaque voix active (table de pas D_8005D980) et l'ajoute avec volumes et saturation au tampon stereo
+80044AB8	snd_mix_init	haute	charge par DMA la table des 21 echantillons de la banque d'effets (0x1A4 octets depuis 0xBC8330) et initialise les 8 voix

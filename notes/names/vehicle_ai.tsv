@@ -1,0 +1,34 @@
+80023970	vehicle_update	haute	callback de la tache Player (race_main) et appelee par la tache AI Player, mise a jour complete d un vehicule par trame (controles, moteur, collisions, roues, effets, crash)
+80024E28	vehicle_spawn_sparks	moyenne	emet N particules d etincelles autour d un point avec la vitesse du vehicule et une dispersion aleatoire (appelee par vehicle_impact_effects)
+8002503C	vehicle_collide_with_vehicles	moyenne	parcourt les autres vehicules (D_800FFD14), detecte le contact par boites orientees et applique poussee, perte de vitesse et effets d impact
+800255BC	vehicle_box_extent_along	moyenne	rayon de la boite du vehicule (demi-longueur et demi-largeur du modele) le long d une direction donnee, apres rotation par ses angles
+800257D4	vehicle_collide_with_walls	moyenne	collision avec les murs de la piste via func_80036FFC et le rappel vehicle_on_wall_hit, etincelles, realignement du cap, crash sur zone dangereuse
+80025BE4	vehicle_on_wall_hit	moyenne	rappel de contact mur, freine selon l angle d incidence, choc frontal au dela de 80 pour cent de la vitesse max pose le drapeau de crash 0x200
+80025EDC	vehicle_nitro_timer_tick	moyenne	decremente du pas de temps la minuterie de nitro du vehicule courant (+0x2C, posee a 120 a l activation)
+80025F20	vehicle_compute_wheel_mounts	moyenne	calcule la position monde des 4 points d attache des roues (D_80054A38 par type de voiture) avec la matrice d orientation courante
+8002606C	vehicle_set_knockback	moyenne	enregistre une poussee de collision (direction +0x134, vitesse +0x128, freinage +0x12C, rotation +0x130)
+80026128	vehicle_apply_knockback	moyenne	applique et amortit la poussee de collision (glissement de la position et rotation du cap)
+800263F0	vehicle_impact_effects	haute	effets d impact si la variation de vitesse depasse 5, etincelles colorees selon le terrain, vibration de la manette et son de choc
+8002659C	vehicle_apply_acceleration	moyenne	ajoute une acceleration a la vitesse (+0x44) sur le pas de temps, met a jour le regime moteur selon le rapport, borne et arrete sous 0.24
+8002682C	vehicle_update_throttle	moyenne	accelerateur (bouton de commande 1), freinage du terrain par roue, effet de la pente, declenchement de la nitro (son, vibration, stock -1)
+80026D88	vehicle_update_transmission	moyenne	boite de vitesses automatique ou manuelle (bouton de commande 2), seuils de regime du modele, temporisation du passage
+80027704	vehicle_shift_gear	moyenne	monte ou descend d un rapport (+0x188) dans la limite du modele et recalcule le regime (+0x180) a partir de la vitesse
+8002781C	vehicle_crash_begin	moyenne	debut de destruction du vehicule, etat 1, explosion de particules et debris, son 4, vibration, fumee continue jusqu au replacement
+80027B10	vehicle_update_grip_skid	moyenne	adherence, direction de deplacement (+0x84) ramenee vers le cap a la vitesse d adherence, angle de derapage borne a 30, crissement des pneus
+800284D4	vehicle_update_steering	moyenne	braquage (+0x68) depuis le stick analogique, sensible a la vitesse, borne par le modele, retour au centre sans entree (joueur humain seulement)
+8002897C	vehicle_body_from_wheels	moyenne	pose la caisse sur les roues (hauteur moyenne puis tangage et roulis)
+800289B8	vehicle_find_ground	moyenne	recherche le secteur et le triangle de piste sous le vehicule (+0x30, +0x50, +0x54), drapeau en l air 0x10000 et hauteur de vol maximale
+80028C20	vehicle_respawn	moyenne	replace le vehicule sur la piste au dernier point de passage, 64 unites au dessus, cap vers le point suivant, vitesse et rapport remis a zero, etat 2
+80028E68	vehicle_build_orientation_matrix	moyenne	construit la matrice d orientation du vehicule (lacet, tangage, roulis) dans D_800EA0A0 et son vecteur haut D_800EA0E0
+80028F70	vehicle_check_off_track	moyenne	replace le vehicule s il est trop loin de la ligne de piste (1920) ou lent hors piste (640) pendant plus de 75 ticks
+8002910C	vehicle_update_wheel_trails	moyenne	par roue, traces de pneus via le rappel D_8010216C et trainee de particules (poussiere ou nitro) selon la vitesse - CONFIRME en jeu : appelee en continu pendant la course
+8002988C	vehicle_create_wheels	haute	cree les 4 objets Shock (roues et suspensions) du vehicule et les range dans D_800F8CD8
+80029A08	vehicle_init_wheels	moyenne	a la mise en place sur la grille, calcule orientation et attaches puis met a jour les 4 roues du vehicule
+80029B48	vehicle_update_wheel	moyenne	mise a jour d une roue Shock, suspension, contact au sol et terrain, transformation et particules de roue
+8002A98C	vehicle_update_measured_speed	moyenne	vitesse reelle depuis le deplacement (+0x124), transferts de charge longitudinal et lateral lisses, crash si forte deceleration
+8002ADFC	vehicle_compute_wheel_load	moyenne	repartit le transfert de charge (+0x10C, +0x114) en coefficient par roue posee au sol (+0x18 de chaque roue) - CONFIRME en jeu : appelee en continu (course et menus)
+8002AF2C	vehicle_body_height_from_wheels	moyenne	hauteur de la caisse egale a la moyenne des hauteurs des 4 roues plus le decalage du modele
+8002AF9C	vehicle_body_tilt_from_wheels	moyenne	tangage et roulis de la caisse a partir des positions des roues avant et arriere, bornes a 45 degres
+8002B1E0	ai_set_behavior_flags	moyenne	fixe les drapeaux de comportement global de l IA (D_80054D30) avant une course ou une demo - CONFIRME en jeu : appelee au lancement de chaque scene (menus, demo)
+8002B1EC	ai_take_control	moyenne	passe un vehicule sous controle de l IA (rappel ai_player_update, drapeau 0x8), utilise a l arrivee du joueur
+8002B278	ai_player_update	haute	callback de la tache AI Player, visibilite, suivi des noeuds de piste, calcul du braquage et de l accelerateur puis appel de vehicle_update
