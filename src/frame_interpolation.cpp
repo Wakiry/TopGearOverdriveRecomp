@@ -15,13 +15,13 @@
 #include <cstring>
 #include <unordered_map>
 
+#include "game_addresses.hpp"
+
+using tgo::addresses;
+
 namespace {
 
-constexpr uint32_t kCommandPointer = 0x8011DCCC; // prochaine commande de la display list
-constexpr uint32_t kCameras = 0x801004D8;        // une camera par vue
 constexpr uint32_t kCameraSize = 0x90;
-constexpr uint32_t kScene = 0x80118524;
-constexpr uint32_t kVisPerFrame = 0x800521F4;    // float : 1 dans les menus, 2 en course
 constexpr uint32_t kMaxViews = 4;
 constexpr uint16_t kRearView = 0x200;
 constexpr uint8_t kTracksideCamera = 4;
@@ -56,18 +56,11 @@ constexpr uint32_t kMaxObjects = 4096; // au-dela, les objets disparus sont oubl
 // de la neige (graine fixe a chaque image), objet et numero du feu pour les halos.
 // Pools des particules : noeuds de 0x24 octets (position 0x0, duree de vie 0x20). En course, tableau fixe (func_8003E5F8) ;
 // ailleurs, zone donnee a func_8003E58C.
-constexpr uint32_t kRacePool = 0x800F9110;
-constexpr uint32_t kRacePoolEnd = 0x800FC92C;
 constexpr uint32_t kParticleLife = 0x20;         // float croissant ; plus petit qu'avant : noeud reutilise
-constexpr uint32_t kHalos = 0x800EB110;          // halos des feux de la vue : 64 x 0x18 octets, position en tete
-constexpr uint32_t kHaloCount = 0x8005B5EC;
 constexpr uint32_t kMaxHalos = 0x40;
 constexpr uint32_t kHaloSize = 0x18;
-constexpr uint32_t kDisplayLists = 0x80103300;   // 2 x 40 000 octets
 constexpr uint32_t kDisplayListSize = 40000;
-constexpr uint32_t kDisplayListIndex = 0x8006B344;
 constexpr uint32_t kDisplayListReserve = 0x1000; // marge laissee au reste de l'image
-constexpr uint32_t kLineVertices = 0x800CFF90;   // lignes : 2 x 400 sommets de 16 octets
 constexpr uint32_t kLineVertexCount = 800;
 constexpr uint32_t kLineVelocities = 0x80C00000; // 3 floats par sommet, au-dela des 8 Mo du jeu (RDRAM de 512 Mo)
 constexpr int32_t kMaxRectMove = 128 * 4;        // quarts de pixel : au-dela, mauvaise correspondance probable
@@ -100,7 +93,7 @@ uint32_t g_pool = 0;
 uint32_t g_pool_end = 0;
 
 bool in_pool(uint32_t address) {
-    return (address >= kRacePool && address < kRacePoolEnd) || (address >= g_pool && address < g_pool_end);
+    return (address >= addresses().race_pool && address < addresses().race_pool_end) || (address >= g_pool && address < g_pool_end);
 }
 uint32_t g_pass = 0;          // appels du dessin des particules dans la vue
 uint32_t g_snow_position = 0; // position (pile) passee pour chaque flocon
@@ -201,29 +194,29 @@ void forget_old(std::unordered_map<uint64_t, Particle>& particles) {
 
 // Place pour n octets de plus dans la display list en cours ?
 bool display_list_room(const uint8_t* rdram, uint32_t bytes) {
-    const uint32_t index = read<uint32_t>(rdram, kDisplayListIndex);
-    const uint32_t commands = read<uint32_t>(rdram, kCommandPointer);
-    return index < 2 && commands + bytes + kDisplayListReserve <= kDisplayLists + (index + 1) * kDisplayListSize;
+    const uint32_t index = read<uint32_t>(rdram, addresses().frame_index);
+    const uint32_t commands = read<uint32_t>(rdram, addresses().command_pointer);
+    return index < 2 && commands + bytes + kDisplayListReserve <= addresses().display_lists + (index + 1) * kDisplayListSize;
 }
 
 // gEXSetVertexSegment : vitesse des sommets des lignes lue dans kLineVelocities.
 void write_line_velocities(uint8_t* rdram, bool enabled) {
-    const uint32_t commands = read<uint32_t>(rdram, kCommandPointer);
+    const uint32_t commands = read<uint32_t>(rdram, addresses().command_pointer);
     write_u32(rdram, commands, 0x64000031u);
     write_u32(rdram, commands + 4, (enabled ? 1u : 0u) | 1u << 1); // G_EX_VERTEX_VELOCITY
     write_u32(rdram, commands + 8, enabled ? kLineVelocities : 0);
-    write_u32(rdram, commands + 12, enabled ? kLineVertices : 0);
-    write_u32(rdram, kCommandPointer, commands + 16);
+    write_u32(rdram, commands + 12, enabled ? addresses().line_vertices : 0);
+    write_u32(rdram, addresses().command_pointer, commands + 16);
 }
 
 Camera read_camera(const uint8_t* rdram, uint32_t view) {
-    const uint32_t a = kCameras + view * kCameraSize;
+    const uint32_t a = addresses().cameras + view * kCameraSize;
     Camera camera{};
     for (uint32_t i = 0; i < 3; i++) {
         camera.position[i] = read<float>(rdram, a + i * 4);
         camera.rotation[i] = read<float>(rdram, a + 0x0C + i * 4);
     }
-    camera.scene = read<uint32_t>(rdram, kScene);
+    camera.scene = read<uint32_t>(rdram, addresses().scene);
     camera.vehicle = read<uint32_t>(rdram, a + 0x6C);
     camera.type = rdram[(a + 0x49 - 0x80000000u) ^ 3];
     camera.trackside = camera.type == kTracksideCamera ? read<uint32_t>(rdram, a + 0x50) : 0;
@@ -243,7 +236,7 @@ bool jumped(const Camera& now, const Camera& before) {
 // Images du jeu par seconde. La detection de RT64 suppose 60 VI/s et coupe l'interpolation pendant plusieurs images des
 // qu'une image arrive un VI trop tot ou trop tard.
 uint32_t game_rate(const uint8_t* rdram) {
-    const float vis = read<float>(rdram, kVisPerFrame);
+    const float vis = read<float>(rdram, addresses().vis_per_frame);
     return vis >= 1.0f && vis <= 10.0f ? static_cast<uint32_t>(std::lround(static_cast<float>(g_vi_rate) / vis)) : g_vi_rate;
 }
 
@@ -262,14 +255,14 @@ uint32_t matrix_id(MatrixKind kind, uint32_t a = 0, uint32_t b = 0, uint32_t c =
 // de RT64 l'abandonne quand elle change de sens, ce qui arrive des que la camera tourne.
 // decompose = false : interpolation simple, obligatoire pour la piste, dont les points sont loin de l'origine.
 void write_matrix_group(uint8_t* rdram, uint32_t id, bool decompose) {
-    const uint32_t commands = read<uint32_t>(rdram, kCommandPointer);
+    const uint32_t commands = read<uint32_t>(rdram, addresses().command_pointer);
     write_u32(rdram, commands, 0x6400000Cu);
     write_u32(rdram, commands + 4, id);
     write_u32(rdram, commands + 8, (decompose ? 1u << 2 : 0u)
         | 1u << 3 | 1u << 5 | 1u << 7 | 1u << 9 // position, rotation, echelle, cisaillement : interpoles
         | 2u << 15 | 2u << 24);                 // tuiles et reflets : automatiques ; ordre lineaire
     write_u32(rdram, commands + 12, 0);
-    write_u32(rdram, kCommandPointer, commands + 16);
+    write_u32(rdram, addresses().command_pointer, commands + 16);
 }
 
 uint32_t object_generation(const uint8_t* rdram, uint32_t object) {
@@ -356,7 +349,7 @@ void particle_rect(uint8_t* rdram, uint64_t* last_command) {
     write_u32(rdram, commands + 8, pack(before[0], before[1]));
     write_u32(rdram, commands + 12, pack(before[2], before[3]));
     *last_command = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(commands + 0x20)));
-    write_u32(rdram, kCommandPointer, read<uint32_t>(rdram, kCommandPointer) + 16);
+    write_u32(rdram, addresses().command_pointer, read<uint32_t>(rdram, addresses().command_pointer) + 16);
     g_stats.moved[kind]++;
 }
 
@@ -387,12 +380,12 @@ extern "C" void tgo_interpolation_view(uint8_t* rdram, uint32_t view) {
     if (view != 0 && !cut) {
         return; // la premiere vue a deja choisi la cadence de l'image
     }
-    const uint32_t commands = read<uint32_t>(rdram, kCommandPointer);
+    const uint32_t commands = read<uint32_t>(rdram, addresses().command_pointer);
     write_u32(rdram, commands, 0xE0525464u); // gEXEnable, code 0x64
     write_u32(rdram, commands + 4, 0x10000064u);
     write_u32(rdram, commands + 8, 0x64000009u); // gEXSetRefreshRate
     write_u32(rdram, commands + 12, cut ? kNoInterpolation : game_rate(rdram));
-    write_u32(rdram, kCommandPointer, commands + 16);
+    write_u32(rdram, addresses().command_pointer, commands + 16);
 }
 
 // Avant chaque matrice de la piste ou des lignes (kind : 1 piste, 2 lignes). Les lignes lisent aussi la vitesse de
@@ -416,10 +409,10 @@ extern "C" void tgo_interpolation_lines_end(uint8_t* rdram) {
 // Ligne ecrite (vertex : second sommet ; start : position passee par le jeu). Une etincelle part de la position de sa
 // particule : deplacement depuis l'image precedente. La pluie, tiree au hasard a chaque image, n'a pas d'identite.
 extern "C" void tgo_interpolation_line(uint8_t* rdram, uint32_t vertex, uint32_t start) {
-    if (!g_enabled || !g_particles || vertex < kLineVertices + 16) {
+    if (!g_enabled || !g_particles || vertex < addresses().line_vertices + 16) {
         return;
     }
-    const uint32_t index = (vertex - kLineVertices) / 16;
+    const uint32_t index = (vertex - addresses().line_vertices) / 16;
     if (index >= kLineVertexCount) {
         return;
     }
@@ -443,7 +436,7 @@ extern "C" void tgo_interpolation_line(uint8_t* rdram, uint32_t vertex, uint32_t
         }
         known = Particle{ g_frame, life, position, line };
     }
-    else if (read<uint32_t>(rdram, 0x8005B5E4) == 2) {
+    else if (read<uint32_t>(rdram, addresses().weather) == 2) {
         // Pluie : la goutte va de sa tete a sa queue (trainee de 3 pas, func_8003EF38) ; elle avance d'un tiers de
         // la trainee par image du jeu. Les gouttes n'ont pas d'identite (nouveau tirage a chaque image) : on les
         // fait glisser vers leur place pendant les images intermediaires, vers le bas du monde (y vers le haut).
@@ -477,7 +470,7 @@ extern "C" void tgo_interpolation_particle_pool(uint8_t*, uint32_t start, uint32
 
 // Debut du dessin des particules d'une vue.
 extern "C" void tgo_interpolation_particles_pass(uint8_t* rdram) {
-    g_stats.weather = read<uint32_t>(rdram, 0x8005B5E4);
+    g_stats.weather = read<uint32_t>(rdram, addresses().weather);
     g_pass++;
     g_snow_position = 0;
 }
@@ -490,7 +483,7 @@ extern "C" void tgo_interpolation_snow(uint8_t*, uint32_t stack) {
 
 // Halo d'un feu enregistre pour la vue (objet, numero du feu) : origine de la case suivante de la table.
 extern "C" void tgo_interpolation_halo_source(uint8_t* rdram, uint32_t object, uint32_t light) {
-    const uint32_t slot = read<uint32_t>(rdram, kHaloCount);
+    const uint32_t slot = read<uint32_t>(rdram, addresses().halo_count);
     if (g_enabled && slot < kMaxHalos) {
         g_halo_sources[slot] = matrix_id(MatrixKind::Object, object, light, 0x48414C4Fu);
     }
@@ -508,8 +501,8 @@ extern "C" void tgo_interpolation_particle(uint8_t* rdram, uint32_t position) {
         key = particle_key(ParticleKind::Pool, position);
         life = read<float>(rdram, position + kParticleLife);
     }
-    else if (position >= kHalos && position < kHalos + kMaxHalos * kHaloSize && (position - kHalos) % kHaloSize == 0) {
-        key = particle_key(ParticleKind::Halo, g_halo_sources[(position - kHalos) / kHaloSize]);
+    else if (position >= addresses().halos && position < addresses().halos + kMaxHalos * kHaloSize && (position - addresses().halos) % kHaloSize == 0) {
+        key = particle_key(ParticleKind::Halo, g_halo_sources[(position - addresses().halos) / kHaloSize]);
     }
     else if (position != 0 && position == g_snow_position) {
         key = particle_key(ParticleKind::Snow, g_snow_rank++);

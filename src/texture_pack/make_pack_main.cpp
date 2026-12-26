@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -27,7 +28,9 @@ using namespace tgo::texture_pack;
 static int usage() {
     std::fprintf(stderr,
         "usage : tgo_make_pack <dump> <pack> [--upscaler <exe>|off] [--model <nom>] [--fast]\n"
-        "                      [--strength 0..1] [--fidelity 0..1] [--ai-outputs <dossier>] [--cancel-after <s>]\n");
+        "                      [--strength 0..1] [--fidelity 0..1] [--ai-outputs <dossier>] [--cancel-after <s>]\n"
+        "                      [--merge] [--region tgo.eu|tgo.us|tgo.jp]\n"
+        "  --merge : complete le pack existant ; --region : textures de cette region seulement\n");
     return 2;
 }
 
@@ -35,12 +38,21 @@ int main(int argc, char** argv) {
     MakePackOptions options;
     std::vector<std::string> positional;
     bool upscaler_set = false;
+    std::string region;
     double cancel_after = -1.0;  // essais : annulation automatique apres N secondes
     for (int i = 1; i < argc; i++) {
         const std::string arg = argv[i];
         auto value = [&]() -> const char* { return i + 1 < argc ? argv[++i] : nullptr; };
         if (arg == "--fast") {
             options.fast = true;
+        } else if (arg == "--merge") {
+            options.merge = true;
+        } else if (arg == "--region") {
+            const char* v = value();
+            if (v == nullptr) {
+                return usage();
+            }
+            region = v;
         } else if (arg == "--upscaler" || arg == "--model" || arg == "--strength" || arg == "--fidelity" ||
                    arg == "--ai-outputs" || arg == "--cancel-after") {
             const char* v = value();
@@ -74,6 +86,18 @@ int main(int argc, char** argv) {
     }
     options.dump = fs::path(positional[0]);
     options.pack = fs::path(positional[1]);
+    if (!region.empty()) {
+        std::ifstream in(options.dump / ("region-" + region + ".txt"));
+        for (std::string line; std::getline(in, line);) {
+            if (!line.empty()) {
+                options.only.push_back(line);
+            }
+        }
+        if (options.only.empty()) {
+            std::fprintf(stderr, "Region non extraite : %s\n", region.c_str());
+            return 1;
+        }
+    }
     if (!upscaler_set) {
         options.upscaler = find_upscaler();
     }

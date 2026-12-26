@@ -19,8 +19,9 @@
 // RecompLauncher : --game <ROM> (le launcher s'ouvre comme au double-clic) ; donnees dans RECOMPLAUNCHER_DATA
 // au lieu de userdata/ a cote de l'exe. Application fenetree : pas de console, sauf lancee depuis un terminal.
 //
-// Sans chemin de ROM, cherche une ROM dont le SHA-1 correspond dans baserom/
-// (dossier courant puis dossiers parents de l'executable).
+// ROM acceptees : Europe, USA, Japon. La region (code recompile, cadence, adresses) suit le SHA-1 de la ROM.
+// Sans chemin de ROM, prend la ROM choisie dans le launcher, sinon cherche dans baserom/ (dossier courant puis
+// dossiers parents de l'executable) : Europe, puis USA, puis Japon.
 
 #include <cctype>
 #include <cstdio>
@@ -28,6 +29,7 @@
 #include <cstring>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -54,6 +56,7 @@
 #include "renderer.hpp"
 #if defined(TGO_HAS_RT64)
 #include "game_menu.hpp"
+#include "settings_ui.hpp"
 #endif
 #include "rom_id.hpp"
 
@@ -216,7 +219,7 @@ bool parse_args(int argc, char** argv, Options& out) {
         else if (std::strcmp(a, "--dump-textures") == 0) {
             const char* v = need_value(a);
             if (!v) return false;
-            out.texture_dump_dir = fs::path(v);
+            out.texture_dump_dir = arg_path(argv, i);
         }
         else if (std::strcmp(a, "--keyboard-player") == 0) {
             const char* v = need_value(a);
@@ -247,7 +250,7 @@ bool parse_args(int argc, char** argv, Options& out) {
         else if (std::strcmp(a, "--extract-all") == 0) {
             const char* v = need_value(a);
             if (!v) return false;
-            out.extract_all = fs::path(v);
+            out.extract_all = arg_path(argv, i);
         }
         else if (std::strcmp(a, "--game") == 0) {
             const char* v = need_value(a);
@@ -316,53 +319,35 @@ fs::path executable_dir() {
 #endif
 }
 
-// --- Identification de la ROM ----------------------------------------------
-bool rom_matches(const fs::path& path, const tgo::GameVersion& v, bool verbose) {
-    std::vector<uint8_t> rom = tgo::read_whole_file(path);
-    if (rom.empty()) {
-        if (verbose) std::fprintf(stderr, "[tgo] Lecture impossible : %s\n", path_text(path).c_str());
-        return false;
-    }
-    if (!tgo::normalize_to_z64(rom)) {
-        if (verbose) std::fprintf(stderr, "[tgo] Pas une ROM N64 : %s\n", path_text(path).c_str());
-        return false;
-    }
-    const auto sha1 = tgo::sha1_hex(rom);
-    if (!sha1) {
-        std::fprintf(stderr, "[tgo] Calcul SHA-1 impossible\n");
-        return false;
-    }
-    if (*sha1 != v.sha1_z64) {
-        if (verbose) {
-            std::fprintf(stderr, "[tgo] ROM non reconnue : %s\n  SHA-1 (z64) %s\n  attendu     %s (%s %s)\n",
-                path_text(path).c_str(), sha1->c_str(), v.sha1_z64.c_str(), v.display_name.c_str(), v.rom_code.c_str());
-        }
-        return false;
-    }
-    return true;
-}
-
-std::optional<fs::path> find_rom(const tgo::GameVersion& v) {
+// --- Recherche des ROM ------------------------------------------------------
+// Premiere ROM de chaque version trouvee dans baserom/ (dossier courant puis dossiers parents de l'executable), dans
+// l'ordre de preference des versions (EU, US, JP).
+std::vector<fs::path> find_roms() {
     std::vector<fs::path> dirs;
     dirs.push_back(fs::current_path() / "baserom");
     for (fs::path d = executable_dir(); !d.empty(); d = d.parent_path()) {
         dirs.push_back(d / "baserom");
         if (d == d.root_path()) break;
     }
+    const auto& versions = tgo::game_versions();
+    std::vector<fs::path> found(versions.size());
+    std::set<fs::path> seen;
     for (const auto& dir : dirs) {
         std::error_code ec;
-        if (!fs::is_directory(dir, ec)) continue;
+        if (!fs::is_directory(dir, ec) || !seen.insert(fs::weakly_canonical(dir, ec)).second) continue;
         for (const auto& entry : fs::directory_iterator(dir, ec)) {
             if (!entry.is_regular_file()) continue;
-            auto ext = entry.path().extension().string();
-            for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            if (ext != ".z64" && ext != ".n64" && ext != ".v64") continue;
-            if (rom_matches(entry.path(), v, false)) {
-                return entry.path();
+            auto ext = entry.path().extension().u8string();
+            for (auto& c : ext) c = static_cast<char8_t>(std::tolower(static_cast<unsigned char>(c)));
+            if (ext != u8".z64" && ext != u8".n64" && ext != u8".v64") continue;
+            const tgo::GameVersion* v = tgo::identify_rom(entry.path(), false);
+            for (size_t i = 0; i < versions.size(); i++) {
+                if (v == versions[i] && found[i].empty()) found[i] = entry.path();
             }
         }
     }
-    return std::nullopt;
+    std::erase_if(found, [](const fs::path& p) { return p.empty(); });
+    return found;
 }
 
 // --- Callbacks ---------------------------------------------------------------
@@ -393,16 +378,16 @@ std::unique_ptr<ultramodern::renderer::RendererContext> create_render_context(
 // Appele par librecomp juste avant l'entrypoint du jeu (apres l'emulation d'IPL3).
 void on_game_init(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
-    // librecomp initialise osTvType a NTSC (1) ; la version PAL attend 0.
+    // librecomp initialise osTvType a NTSC (1) ; la version PAL attend 0. Meme adresse dans toutes les versions.
     // Adresse en int32_t : MEM_W attend une adresse KSEG0 etendue en signe.
     constexpr int32_t osTvType = static_cast<int32_t>(0x80000300u);
-    MEM_W(osTvType, 0) = static_cast<int32_t>(tgo::game_version().tv_type);
+    MEM_W(osTvType, 0) = static_cast<int32_t>(tgo::active_version().tv_type);
     tgo::platform::set_probe_rdram(rdram);
 }
 
 void start_game_when_vi_ready() {
     std::printf("[tgo] Demarrage du jeu\n");
-    recomp::start_game(tgo::game_version().game_id, std::string{});
+    recomp::start_game(tgo::active_version().game_id, std::string{});
 }
 
 } // namespace
@@ -438,9 +423,6 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    const tgo::GameVersion& version = tgo::game_version();
-    std::printf("[tgo] %s (%s)\n", version.display_name.c_str(), version.rom_code.c_str());
-
     // 1. Dossier des donnees utilisateur (copie de la ROM, sauvegardes, reglages) et reglages enregistres.
     // Lance par RecompLauncher : dossier de donnees impose (RECOMPLAUNCHER_DATA, {install}/recompdata).
     fs::path default_userdata = executable_dir() / "userdata";
@@ -460,19 +442,22 @@ int main(int argc, char** argv) {
     const fs::path settings_file = userdata / "graphics.json";
     tgo::GraphicsSettings settings = tgo::load_graphics_settings(settings_file);
 
-    // 2. ROM : ligne de commande, sinon ROM choisie dans le launcher, sinon recherche dans baserom/.
+    // 2. ROM : ligne de commande, sinon ROM choisie dans le launcher, sinon recherche dans baserom/ (EU, puis US, puis JP).
+    // La version du jeu (region) est celle de la ROM ; elle n'est fixee qu'apres le launcher, qui peut changer de ROM.
     std::optional<fs::path> rom;
+    std::optional<std::vector<fs::path>> found_roms;
     if (g_options.rom_path) {
-        if (!rom_matches(*g_options.rom_path, version, true)) {
+        if (tgo::identify_rom(*g_options.rom_path, true) == nullptr) {
             return 1;
         }
         rom = *g_options.rom_path;
     }
-    else if (!settings.rom.empty() && rom_matches(tgo::launcher::path_from_utf8(settings.rom), version, true)) {
+    else if (!settings.rom.empty() && tgo::identify_rom(tgo::launcher::path_from_utf8(settings.rom), true) != nullptr) {
         rom = tgo::launcher::path_from_utf8(settings.rom);
     }
     else {
-        rom = find_rom(version);
+        found_roms = find_roms();
+        if (!found_roms->empty()) rom = found_roms->front();
     }
 
     // Extraction complete des textures (meme travail que le bouton du launcher, sans fabriquer le pack).
@@ -525,29 +510,38 @@ int main(int argc, char** argv) {
 #if TGO_HAS_RT64
     if (show_launcher) {
         tgo::launcher::Context context;
-        context.game_name = version.display_name;
         context.userdata = userdata;
         context.settings_file = settings_file;
-        context.detected_rom = g_options.rom_path ? g_options.rom_path : find_rom(version);
-        context.rom_ok = [&version](const fs::path& p) { return rom_matches(p, version, true); };
+        context.found_roms = found_roms ? *found_roms : find_roms();
+        context.command_line_rom = g_options.rom_path;
+        context.identify = [](const fs::path& p) -> std::optional<tgo::launcher::RomInfo> {
+            const tgo::GameVersion* v = tgo::identify_rom(p, true);
+            if (v == nullptr) return std::nullopt;
+            return tgo::launcher::RomInfo{ v->region, v->race_rate() };
+        };
         context.executable = executable_path();
-        if (tgo::launcher::run(settings, context) == tgo::launcher::Result::Quit) {
+        if (tgo::launcher::run(settings, context, rom) == tgo::launcher::Result::Quit) {
             std::printf("[tgo] Launcher ferme\n");
             return 0;
-        }
-        if (!g_options.rom_path) {
-            rom = settings.rom.empty() ? context.detected_rom : std::optional<fs::path>(tgo::launcher::path_from_utf8(settings.rom));
         }
     }
 #endif
     if (!rom) {
-        std::fprintf(stderr, "[tgo] Aucune ROM %s (SHA-1 %s) trouvee dans baserom/. "
-                             "Passer le chemin de la ROM en argument.\n",
-            version.display_name.c_str(), version.sha1_z64.c_str());
+        std::fprintf(stderr, "[tgo] Aucune ROM reconnue dans baserom/. Passer le chemin de la ROM en argument. ROM acceptees :\n");
+        for (const tgo::GameVersion* v : tgo::game_versions()) {
+            std::fprintf(stderr, "  %s, SHA-1 %s\n", v->display_name.c_str(), v->sha1_z64.c_str());
+        }
         return 1;
     }
     const fs::path rom_path = *rom;
+    const tgo::GameVersion* identified = tgo::identify_rom(rom_path, true);
+    if (identified == nullptr) {
+        return 1;
+    }
+    tgo::set_active_version(*identified);
+    const tgo::GameVersion& version = tgo::active_version();
     std::printf("[tgo] ROM : %s (SHA-1 OK)\n", path_text(rom_path).c_str());
+    std::printf("[tgo] %s (%s)\n", version.display_name.c_str(), version.rom_code.c_str());
     recomp::register_config_path(userdata);
 
     // 4. Enregistrement du jeu aupres de librecomp.
@@ -638,7 +632,8 @@ int main(int argc, char** argv) {
     std::printf("[tgo] Cadence VI : %u Hz\n", ultramodern::get_native_vi_rate());
 
     // 7. Callbacks et lancement.
-    tgo::platform::set_window_options({ .title = "Top Gear Overdrive (Europe) - Recomp",
+    static const std::string window_title = version.display_name + " - Recomp";
+    tgo::platform::set_window_options({ .title = window_title.c_str(),
         .fullscreen = g_options.fullscreen.value_or(settings.fullscreen) && !g_options.hidden,
         .hidden = g_options.hidden });
     tgo::platform::set_auto_quit_ms(g_options.quit_after_ms);
@@ -650,6 +645,7 @@ int main(int argc, char** argv) {
         // Menu en jeu (Echap / Back) : reglages enregistres a sa fermeture, sauf extraction des textures.
         tgo::GraphicsSettings menu_settings = settings;
         menu_settings.keyboard_player = g_options.keyboard_player.value_or(settings.keyboard_player);
+        tgo::settings_ui::set_race_rate(version.race_rate());
         tgo::game_menu::configure({ menu_settings, g_options.hidden ? fs::path{} : settings_file, apply_graphics });
     }
 #endif

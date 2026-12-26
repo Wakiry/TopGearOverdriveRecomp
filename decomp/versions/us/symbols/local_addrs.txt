@@ -1,0 +1,13 @@
+// Fonctions propres a la version US (libultra plus ancienne que celle de l EU), nommees a la main.
+// Relu et recopie dans symbol_addrs.txt par decomp/tools/port_symbols.py. Preuves : notes/splat-us-jp.md
+osMotorStop = 0x80047C40; // type:func size:0x1C0 // motor.o, confiance haute (paquet d ecriture 0x600 rempli de 0, CRC compare)
+osMotorStart = 0x80047E00; // type:func size:0x1C0 // motor.o, confiance haute (paquet d ecriture 0x600 rempli de 1, CRC compare)
+osMotorInit = 0x80047FC0; // type:func size:0x4CC // motor.o, confiance haute (sonde 0xFE puis 0x80 a l adresse 0x400, prepare les deux paquets)
+osCartRomInit = 0x80048890; // type:func size:0xD4 // cartrominit.o, confiance haute (CartRomHandle 0xB0000000, lit la configuration PI en tete de ROM)
+__osSiRawStartDma = 0x8004A840; // type:func size:0xB8 // sirawdma.o, confiance haute (registres SI, avec assert d alignement et __osSiDeviceBusy)
+__osContAddressCrc = 0x8004A9F0; // type:func size:0x48 // crc.o, confiance haute (polynome 0x15 sur 11 bits)
+__osContDataCrc = 0x8004AA38; // type:func size:0x64 // crc.o, confiance haute (polynome 0x85 sur 32 octets)
+__osContRamRead = 0x8004AAA0; // type:func size:0x234 // contramread.o, confiance haute (commande PIF 2, trois essais, CRC)
+__osPackRamReadData = 0x8004ACD4; // type:func size:0x190 // contramread.o, confiance moyenne (construit le paquet de lecture appele par __osContRamRead)
+__osContRamWrite = 0x8004AE70; // type:func size:0x220 // contramwrite.o, confiance haute (commande PIF 3, trois essais, CRC)
+__osPackRamWriteData = 0x8004B090; // type:func size:0x1A0 // contramwrite.o, confiance moyenne (construit le paquet d ecriture appele par __osContRamWrite)

@@ -1,0 +1,57 @@
+// Adresses du jeu en RDRAM lues ou ecrites par src/, par region : X(nom, EU, US, JP, description).
+// Source : decomp/versions/<ver>/symbols/eu_map.tsv ; controle : py tools/check_addresses.py (a lancer apres toute
+// modification). Ne jamais ecrire une adresse du jeu ailleurs dans src/.
+
+// Affichage et camera
+X(command_pointer,    0x8011DCCC, 0x8011D550, 0x8011D610, "prochaine commande de la display list")
+X(display_lists,      0x80103300, 0x80102B80, 0x80102C40, "2 x 40 000 octets")
+X(frame_index,        0x8006B344, 0x8006AC24, 0x8006ACE4, "image en construction : 0 ou 1")
+X(viewport_pointer,   0x800F7014, 0x800F67D4, 0x800F6894, "")
+X(screen_width,       0x80118494, 0x80117D14, 0x80117DD4, "")
+X(screen_height,      0x8011DCD8, 0x8011D55C, 0x8011D61C, "")
+X(cameras,            0x801004D8, 0x800FFD98, 0x800FFE58, "une camera par vue, pas 0x90")
+X(view_fov,           0x801000D0, 0x800FF990, 0x800FFA50, "demi-angles par vue, pas 0x24")
+X(view_planes,        0x801003E4, 0x800FFCA4, 0x800FFD64, "5 normales par vue, pas 0x3C (game_sphere_in_view : cameras - 0xF4)")
+X(race_viewport,      0x80052468, 0x80052138, 0x800521D8, "")
+X(split_viewport,     0x800524E8, 0x800521B8, 0x80052258, "deux viewports de 0x10 octets")
+X(race_scissor,       0x800522A8, 0x80051F78, 0x80052018, "")
+X(split_scissor,      0x80052308, 0x80051FD8, 0x80052078, "deux scissors de 0x10 octets")
+X(hud_scissor,        0x80052438, 0x80052108, 0x800521A8, "compteurs a 1 et 2 joueurs")
+X(matrix_pool,        0x8006B360, 0x8006AC40, 0x8006AD00, "2 x 384 matrices")
+X(matrix_count,       0x801185BC, 0x80117E3C, 0x80117EFC, "")
+X(transition_out,     0x800525C1, 0x80052291, 0x80052331, "octet : 1 si l'image est sortie ou en train de sortir")
+X(transition_target,  0x800525DC, 0x800522AC, 0x8005234C, "float : decalage final du glissement (640 : sortie, 0 : entree)")
+X(vi_race_hstart,     0x8005E8DC, 0x8005D84C, 0x8005D8EC, "hStart/hEnd du mode VI 320x240 (FPAL_LAN1 ou NTSC_LAN1)")
+X(vi_menu_hstart,     0x8005E29C, 0x8005DACC, 0x8005DB6C, "hStart/hEnd du mode VI 640x480 (PAL_HAN1 ou NTSC_HAN1)")
+
+// Particules
+X(weather,            0x8005B5E4, 0x8005B2B4, 0x8005B354, "2 : pluie")
+X(race_pool,          0x800F9110, 0x800F89E0, 0x800F8AA0, "pool des particules en course")
+X(race_pool_end,      0x800FC92C, 0x800FC1FC, 0x800FC2BC, "")
+X(halos,              0x800EB110, 0x800EA9D0, 0x800EAA90, "64 x 0x18 octets, position en tete")
+X(halo_count,         0x8005B5EC, 0x8005B2BC, 0x8005B35C, "")
+X(line_vertices,      0x800CFF90, 0x800CF850, 0x800CF910, "lignes : 2 x 400 sommets de 16 octets")
+
+// Deroulement de la partie
+X(scene,              0x80118524, 0x80117DA4, 0x80117E64, "0 logos, 1 menus, 2 course")
+X(scene_starting,     0x800EA7B4, 0x800EA074, 0x800EA134, "")
+X(game_mode,          0x800FC950, 0x800FC220, 0x800FC2E0, "octet, 3 : demo")
+X(player_count,       0x801008C0, 0x80100180, 0x80100240, "")
+X(vis_per_frame,      0x800521F4, 0x80051EC4, 0x80051F64, "float : 1 dans les menus, 2 en course")
+X(last_frame_vis,     0x800F8EA4, 0x800F877C, 0x800F883C, "VI comptes pour la derniere image")
+X(time_step,          0x801021D0, 0x80101A50, 0x80101B10, "float : pas de temps")
+X(since_finish,       0x8011D7E4, 0x8011CFF4, 0x8011D0B4, "float : temps depuis l'arrivee (1/30 s)")
+X(scene_timer,        0x80118490, 0x80117D10, 0x80117DD0, "float : minuterie de scene (1/30 s)")
+
+// Extraction des textures
+X(seasons,            0x80055194, 0x80054E64, 0x80054F04, "{courses*, nombre} x 6")
+X(first_race,         0x80054DF4, 0x80054AC4, 0x80054B64, "saison 1, course 1 : celle que propose une nouvelle partie")
+X(last_season_race,   0x800550B0, 0x80054D80, 0x80054E20, "saison 6, course 1 : detournee pour la demo")
+X(demo_table,         0x80054D84, 0x80054A54, 0x80054AF4, "3 x {saison, course, voiture, -, duree (float)}")
+X(logo_phase,         0x80053980, 0x80053650, 0x800536F0, "octet")
+X(logo_counter,       0x80053984, 0x80053654, 0x800536F4, "")
+X(menu_idle,          0x800E9EAC, 0x800E976C, 0x800E982C, "float, demo a 300")
+X(lap,                0x800F5934, 0x800F50F4, 0x800F51B4, "octet")
+X(lap_count,          0x80118E20, 0x801186A0, 0x80118760, "octet")
+X(season,             0x80100894, 0x80100154, 0x80100214, "octet")
+X(season_results,     0x80102A69, 0x801022E9, 0x801023A9, "12 octets")

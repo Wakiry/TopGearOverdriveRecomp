@@ -1,0 +1,411 @@
+# Top Gear Overdrive (USA) - configuration N64Recomp
+#
+# Usage (depuis la racine du depot) :
+#   build/tools/N64Recomp/N64Recomp.exe recomp/versions/us/tgo_us.toml
+#
+# Portage de recomp/versions/eu/tgo_eu.toml : memes hooks, adresses traduites par
+# decomp/versions/us/symbols/eu_map.tsv (cf. notes/recomp-us-jp.md). Les commentaires des
+# sections communes (listes libultra) valent pour les trois versions.
+
+[input]
+# ELF avec symboles produit par decomp/build.py (ROM reconstruite identique,
+# SHA-1 verifie). Regenerer avec :
+#   TGO_MIPS_PREFIX=".../mips64-elf-" py decomp/build.py --version us
+elf_path = "../../../decomp/versions/us/build/tgo_us.elf"
+
+# Sortie : funcs.h, funcs_N.c, lookup.cpp, recomp_overlays.inl.
+output_func_path = "generated"
+
+# Code d'entree (ROM 0x1000, segment hasm "entry", symbole "entrypoint",
+# 0x3C octets : clear BSS, init $sp, saut vers 0x80000450). N64Recomp le
+# renomme en recomp_entrypoint ; necessaire pour generer lookup.cpp et
+# get_entrypoint_address().
+entrypoint = 0x80000400
+
+# Valeurs par defaut explicitees :
+# - KMC GCC / libgultra, mode FPU MIPS2 standard (FR=0) -> pas de mips3 float.
+uses_mips3_float_mode = false
+# - Sections bss nommees "<section>_bss" par le linker script splat
+#   (.main_bss, .entry_bss) : on garde le suffixe ".bss" par defaut car le jeu
+#   n'a aucun overlay ni section relocatable (cf. notes/decompress-eu.md).
+functions_per_output_file = 50
+
+# ---------------------------------------------------------------------------
+# Fonctions libultra / libc
+# ---------------------------------------------------------------------------
+# N64Recomp classe AUTOMATIQUEMENT les symboles selon ses listes internes
+# (external/N64Recomp/src/symbol_lists.cpp) :
+#   - reimplemented_funcs : non recompilees, appels rediriges vers
+#     <nom>_recomp fourni par N64ModernRuntime (librecomp/ultramodern).
+#     Ici 49 fonctions : threads, messages, timers, VI, AI, SP, PI/DMA,
+#     contrôleurs, EEPROM, rumble, interruptions, cache, osVirtualToPhysical,
+#     osInitialize, osGetCount, __osSetFpcCsr, __osSpSetPc...
+#   - ignored_funcs : internes libultra non recompilees (exceptions,
+#     ordonnanceur, devmgr, VI manager, SI/PI raw, pack/EEPROM internes,
+#     TLB, 64DD/Leo, rmonPrintf...). 71 fonctions ici. Aucune n'est appelee
+#     par le code du jeu : seules les reimplemented le sont (37 cibles de jal,
+#     toutes presentes dans librecomp).
+#   - renamed_funcs : recompilees mais suffixees _recomp pour eviter les
+#     collisions avec la libc hote (memcpy, memset, bcopy, bzero, bcmp,
+#     strlen, strchr, sprintf, sinf, cosf, sqrt, ceil, floor, fmod, ldiv,
+#     lldiv, __muldi3, __divdi3, __moddi3, __udivdi3, __umoddi3). 21 ici.
+# Le reste (guMtx*, guPerspective*, _Printf/_Putfld/_Litob/_Ldtob/_Genld,
+# proutSprintf, osSyncPrintf, __osSumcalc, __osIdCheckSum, pow, sin, cos,
+# tan, exp, log, log10, frexp, matherr (modf est dans la liste interne de N64Recomp)) est du calcul pur et est
+# recompile normalement.
+#
+# NE PAS repeter ici un nom deja traite par ces listes : N64Recomp le renomme
+# en <nom>_recomp avant d'appliquer [patches], et echouerait avec
+# "Function X ... does not exist!".
+
+[patches]
+# Fonctions stubbees (corps remplace par un retour immediat).
+# Aucune pour cette passe : le code du jeu n'accede pas directement au
+# materiel (pas de lui 0xA4xx/0xA5xx/0xBxxx hors constantes flottantes), et
+# n'utilise ni mtc0/mfc0, ni cache, ni eret, ni tlb*. Toute addition future
+# doit etre accompagnee d'un commentaire "# adresse - raison".
+stubs = []
+
+# Fonctions ignorees en plus des listes internes : aucune.
+ignored = []
+
+# Fonctions recompilees mais suffixees _recomp (en plus de la liste interne
+# renamed_funcs). Ces noms de libm/libc du jeu entrent en collision avec
+# l'hote : recomp.h inclut <math.h> et <assert.h>, d'ou "conflicting types
+# for 'sin'..." et l'expansion de la macro assert() dans funcs.h (constate au
+# premier build PC, cf. notes/pc-build-eu.md). Les appels internes (jal) sont
+# renommes en meme temps ; aucun impact sur le comportement.
+renamed = [
+    "sin", "cos", "tan", "pow", "exp", "log", "log10",
+    "frexp", "matherr", "assert",
+]
+
+# ---------------------------------------------------------------------------
+# Attentes actives (busy-wait)
+# ---------------------------------------------------------------------------
+# Sur N64, un thread qui boucle sur une variable est preempte par les
+# interruptions (VI...), et le thread de plus haute priorite qui met la
+# variable a jour peut tourner. ultramodern ordonnance les threads du jeu de
+# facon cooperative : un thread ne rend la main que dans un appel libultra.
+# Ces boucles (aucun appel, aucune ecriture, une seule lecture a adresse fixe)
+# bloquent donc tout le jeu (constate au premier lancement PC : blocage dans
+# set_video_mode sur 0x80052290, cf. notes/pc-build-eu.md).
+# Correctif : au debut de chaque iteration, on rend la main a ultramodern
+# (yield_self_1ms : traite les messages externes VI/SP/DP/AI puis laisse
+# tourner un thread plus prioritaire, au plus 1 ms d'attente).
+# Liste obtenue par analyse du C genere (boucles arriere de 9 a 15 lignes,
+# une lecture sur adresse absolue) ; les boucles plus longues detectees par le
+# meme scan sont des parcours de tables indexees, non concernees.
+# Adresse - variable attendue - fonction
+[[patches.hook]]
+# 0x80000A74 - attend *(s32*)0x8006AC2C != 0
+func = "main_game_loop"
+before_vram = 0x80000A74
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x800009FC - attend *(s8*)0x80052290 >= 15 (compteur incremente par vi_retrace_update)
+func = "main_screen_transition"
+before_vram = 0x800009FC
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80006214 - attend *(s32*)0x800F7B14 == 0
+func = "res_load"
+before_vram = 0x80006214
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x80006684 - attend *(s32*)0x800F7B14 == 0
+func = "res_free_group"
+before_vram = 0x80006684
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+[[patches.hook]]
+# 0x800072BC - attend *(s32*)0x800F7B14 == 0
+func = "set_video_mode"
+before_vram = 0x800072BC
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+# Pas de hook en NTSC pour l'attente du compteur VI (EU 0x80007280) : la boucle n'existe
+# pas dans set_video_mode (cf. notes/splat-us-jp.md).
+
+[[patches.hook]]
+# 0x80009250 - attend *(s32*)0x800F7B14 == 0
+func = "ren_dlcache_defrag"
+before_vram = 0x80009250
+text = "{ extern void yield_self_1ms(uint8_t*); yield_self_1ms(rdram); }"
+
+# ---------------------------------------------------------------------------
+# Statut AI (FIFO audio)
+# ---------------------------------------------------------------------------
+# osAiGetStatus (0x80046290) lit AI_STATUS_REG. snd_ai_submit_buffer (thread audio)
+# envoie un tampon de 0x900 octets (576 trames stereo, 26 ms a 22 050 Hz),
+# vide la file AI sans bloquer, attend un message AI si la FIFO est pleine
+# (bit 31), puis exige qu'elle ne le soit plus (sinon assert ligne 0xB9).
+# Les 2 hooks qui simulaient ce statut (0x8003FBDC et 0x8003FBF8, appel a
+# tgo_ai_status) ont ete retires le 18/12/2026 : le fork tgo-fixes de
+# N64ModernRuntime modelise desormais la FIFO AI a 2 entrees
+# (ultramodern/src/audio.cpp) : osAiGetStatus_recomp renvoie FULL/BUSY selon
+# les tampons non encore consommes par l'hote, et l'evenement AI est envoye au
+# debut de lecture de chaque tampon (et non plus a chaque VI).
+# Cf. notes/runtime-fixes-ai-threads.md.
+
+[[patches.hook]]
+# 0x80009480 - assert du jeu (osSyncPrintf puis boucle infinie) : diagnostic
+# seulement, journalise la ligne (a2) et l'appelant (ra) avant le blocage
+# (tgo_game_assert, src/platform_sdl.cpp).
+# Le comportement du jeu est inchange.
+func = "assert"
+before_vram = 0x80009480
+text = "{ extern void tgo_game_assert(uint32_t, uint32_t); tgo_game_assert((uint32_t)ctx->r6, (uint32_t)ctx->r31); }"
+
+[[patches.hook]]
+# 0x800061D8 - entree de res_load (a0 : groupe/type, a1 : index, a2 : destination) : diagnostic seulement
+# (TGO_RES_LOG=1, src/platform_sdl.cpp). Sert a relier chaque ressource a ce qui la charge.
+func = "res_load"
+before_vram = 0x800061D8
+text = "{ extern void tgo_res_load_log(uint32_t, uint32_t, uint32_t, uint32_t); tgo_res_load_log((uint32_t)ctx->r4, (uint32_t)ctx->r5, (uint32_t)ctx->r6, (uint32_t)ctx->r31); }"
+
+# ---------------------------------------------------------------------------
+# Corrections de comportement du jeu d'origine
+# ---------------------------------------------------------------------------
+[[patches.hook]]
+# 0x8001F32C - changement de ligne dans un menu (fleche). Le jeu relance
+# l'animation depuis la derniere ligne atteinte (0x7C), jamais depuis la
+# position affichee : un appui pendant l'animation fait sauter la fleche en
+# arriere. Defaut present dans la ROM. tgo_menu_cursor_retarget
+# (src/platform_sdl.cpp) remplace ce depart par la position courante.
+# Cf. notes/menu-cursor-eu.md.
+func = "menu_cursor_set_row"
+before_vram = 0x8001F32C
+text = "{ extern void tgo_menu_cursor_retarget(uint8_t*, uint32_t); tgo_menu_cursor_retarget(rdram, (uint32_t)ctx->r16); }"
+
+# Transition entre ecrans. Le jeu fait sortir l'image vers la droite (hStart), change de mode video pendant
+# ce mouvement, puis la fait rentrer. Les deux premieres images du nouvel ecran sont incompletes (pas de
+# fond, tampon de profondeur non efface) et restaient visibles pendant la fin de la sortie.
+# tgo_transition_* (src/platform_sdl.cpp) masque l'image du changement de mode au debut de l'entree.
+# Cf. notes/screen-transition-eu.md.
+[[patches.hook]]
+# 0x800075C4 - osViSetMode dans set_video_mode (reglage du mode video)
+func = "set_video_mode"
+before_vram = 0x800075C4
+text = "{ extern void tgo_transition_mode_set(uint8_t*); tgo_transition_mode_set(rdram); }"
+
+[[patches.hook]]
+# 0x80001918 - ecriture de hStart/hEnd (v0) dans les modes VI par le thread VI. Hook avant la
+# premiere des 4 ecritures (EU : 2).
+func = "vi_retrace_update"
+before_vram = 0x80001918
+text = "{ extern uint32_t tgo_transition_hregion(uint8_t*, uint32_t); ctx->r2 = (int32_t)tgo_transition_hregion(rdram, (uint32_t)ctx->r2); }"
+
+# Ecran large (src/widescreen.cpp, sans effet si le reglage aspect vaut original). Cf. notes/widescreen-eu.md.
+[[patches.hook]]
+# 0x80006B3C - choix du mode video : cadre de course plein ecran
+func = "set_video_mode"
+before_vram = 0x80006B3C
+text = "{ extern void tgo_wide_mode(uint8_t*); tgo_wide_mode(rdram); }"
+
+[[patches.hook]]
+# 0x8000243C - marges x (a2) et y (a3) de l'effacement de la profondeur ; a1 : prochaine commande
+func = "render_views"
+before_vram = 0x8000243C
+text = "{ extern void tgo_wide_depth_clear(uint8_t*, uint32_t, uint64_t*, uint64_t*); tgo_wide_depth_clear(rdram, (uint32_t)ctx->r5, &ctx->r6, &ctx->r7); }"
+
+[[patches.hook]]
+# 0x80002524 - a0 : indicateur D_80051EC9 lu ; non nul, le jeu efface l'image en noir (3-4 joueurs : bords)
+func = "render_views"
+before_vram = 0x80002524
+text = "{ extern int tgo_wide_frame_clear(const uint8_t*, int); ctx->r4 = tgo_wide_frame_clear(rdram, (int)ctx->r4); }"
+
+[[patches.hook]]
+# 0x80002724 - marges x (a2) et y (a3) du fond uni
+func = "render_views"
+before_vram = 0x80002724
+text = "{ extern void tgo_wide_background(const uint8_t*, uint64_t*, uint64_t*); tgo_wide_background(rdram, &ctx->r6, &ctx->r7); }"
+
+[[patches.hook]]
+# 0x80003F20 - les 4 rectangles de bordure viennent d'etre ecrits a partir de v1
+func = "render_views"
+before_vram = 0x80003F20
+text = "{ extern void tgo_wide_borders(uint8_t*, uint32_t); tgo_wide_borders(rdram, (uint32_t)ctx->r3); }"
+
+[[patches.hook]]
+# 0x80012450 - demi-angle horizontal (f20) calcule depuis le demi-angle vertical (f26)
+func = "view_setup_fov"
+before_vram = 0x80012450
+text = "{ extern float tgo_wide_cull_angle(float, float); ctx->f20.fl = tgo_wide_cull_angle(ctx->f26.fl, ctx->f20.fl); }"
+
+[[patches.hook]]
+# 0x80005824 - projection (a0) d'un objet de l'interface (s2)
+func = "draw_hud_objects"
+before_vram = 0x80005824
+text = "{ extern void tgo_wide_hud_projection(uint8_t*, uint32_t, uint64_t*); tgo_wide_hud_projection(rdram, (uint32_t)ctx->r18, &ctx->r4); }"
+
+[[patches.hook]]
+# 0x80002BD8 - avant le dessin de chaque vue : commandes etendues pour les particules
+func = "render_views"
+before_vram = 0x80002BD8
+text = "{ extern void tgo_wide_particles_begin(uint8_t*); tgo_wide_particles_begin(rdram); }"
+
+[[patches.hook]]
+# 0x8000D9A8 - limite laterale des particules (f0)
+func = "draw_particle_rect"
+before_vram = 0x8000D9A8
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000D9CC - limite laterale des particules (f0)
+func = "draw_particle_rect"
+before_vram = 0x8000D9CC
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E2A0 - limite laterale des particules (f0)
+func = "draw_particle_rect_sized"
+before_vram = 0x8000E2A0
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E2C4 - limite laterale des particules (f0)
+func = "draw_particle_rect_sized"
+before_vram = 0x8000E2C4
+text = "{ extern float tgo_wide_particle_limit(const uint8_t*, float); ctx->f0.fl = tgo_wide_particle_limit(rdram, ctx->f0.fl); }"
+
+[[patches.hook]]
+# 0x8000E20C - rectangle de particule ecrit (derniere commande : a0, deplacee par les images intermediaires)
+func = "draw_particle_rect"
+before_vram = 0x8000E20C
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f6.fl, 2.0f * ctx->f6.fl); }"
+
+[[patches.hook]]
+# 0x8000E6BC - idem, taille dans f20
+func = "draw_particle_rect_sized"
+before_vram = 0x8000E6BC
+text = "{ extern void tgo_wide_particle_rect(uint8_t*, uint32_t, uint64_t*, float, float); tgo_wide_particle_rect(rdram, (uint32_t)ctx->r29, &ctx->r4, 2.0f * ctx->f20.fl, 2.0f * ctx->f20.fl); }"
+
+[[patches.hook]]
+# 0x8002C884 - adversaires : angle de vue d'origine pour le test de visibilite (vue : s0)
+func = "ai_update_visibility"
+before_vram = 0x8002C884
+text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 0); }"
+
+[[patches.hook]]
+# 0x8002C88C - adversaires : angle elargi remis
+func = "ai_update_visibility"
+before_vram = 0x8002C88C
+text = "{ extern void tgo_wide_ai_planes(uint8_t*, uint32_t, int); tgo_wide_ai_planes(rdram, (uint32_t)ctx->r16, 1); }"
+
+[[patches.hook]]
+# 0x80006C64 - modes speciaux de course (s0) : option "haute resolution" du jeu (2, 640x240) et une des trois demos
+# (1, bande de 640x120). RT64 les affiche ecrases, et le rendu PC est deja plus fin : mode normal dans tous les cas.
+# L'option enregistree n'est pas modifiee.
+func = "set_video_mode"
+before_vram = 0x80006C64
+text = "ctx->r16 = 0;"
+
+# Images intermediaires (src/frame_interpolation.cpp, sans effet si framerate vaut original). Cf. notes/60fps-eu.md.
+[[patches.hook]]
+# 0x80002BC0 - avant le dessin de chaque vue (s4) : interpolation suspendue si la camera saute
+func = "render_views"
+before_vram = 0x80002BC0
+text = "{ extern void tgo_interpolation_view(uint8_t*, uint32_t); tgo_interpolation_view(rdram, (uint32_t)ctx->r20); }"
+
+# Interpolation : un identifiant par matrice (src/frame_interpolation.cpp), avant la lecture du pointeur de display list
+
+[[patches.hook]]
+# 0x800042C8 - matrice de vue de la piste
+func = "draw_track_geometry"
+before_vram = 0x800042C8
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
+
+[[patches.hook]]
+# 0x8000449C - troncon mobile (s1 deja avance de 8)
+func = "draw_track_geometry"
+before_vram = 0x8000449C
+text = "{ extern void tgo_interpolation_segment(uint8_t*, uint32_t); tgo_interpolation_segment(rdram, (uint32_t)MEM_H(-8, ctx->r17)); }"
+
+[[patches.hook]]
+# 0x800044E4 - retour a la matrice de la piste
+func = "draw_track_geometry"
+before_vram = 0x800044E4
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 1); }"
+
+[[patches.hook]]
+# 0x80005888 - objet du compteur (s2)
+func = "draw_hud_objects"
+before_vram = 0x80005888
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x80005954 - caractere d'un texte (s2)
+func = "draw_hud_objects"
+before_vram = 0x80005954
+text = "{ extern void tgo_interpolation_glyph(uint8_t*, uint32_t); tgo_interpolation_glyph(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x80005AC0 - objet face a la camera (s2)
+func = "draw_hud_objects"
+before_vram = 0x80005AC0
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x80005C08 - objet rigide (s2)
+func = "draw_hud_objects"
+before_vram = 0x80005C08
+text = "{ extern void tgo_interpolation_object(uint8_t*, uint32_t); tgo_interpolation_object(rdram, (uint32_t)ctx->r18); }"
+
+[[patches.hook]]
+# 0x8000E7A4 - lignes (etincelles, pluie)
+func = "spark_lines_begin"
+before_vram = 0x8000E7A4
+text = "{ extern void tgo_interpolation_view_matrix(uint8_t*, uint32_t); tgo_interpolation_view_matrix(rdram, 2); }"
+
+# Images intermediaires des particules (src/frame_interpolation.cpp). Cf. notes/particles-interpolation.md.
+[[patches.hook]]
+# 0x8003E60C - creation du pool des particules (a0 : debut, a1 : taille)
+func = "particle_pool_init"
+before_vram = 0x8003E60C
+text = "{ extern void tgo_interpolation_particle_pool(uint8_t*, uint32_t, uint32_t); tgo_interpolation_particle_pool(rdram, (uint32_t)ctx->r4, (uint32_t)ctx->r5); }"
+
+[[patches.hook]]
+# 0x8003F1F8 - dessin des particules d'une vue
+func = "draw_particles"
+before_vram = 0x8003F1F8
+text = "{ extern void tgo_interpolation_particles_pass(uint8_t*); tgo_interpolation_particles_pass(rdram); }"
+
+[[patches.hook]]
+# 0x8003E420 - neige : flocons recalcules autour de la camera a chaque image (sp avant la reservation)
+func = "draw_snow"
+before_vram = 0x8003E420
+text = "{ extern void tgo_interpolation_snow(uint8_t*, uint32_t); tgo_interpolation_snow(rdram, (uint32_t)ctx->r29); }"
+
+[[patches.hook]]
+# 0x8000D898 - particule en rectangle (position : a0)
+func = "draw_particle_rect"
+before_vram = 0x8000D898
+text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+# 0x8000E228 - idem, autre variante
+func = "draw_particle_rect_sized"
+before_vram = 0x8000E228
+text = "{ extern void tgo_interpolation_particle(uint8_t*, uint32_t); tgo_interpolation_particle(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+# 0x8000C644 - halo d'un feu sur le point d'etre enregistre : objet (sp+0xFAC), numero du feu (s1)
+func = "draw_object"
+before_vram = 0x8000C644
+text = "{ extern void tgo_interpolation_halo_source(uint8_t*, uint32_t, uint32_t); tgo_interpolation_halo_source(rdram, (uint32_t)MEM_W(0xFAC, ctx->r29), (uint32_t)ctx->r17); }"
+
+[[patches.hook]]
+# 0x8000ED10 - ligne ecrite : second sommet (s0), position de depart (s4)
+func = "spark_line_add"
+before_vram = 0x8000ED10
+text = "{ extern void tgo_interpolation_line(uint8_t*, uint32_t, uint32_t); tgo_interpolation_line(rdram, (uint32_t)ctx->r16, (uint32_t)ctx->r20); }"
+
+[[patches.hook]]
+# 0x8000ED58 - fin des lignes, apres l'envoi des derniers sommets
+func = "spark_lines_end"
+before_vram = 0x8000ED58
+text = "{ extern void tgo_interpolation_lines_end(uint8_t*); tgo_interpolation_lines_end(rdram); }"

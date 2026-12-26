@@ -1,26 +1,32 @@
 Top Gear Overdrive Recompiled - version {VERSION}
 ====================================================
 
-PC port of Top Gear Overdrive (Nintendo 64, Europe), built by static recompilation
+PC port of Top Gear Overdrive (Nintendo 64), built by static recompilation
 (N64Recomp, N64ModernRuntime, RT64). No game data is included: you need your own
 copy of the cartridge.
 
 Requirements
 - Windows 10 or 11, 64-bit.
 - A graphics card with Direct3D 12 (or Vulkan, with --api vulkan).
-- Your ROM of Top Gear Overdrive (Europe), .z64, .n64 or .v64.
-  Expected SHA-1 (.z64): bad781b7a3fe73a0127223cd807fafbc4007dccf
+- Your ROM of Top Gear Overdrive, .z64, .n64 or .v64. All three releases are supported
+  by the same program (SHA-1 of the .z64):
+    Europe (NRCP, 50 Hz)  bad781b7a3fe73a0127223cd807fafbc4007dccf
+    USA    (NRCE, 60 Hz)  75ebbe451906ce68b0dd43eef9ee44416452a4f1
+    Japan  (NRCJ, 60 Hz)  be62d75c7ac1067111cd213365a9583550f897f3
 
 Play
 1. Double-click TopGearOverdriveRecomp.exe. The launcher opens.
-2. Click "Choisir la ROM..." and select your ROM (checked by SHA-1).
-3. Pick your settings and click "Jouer" (Enter or Start also work).
+2. Click "Choose ROM..." and select your ROM (checked by SHA-1). The launcher shows its
+   region; the game runs at that region's original speed. Each region has its own saves.
+3. Pick your settings and click "Play" (Enter or Start also work).
 Hold Shift while starting to reopen the launcher if you turned it off.
 F11: fullscreen. F5 to F8: give the keyboard to player 1 to 4.
 
 HD textures
-"Creer le pack HD..." in the launcher builds an AI-upscaled texture pack from your
+"Create HD pack..." in the launcher builds an AI-upscaled texture pack from your
 own ROM (about 15 to 30 minutes, uses the graphics card; Real-ESRGAN is included).
+One pack works for the European, US and Japanese versions: run it again with
+another ROM to add only the textures the pack does not have yet.
 
 Files
 - userdata\ (created next to the game, or in RecompLauncher's data folder):

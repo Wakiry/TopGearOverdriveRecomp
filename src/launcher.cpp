@@ -160,9 +160,13 @@ std::string result_text(const texture_pack::BuildPackResult& r) {
         case O::Created:
             return trf(r.used_ai ? "Pack HD créé en {0} min." : "Pack HD créé en {0} min (sans IA : outil realesrgan absent, agrandissement simple).",
                 { std::to_string(r.minutes) });
+        case O::Completed:
+            return trf(r.used_ai ? "Pack HD complété en {0} min : {1} textures ajoutées, {2} déjà présentes."
+                : "Pack HD complété en {0} min : {1} textures ajoutées, {2} déjà présentes (sans IA : outil realesrgan absent).",
+                { std::to_string(r.minutes), std::to_string(r.added), std::to_string(r.present) });
+        case O::UpToDate: return tr("Le pack HD contient déjà toutes les textures de cette ROM.");
         case O::Cancelled: return tr("Fabrication arrêtée.");
         case O::ExtractFailed: return trf("Extraction impossible : {0}", { r.detail });
-        case O::ReplaceFailed: return trf("Pack fabriqué dans {0}, mais userdata/textures n'a pas pu être remplacé.", { r.detail });
         default: return trf("Fabrication impossible : {0}", { r.detail });
     }
 }
@@ -172,14 +176,14 @@ const ImVec4 kBad(0.95f, 0.40f, 0.35f, 1.0f);
 
 } // namespace
 
-Result run(GraphicsSettings& settings, const Context& context) {
+Result run(GraphicsSettings& settings, const Context& context, std::optional<fs::path>& rom) {
     SDL_SetHint(SDL_HINT_WINDOWS_DPI_SCALING, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         std::fprintf(stderr, "[tgo] Launcher : SDL_Init : %s\n", SDL_GetError());
         return Result::Play; // pas de launcher : le jeu demarre avec les reglages du fichier
     }
-    const std::string title = context.game_name + " - Launcher";
+    const std::string title = "Top Gear Overdrive - Launcher";
     // Tailles en points (mise a l'echelle de Windows comprise), limitees a la zone utile de l'ecran.
     int width = 780, height = 930;
     SDL_Rect usable{};
@@ -213,18 +217,29 @@ Result run(GraphicsSettings& settings, const Context& context) {
     i18n::set_language(i18n::from_code(settings.language));
     const std::string initial_language = settings.language;
 
-    // ROM
-    std::optional<fs::path> rom;
-    if (!settings.rom.empty()) {
-        const fs::path chosen = path_from_utf8(settings.rom);
-        if (context.rom_ok(chosen)) {
-            rom = chosen;
-        }
-    }
-    if (!rom) {
-        rom = context.detected_rom;
-    }
-    std::string rom_error;
+    // ROM : la region affichee et la cadence d'origine (25 ou 30 images par seconde) suivent le fichier choisi.
+    std::optional<RomInfo> rom_info;
+    auto select_rom = [&](const std::optional<fs::path>& path, std::optional<RomInfo> info) {
+        rom = path;
+        rom_info = std::move(info);
+        settings_ui::set_race_rate(rom_info ? rom_info->race_rate : 0);
+    };
+    select_rom(rom, rom ? context.identify(*rom) : std::nullopt);
+    // ROM proposees dans la liste : celles de baserom/ et celle de depart.
+    struct KnownRom {
+        fs::path path;
+        RomInfo info;
+    };
+    std::vector<KnownRom> known_roms;
+    auto add_known_rom = [&known_roms](const fs::path& path, const std::optional<RomInfo>& info) {
+        std::error_code ec;
+        const bool known = std::any_of(known_roms.begin(), known_roms.end(),
+            [&](const KnownRom& k) { return k.path == path || fs::equivalent(k.path, path, ec); });
+        if (info && !known) known_roms.push_back({ path, *info });
+    };
+    for (const fs::path& found : context.found_roms) add_known_rom(found, context.identify(found));
+    if (rom) add_known_rom(*rom, rom_info);
+    bool rom_error = false;
 
     // Pack de textures : 0 pack par defaut (userdata), 1 textures d'origine, 2 autre pack.
     int pack_mode = settings.texture_pack == "auto" ? 0 : settings.texture_pack == "off" ? 1 : 2;
@@ -309,7 +324,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
         ImGui::PopFont();
         ImGui::SameLine();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("%s", context.game_name.c_str());
+        ImGui::TextDisabled("%s", rom_info ? tr(rom_info->region.c_str()) : "");
         {
             // Langue : changement immediat, enregistre avec les autres reglages.
             const float w = ImGui::GetFontSize() * 10.0f;
@@ -335,27 +350,46 @@ Result run(GraphicsSettings& settings, const Context& context) {
         if (rom) {
             ImGui::TextColored(kGood, "%s", tr("Reconnue :"));
             ImGui::SameLine();
-            ImGui::TextUnformatted(path_to_utf8(rom->filename()).c_str());
+            ImGui::TextUnformatted((path_to_utf8(rom->filename()) + "  -  " + tr(rom_info->region.c_str())).c_str());
         }
         else {
             ImGui::TextColored(kBad, "%s", tr("Introuvable : choisis le fichier de ta ROM (.z64, .n64 ou .v64)."));
         }
+        // Region changeable d'un clic quand plusieurs ROM sont disponibles (pas pendant la fabrication du pack).
+        ImGui::BeginDisabled(pack_job.running());
+        if (known_roms.size() > 1) {
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
+            if (ImGui::BeginCombo("##region", rom_info ? tr(rom_info->region.c_str()) : "?")) {
+                for (size_t i = 0; i < known_roms.size(); i++) {
+                    const KnownRom& k = known_roms[i];
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::Selectable(tr(k.info.region.c_str()), rom && *rom == k.path)) {
+                        select_rom(k.path, k.info);
+                        rom_error = false;
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("Version du jeu"));
+            ImGui::SameLine();
+        }
         if (ImGui::Button(tr("Choisir la ROM..."))) {
             const nfdu8filteritem_t filters[] = { { tr("ROM Nintendo 64"), "z64,n64,v64" } };
             if (auto chosen = open_file(filters, 1)) {
-                if (context.rom_ok(*chosen)) {
-                    rom = *chosen;
-                    settings.rom = path_to_utf8(*chosen);
-                    rom_error.clear();
+                if (const auto info = context.identify(*chosen)) {
+                    select_rom(*chosen, info);
+                    add_known_rom(*chosen, info);
+                    rom_error = false;
                 }
                 else {
-                    rom_error = context.game_name; // message traduit a l'affichage
+                    rom_error = true;
                 }
             }
         }
-        if (!rom_error.empty()) {
-            ImGui::SameLine();
-            ImGui::TextColored(kBad, "%s", trf("Ce fichier n'est pas la ROM attendue ({0}).", { rom_error }).c_str());
+        ImGui::EndDisabled();
+        if (rom_error) {
+            ImGui::TextColored(kBad, "%s", tr("Ce fichier n'est pas une ROM reconnue de Top Gear Overdrive (Europe, États-Unis ou Japon)."));
         }
 
         // --- Affichage ---
@@ -380,7 +414,7 @@ Result run(GraphicsSettings& settings, const Context& context) {
             }
             ImGui::SameLine();
             ImGui::BeginDisabled(!rom);
-            if (ImGui::Button(tr(pack_present ? "Refaire le pack HD..." : "Créer le pack HD..."))) {
+            if (ImGui::Button(tr(pack_present ? "Compléter le pack HD..." : "Créer le pack HD..."))) {
                 ImGui::OpenPopup("###pack_popup");
             }
             ImGui::EndDisabled();
@@ -424,16 +458,19 @@ Result run(GraphicsSettings& settings, const Context& context) {
         if (ImGui::BeginPopupModal(popup_title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
             ImGui::TextUnformatted(tr("Le pack HD est fabriqué sur ce PC, à partir de ta ROM :"));
-            ImGui::BulletText("%s", tr("le jeu se lance tout seul plusieurs fois, en arrière-plan, pour visiter toutes les "
+            ImGui::Bullet(); // BulletText ne va pas a la ligne
+            ImGui::TextUnformatted(tr("le jeu se lance tout seul plusieurs fois, en arrière-plan, pour visiter toutes les "
                 "pistes, voitures et menus (environ 15 à 30 min) ;"));
-            ImGui::BulletText("%s", tr("puis l'IA agrandit chaque texture (quelques minutes, carte graphique compatible Vulkan)."));
+            ImGui::Bullet();
+            ImGui::TextUnformatted(tr("puis l'IA agrandit chaque texture (quelques minutes, carte graphique compatible Vulkan)."));
             std::error_code ec;
             if (!fs::is_regular_file(PackJob::upscaler(context.executable), ec)) {
                 ImGui::TextColored(kBad, "%s", tr("Outil d'IA introuvable (dossier realesrgan à côté du jeu) : les textures seront "
                     "seulement agrandies, sans IA."));
             }
             if (pack_present) {
-                ImGui::TextColored(kBad, "%s", tr("Le pack actuel (userdata/textures) sera remplacé."));
+                ImGui::TextUnformatted(tr("Le pack actuel (userdata/textures) est conservé : seules les textures qui lui manquent sont "
+                    "ajoutées. Un même pack sert aux versions Europe, États-Unis et Japon."));
             }
             ImGui::TextUnformatted(tr("Le PC reste utilisable, mais il travaille beaucoup pendant ce temps. "
                 "Les images obtenues viennent de la ROM : ne les partage pas."));
@@ -546,9 +583,9 @@ Result run(GraphicsSettings& settings, const Context& context) {
 
     if (result == Result::Play) {
         settings.texture_pack = pack_mode == 0 ? "auto" : pack_mode == 1 ? "off" : (pack_path.empty() ? "auto" : pack_path);
-        settings.rom = rom ? path_to_utf8(*rom) : std::string{};
-        if (context.detected_rom && rom && *rom == *context.detected_rom) {
-            settings.rom.clear(); // ROM trouvee dans baserom/ : rien a retenir
+        if (rom && !(context.command_line_rom && *rom == *context.command_line_rom)) { // --game : ne change pas le choix enregistre
+            const bool preferred = !context.found_roms.empty() && *rom == context.found_roms.front();
+            settings.rom = preferred ? std::string{} : path_to_utf8(*rom); // choix par defaut dans baserom/ : rien a retenir
         }
         if (save_graphics_settings(context.settings_file, settings)) {
             std::printf("[tgo] Launcher : reglages enregistres dans %s\n", path_text(context.settings_file).c_str());

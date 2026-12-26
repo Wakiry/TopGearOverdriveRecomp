@@ -15,7 +15,9 @@
 
 #include <json/json.hpp>
 
+#include "../game_version.hpp"
 #include "../platform_sdl.hpp"
+#include "../rom_id.hpp"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -37,19 +39,9 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Adresses EU (decomp/versions/eu).
+// Segment main : meme debut dans les trois versions.
 constexpr uint32_t kCodeVram = 0x80000450, kCodeRom = 0x1050;
-constexpr uint32_t kSeasons = 0x80055194;         // {courses*, nombre} x 6
 constexpr uint32_t kRaceSize = 28, kRacesPerSeason = 8;
-constexpr uint32_t kFirstRace = 0x80054DF4;       // saison 1, course 1 : celle que propose une nouvelle partie
-constexpr uint32_t kLastSeasonRace = 0x800550B0;  // saison 6, course 1 : detournee pour la demo
-constexpr uint32_t kDemoTable = 0x80054D84;       // 3 x {saison, course, voiture, -, duree (float)}
-constexpr uint32_t kLogoPhase = 0x80053980, kLogoCounter = 0x80053984;
-constexpr uint32_t kMenuIdle = 0x800E9EAC;        // float, demo a 300
-constexpr uint32_t kScene = 0x80118524, kSceneStarting = 0x800EA7B4, kGameMode = 0x800FC950;
-constexpr uint32_t kLap = 0x800F5934, kLapCount = 0x80118E20;
-constexpr uint32_t kSeason = 0x80100894, kSeasonResults = 0x80102A69;
-constexpr uint32_t kVideoWidth = 0x80118494, kVideoHeight = 0x8011DCD8;
 constexpr uint32_t kSceneLogos = 0, kSceneMenu = 1, kSceneRace = 2, kModeDemo = 3;
 constexpr int kCars = 15;
 constexpr double kMaxDemoSeconds = 330;
@@ -58,13 +50,19 @@ constexpr uint16_t kButtonA = 0x8000, kButtonB = 0x4000, kButtonZ = 0x2000, kBut
 
 using Race = std::vector<uint8_t>;
 
-std::vector<uint8_t> read_file(const fs::path& path) {
-    std::ifstream in{ path, std::ios::binary };
-    return std::vector<uint8_t>{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+// ROM au format .z64, quel que soit celui du fichier (.z64, .n64, .v64).
+std::vector<uint8_t> read_rom(const fs::path& path) {
+    std::vector<uint8_t> rom = read_whole_file(path);
+    if (!normalize_to_z64(rom)) throw std::runtime_error("ROM illisible : " + path_text(path));
+    return rom;
+}
+
+std::string id_text(const GameVersion& version) {
+    return std::string(version.game_id.begin(), version.game_id.end());
 }
 
 // Combinaisons distinctes (piste, musique, moment, meteo, miroir) des six saisons, triees comme en Python.
-std::vector<Race> read_races(const std::vector<uint8_t>& rom) {
+std::vector<Race> read_races(const std::vector<uint8_t>& rom, const GameAddresses& game) {
     auto at = [&rom](uint32_t address, uint32_t size) -> Race {
         const size_t offset = address - kCodeVram + kCodeRom;
         if (offset + size > rom.size()) throw std::runtime_error("ROM trop courte");
@@ -72,7 +70,7 @@ std::vector<Race> read_races(const std::vector<uint8_t>& rom) {
     };
     std::map<Race, Race> races; // cle : octets 8 a 12
     for (uint32_t season = 0; season < 6; season++) {
-        const Race p = at(kSeasons + 8 * season, 4);
+        const Race p = at(game.seasons + 8 * season, 4);
         const uint32_t table = uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
         for (uint32_t i = 0; i < kRacesPerSeason; i++) {
             Race race = at(table + kRaceSize * i, kRaceSize);
@@ -174,11 +172,11 @@ void press(const std::string& names, double delay = 1.3) {
 // Derniere phase des logos, presque finie. Le jeu ecrit les memes variables : on recommence tant que l'etat n'est pas
 // le bon (la phase se termine quand le compteur vaut exactement 0x258).
 bool skip_logos() {
-    if (word(kScene) != kSceneLogos) return true;
-    if (byte(kLogoPhase) != 2 || word(kLogoCounter) < 0x240 || word(kLogoCounter) > 0x258) {
-        write_word(kLogoCounter, 0x240);
+    if (word(addresses().scene) != kSceneLogos) return true;
+    if (byte(addresses().logo_phase) != 2 || word(addresses().logo_counter) < 0x240 || word(addresses().logo_counter) > 0x258) {
+        write_word(addresses().logo_counter, 0x240);
         const uint8_t phase = 2;
-        write(kLogoPhase, &phase, 1);
+        write(addresses().logo_phase, &phase, 1);
     }
     return false;
 }
@@ -186,7 +184,7 @@ bool skip_logos() {
 void go_to_car_select() {
     sleep(2);
     for (int i = 0; i < 40; i++) {
-        if (word(kVideoWidth) == 640 && word(kVideoHeight) == 480) {
+        if (word(addresses().screen_width) == 640 && word(addresses().screen_height) == 480) {
             sleep(2);
             return;
         }
@@ -199,22 +197,22 @@ void go_to_car_select() {
 void demo(Race race, int car) {
     static const uint8_t first_byte[3] = { 15, 10, 5 };
     race[0] = first_byte[car % 3];
-    write(kLastSeasonRace, race);
+    write(addresses().last_season_race, race);
     for (uint32_t i = 0; i < 3; i++) {
         const uint8_t entry[3] = { 5, 0, static_cast<uint8_t>(car) };
-        write(kDemoTable + 8 * i, entry, 3);
-        write_float(kDemoTable + 8 * i + 4, 1e6f);
+        write(addresses().demo_table + 8 * i, entry, 3);
+        write_float(addresses().demo_table + 8 * i + 4, 1e6f);
     }
-    wait([] { return word(kScene) == kSceneMenu; }, 30, "menu");
+    wait([] { return word(addresses().scene) == kSceneMenu; }, 30, "menu");
     sleep(1);
-    write_float(kMenuIdle, 290.0f);
+    write_float(addresses().menu_idle, 290.0f);
     auto running = [] {
-        return word(kScene) == kSceneRace && byte(kGameMode) == kModeDemo && word(kSceneStarting) == 0;
+        return word(addresses().scene) == kSceneRace && byte(addresses().game_mode) == kModeDemo && word(addresses().scene_starting) == 0;
     };
     wait(running, 30, "demo");
     const double start = now();
     while (running() && now() - start < kMaxDemoSeconds) {
-        if (now() - start > 30 && byte(kLap) >= 2 && byte(kLap) < 200) return;
+        if (now() - start > 30 && byte(addresses().lap) >= 2 && byte(addresses().lap) < 200) return;
         sleep(0.1);
     }
 }
@@ -222,7 +220,7 @@ void demo(Race race, int car) {
 void track_previews(const std::vector<Race>& races) {
     go_to_car_select();
     for (const Race& race : races) {
-        write(kFirstRace, race);
+        write(addresses().first_race, race);
         press("a", 4);
         press("b", 2.5);
     }
@@ -231,22 +229,22 @@ void track_previews(const std::vector<Race>& races) {
 // Affichage du joueur, pause, arrivee, puis boutique ou fin de saison (season >= 0).
 void player_race(const Race& race, int season) {
     go_to_car_select();
-    write(kFirstRace, race);
+    write(addresses().first_race, race);
     press("a", 3);
     press("a", 1);
-    wait([] { return word(kScene) == kSceneRace && word(kSceneStarting) == 0; }, 40, "course");
+    wait([] { return word(addresses().scene) == kSceneRace && word(addresses().scene_starting) == 0; }, 40, "course");
     key("a", true);
     sleep(24);
     key("a", false);
     press("start a", 1.5);
     if (season >= 0) {
         const uint8_t s = static_cast<uint8_t>(season);
-        write(kSeason, &s, 1);
+        write(addresses().season, &s, 1);
         const Race ones(12, 1);
-        write(kSeasonResults, ones);
+        write(addresses().season_results, ones);
     }
-    const uint8_t lap = byte(kLapCount);
-    write(kLap, &lap, 1);
+    const uint8_t lap = byte(addresses().lap_count);
+    write(addresses().lap, &lap, 1);
     sleep(18);
     press("a a a a a a a a", season >= 0 ? 4 : 2);
 }
@@ -289,15 +287,27 @@ std::vector<TaskDef> make_tasks(const std::vector<Race>& races) {
 } // namespace
 
 std::vector<std::string> extract_task_names(const fs::path& rom) {
+    // Appele par le launcher avant le choix de la version active : region lue dans la ROM.
+    const GameVersion* version = identify_rom(rom, true);
+    if (version == nullptr) throw std::runtime_error("ROM non reconnue");
     std::vector<std::string> names;
-    for (const TaskDef& t : make_tasks(read_races(read_file(rom)))) names.push_back(t.name);
+    for (const TaskDef& t : make_tasks(read_races(read_rom(rom), *version->addresses))) names.push_back(t.name);
     return names;
 }
 
-bool start_extract_task(const std::string& name, const fs::path& rom) {
+bool start_extract_task(const std::string& task_name, const fs::path& rom) {
+    std::string name = task_name;
+    if (const size_t colon = name.find(':'); colon != std::string::npos) {
+        const std::string expected = name.substr(0, colon), actual = id_text(active_version());
+        if (expected != actual) {
+            std::fprintf(stderr, "[extract] region attendue %s, ROM %s\n", expected.c_str(), actual.c_str());
+            return false;
+        }
+        name.erase(0, colon + 1);
+    }
     std::vector<TaskDef> tasks;
     try {
-        tasks = make_tasks(read_races(read_file(rom)));
+        tasks = make_tasks(read_races(read_rom(rom), addresses()));
     }
     catch (const std::exception& e) {
         std::fprintf(stderr, "[extract] %s\n", e.what());
@@ -313,7 +323,7 @@ bool start_extract_task(const std::string& name, const fs::path& rom) {
             const double t0 = now();
             wait([] {
                 uint8_t* r = platform::game_rdram();
-                return r != nullptr && word(kSeasons) == kFirstRace; // tables du jeu copiees en memoire
+                return r != nullptr && word(addresses().seasons) == addresses().first_race; // tables du jeu copiees en memoire
             }, 60, "demarrage du jeu");
             wait(skip_logos, 60, "logos");
             task.run();
@@ -347,7 +357,7 @@ namespace {
 std::wstring quote(const std::wstring& s) { return L"\"" + s + L"\""; }
 
 struct Child {
-    std::string name;
+    std::string name, region;
     PROCESS_INFORMATION pi{};
     fs::path folder, userdata;
     double start = 0;
@@ -371,6 +381,8 @@ std::vector<wchar_t> child_environment() {
     return env;
 }
 
+constexpr const char* kPartDone = "termine.txt"; // tache reussie : reprise telle quelle apres une interruption
+
 bool spawn(const ExtractOptions& o, Child& c, std::vector<wchar_t>& env, std::string& error) {
     std::error_code ec;
     fs::remove_all(c.folder, ec);
@@ -382,7 +394,7 @@ bool spawn(const ExtractOptions& o, Child& c, std::vector<wchar_t>& env, std::st
         L" --no-dialogs --no-launcher --hidden --userdata " + quote(c.userdata.wstring()) +
         L" --resolution original --supersampling 1 --msaa off --framerate original --texture-pack off" +
         L" --dump-textures " + quote(c.folder.wstring()) +
-        L" --extract-task " + std::wstring(c.name.begin(), c.name.end());
+        L" --extract-task " + std::wstring(c.region.begin(), c.region.end()) + L":" + std::wstring(c.name.begin(), c.name.end());
     SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
     HANDLE log = CreateFileW((c.folder / "log.txt").wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa,
         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -416,43 +428,125 @@ bool transient_texture(const fs::path& tile_json, const std::string& hash) {
     const bool flare_slot = j.value("width", 0) == 64 && j.value("height", 0) == 64 && t.value("fmt", -1) == 4 &&
         t.value("siz", -1) == 1 && t.value("cms", -1) == 2 && t.value("cmt", -1) == 2 && t.value("shifts", -1) == 13 &&
         t.value("shiftt", -1) == 13 && t.value("uls", -1) == 0 && t.value("ult", -1) == 0;
-    return flare_slot && hash != "ca2ccb31f1a6b045";
+    return flare_slot && hash != "ca2ccb31f1a6b045"; // meme image, donc meme empreinte, dans les trois regions
 }
 
-// Ajoute au dossier commun les textures nouvelles d'une instance (liens physiques, sinon copies).
-void merge(const fs::path& folder, const fs::path& dump) {
+// Copie sous un nom provisoire puis renommage : jamais de fichier a moitie ecrit sous son nom definitif.
+bool link_or_copy(const fs::path& from, const fs::path& to) {
+    std::error_code ec;
+    fs::remove(to, ec);
+    if (CreateHardLinkW(to.wstring().c_str(), from.wstring().c_str(), nullptr)) return true;
+    fs::path partial = to;
+    partial += ".partiel";
+    if (!fs::copy_file(from, partial, fs::copy_options::overwrite_existing, ec)) return false;
+    fs::rename(partial, to, ec);
+    return !ec;
+}
+
+// Ajoute au dossier commun les textures nouvelles d'une tache et note dans seen toutes celles qu'elle a vues. Une meme
+// empreinte peut avoir un mode de repetition different d'une tache a l'autre : la premiere tache, dans l'ordre fixe des
+// taches (pas l'ordre d'arrivee), l'emporte. Le PNG vient en dernier : sa presence garantit celle des deux autres.
+bool merge(const fs::path& folder, const fs::path& dump, std::set<std::string>& seen, size_t& added) {
     static const std::regex name_re(R"(^([0-9a-f]{16}\.v\d+)\.png$)");
     std::error_code ec;
     for (const auto& entry : fs::directory_iterator(folder, ec)) {
-        const std::string file = entry.path().filename().string();
+        const std::string file = path_text(entry.path().filename());
         std::smatch m;
-        if (!std::regex_match(file, m, name_re) || fs::exists(dump / file, ec)) continue;
-        if (transient_texture(folder / (m[1].str() + ".tile.json"), m[1].str().substr(0, 16))) continue;
-        bool ok = true;
-        for (const char* extra : { ".tile.json", ".tmem" }) {
-            const fs::path from = folder / (m[1].str() + extra), to = dump / (m[1].str() + extra);
-            fs::remove(to, ec);
-            if (!CreateHardLinkW(to.wstring().c_str(), from.wstring().c_str(), nullptr)) {
-                ok = fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec) && ok;
+        if (!std::regex_match(file, m, name_re)) continue;
+        const std::string stem = m[1].str();
+        if (seen.contains(stem) || transient_texture(folder / (stem + ".tile.json"), stem.substr(0, 16))) continue;
+        if (!fs::exists(dump / file, ec)) {
+            for (const char* extension : { ".tile.json", ".tmem", ".png" }) {
+                if (!link_or_copy(folder / (stem + extension), dump / (stem + extension))) return false;
             }
+            added++;
         }
-        if (ok && !CreateHardLinkW((dump / file).wstring().c_str(), entry.path().wstring().c_str(), nullptr)) {
-            fs::copy_file(entry.path(), dump / file, fs::copy_options::overwrite_existing, ec);
-        }
+        seen.insert(stem);
     }
+    return !ec;
 }
 
 } // namespace
 #endif
+
+namespace {
+
+fs::path region_file(const fs::path& dump, const std::string& region) { return dump / ("region-" + region + ".txt"); }
+
+bool write_region(const fs::path& dump, const std::string& region, const std::set<std::string>& names) {
+    const fs::path file = region_file(dump, region);
+    fs::path partial = file;
+    partial += ".partiel";
+    {
+        std::ofstream out{ partial, std::ios::binary | std::ios::trunc };
+        for (const std::string& n : names) out << n << '\n';
+        out.flush();
+        if (!out) return false;
+    }
+    std::error_code ec;
+    fs::rename(partial, file, ec);
+    return !ec;
+}
+
+// Extraction d'avant les trois regions : seule l'EU existait, tout le dossier lui appartient.
+void adopt_old_extraction(const fs::path& dump) {
+    std::error_code ec;
+    if (!fs::exists(dump / "complete.txt", ec) || fs::exists(region_file(dump, "tgo.eu"), ec)) return;
+    for (const GameVersion* v : game_versions()) {
+        if (fs::exists(region_file(dump, id_text(*v)), ec)) return; // deja melangee : origine inconnue
+    }
+    static const std::regex name_re(R"(^([0-9a-f]{16}\.v\d+)\.png$)");
+    std::set<std::string> names;
+    for (const auto& entry : fs::directory_iterator(dump, ec)) {
+        const std::string file = path_text(entry.path().filename());
+        std::smatch m;
+        if (std::regex_match(file, m, name_re)) names.insert(m[1].str());
+    }
+    if (!names.empty()) write_region(dump, "tgo.eu", names);
+}
+
+} // namespace
+
+std::vector<std::string> extracted_regions(const fs::path& dump) {
+    adopt_old_extraction(dump);
+    std::vector<std::string> regions;
+    std::error_code ec;
+    for (const char* region : { "tgo.eu", "tgo.us", "tgo.jp" }) {
+        if (fs::exists(region_file(dump, region), ec)) regions.push_back(region);
+    }
+    return regions;
+}
+
+std::vector<std::string> region_textures(const fs::path& dump, const std::string& region) {
+    std::vector<std::string> names;
+    std::ifstream in{ region_file(dump, region) };
+    for (std::string line; std::getline(in, line);) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        if (!line.empty()) names.push_back(line);
+    }
+    std::sort(names.begin(), names.end());
+    return names;
+}
 
 int default_jobs() {
     const int cores = static_cast<int>(std::thread::hardware_concurrency());
     return std::clamp(cores / 3, 2, 6);
 }
 
-bool extract_all(const ExtractOptions& o, const std::function<void(const ExtractProgress&)>& progress,
+bool extract_all(const ExtractOptions& options, const std::function<void(const ExtractProgress&)>& progress,
     const std::atomic<bool>* cancel, std::string& error) {
 #if defined(_WIN32)
+    // Chemins absolus : les instances sont lancees depuis le dossier de l'exe.
+    ExtractOptions o = options;
+    o.exe = fs::absolute(options.exe);
+    o.rom = fs::absolute(options.rom);
+    o.dump = fs::absolute(options.dump);
+    const GameVersion* version = identify_rom(o.rom, true);
+    if (version == nullptr) {
+        error = "ROM non reconnue";
+        return false;
+    }
+    const std::string region = id_text(*version);
     std::vector<std::string> names;
     try {
         names = extract_task_names(o.rom);
@@ -463,16 +557,20 @@ bool extract_all(const ExtractOptions& o, const std::function<void(const Extract
     }
     std::error_code ec;
     fs::create_directories(o.dump, ec);
-    const fs::path parts = o.dump / "parts"; // un dossier par instance : pas d'ecriture simultanee d'un meme fichier
+    adopt_old_extraction(o.dump); // avant d'y ajouter une autre region
+    const fs::path parts = o.dump / "parts" / region; // un dossier par instance : pas d'ecriture simultanee d'un meme fichier
     std::vector<wchar_t> env = child_environment();
     constexpr double kTimeout = 8 * 60;      // une tache dure au plus ~6 min (demo)
     constexpr int kAttempts = 2;
 
     std::vector<Child> pending, running;
-    for (const std::string& n : names) pending.push_back(Child{ n, {}, parts / n });
+    ExtractProgress state{ 0, static_cast<int>(names.size()), {} };
+    for (const std::string& n : names) {
+        if (fs::exists(parts / n / kPartDone, ec)) state.done++; // deja jouee avant une interruption
+        else pending.push_back(Child{ n, region, {}, parts / n });
+    }
     std::reverse(pending.begin(), pending.end());
     std::vector<std::string> failed;
-    ExtractProgress state{ 0, static_cast<int>(names.size()), {} };
     progress(state);
 
     auto stop_all = [&running] {
@@ -525,7 +623,7 @@ bool extract_all(const ExtractOptions& o, const std::function<void(const Extract
             Child finished = c;
             running.erase(running.begin() + i);
             if (code == 0) {
-                merge(finished.folder, o.dump);
+                std::ofstream{ finished.folder / kPartDone } << region << '\n';
                 state.done++;
                 state.last = finished.name;
                 progress(state);
@@ -548,11 +646,32 @@ bool extract_all(const ExtractOptions& o, const std::function<void(const Extract
         error += " (journaux dans " + path_text(parts) + ")";
         return false;
     }
+    // Reunion, dans l'ordre fixe des taches.
+    std::set<std::string> seen;
+    size_t added = 0;
+    for (const std::string& n : names) {
+        if (!merge(parts / n, o.dump, seen, added)) {
+            error = "ecriture impossible dans " + path_text(o.dump);
+            return false;
+        }
+    }
+    if (seen.empty() || !write_region(o.dump, region, seen)) {
+        error = seen.empty() ? "aucune texture extraite" : "ecriture impossible dans " + path_text(o.dump);
+        return false;
+    }
+    std::printf("[extract] %s : %zu textures vues, %zu nouvelles\n", region.c_str(), seen.size(), added);
     fs::remove_all(o.dump / "tmp", ec);
-    std::ofstream{ o.dump / "complete.txt" } << names.size() << " taches\n";
+    fs::remove_all(parts, ec);
+    // Restes d'une ancienne version (parts/<tache>, sans region) ; ceux d'une autre region interrompue sont gardes.
+    std::vector<fs::path> old_parts;
+    for (const auto& entry : fs::directory_iterator(o.dump / "parts", ec)) {
+        if (!path_text(entry.path().filename()).starts_with("tgo.")) old_parts.push_back(entry.path());
+    }
+    for (const fs::path& p : old_parts) fs::remove_all(p, ec);
+    fs::remove(o.dump / "parts", ec); // seulement s'il est vide
     return true;
 #else
-    (void)o; (void)progress; (void)cancel;
+    (void)options; (void)progress; (void)cancel;
     error = "extraction disponible sous Windows seulement";
     return false;
 #endif

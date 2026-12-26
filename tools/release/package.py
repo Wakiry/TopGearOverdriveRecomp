@@ -5,9 +5,11 @@ Usage: py tools/release/package.py <version> [--build build] [--source-url <url>
 
 Output in <build>/release/:
   TopGearOverdriveRecomp-v<version>-Windows-x64.zip          game folder (RecompLauncher format)
-  TopGearOverdriveRecomp-v<version>-Windows-x64-symbols.zip  .pdb files (ignored by RecompLauncher)
+  TopGearOverdriveRecomp-v<version>-Windows-x64-symbols.zip  only with --symbols: the .pdb holds local paths,
+                                                             do not publish it
 
-The zip never contains a ROM or a userdata folder: the script stops if it finds one.
+The zip never contains a ROM, a userdata folder or the Windows account name of the build machine:
+the script stops if it finds one.
 """
 import argparse
 import glob
@@ -98,7 +100,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version", help="ex. 0.1.0")
     parser.add_argument("--build", default=os.path.join(ROOT, "build"))
-    parser.add_argument("--source-url", default="(to be published)")
+    parser.add_argument("--source-url", default="https://github.com/Wakiry/TopGearOverdriveRecomp")
+    parser.add_argument("--symbols", action="store_true", help="also zip the .pdb (contains local paths)")
     args = parser.parse_args()
 
     bin_dir = os.path.join(args.build, "bin")
@@ -146,6 +149,16 @@ def main():
             if f.lower().endswith(FORBIDDEN_EXT):
                 die(f"fichier interdit dans la release : {os.path.join(dirpath, f)}")
 
+    # Garde-fou : le nom de session Windows ne doit figurer dans aucun fichier distribue (ASCII ou UTF-16).
+    user = os.path.basename(os.path.expanduser("~")).lower()
+    needles = (user.encode("utf-8"), user.encode("utf-16le"))
+    for dirpath, _, filenames in os.walk(stage):
+        for f in filenames:
+            with open(os.path.join(dirpath, f), "rb") as stream:
+                data = stream.read().lower()
+            if any(n in data for n in needles):
+                die(f"chemin ou nom personnel dans {os.path.join(dirpath, f)}")
+
     game_zip = os.path.join(out_dir, f"{NAME}-v{args.version}-Windows-x64.zip")
     with zipfile.ZipFile(game_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for dirpath, _, filenames in os.walk(stage):
@@ -153,10 +166,13 @@ def main():
                 full = os.path.join(dirpath, f)
                 z.write(full, os.path.join(folder, os.path.relpath(full, stage)))
     sym_zip = os.path.join(out_dir, f"{NAME}-v{args.version}-Windows-x64-symbols.zip")
-    with zipfile.ZipFile(sym_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        z.write(os.path.join(bin_dir, "TopGearOverdriveRecomp.pdb"), "TopGearOverdriveRecomp.pdb")
+    zips = [game_zip]
+    if args.symbols:
+        with zipfile.ZipFile(sym_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            z.write(os.path.join(bin_dir, "TopGearOverdriveRecomp.pdb"), "TopGearOverdriveRecomp.pdb")
+        zips.append(sym_zip)
 
-    for path in (game_zip, sym_zip):
+    for path in zips:
         print(f"[release] {os.path.basename(path)}  {os.path.getsize(path) / 1e6:.1f} Mo  sha256 {sha256(path)}")
     print(f"[release] dossier : {stage}")
 

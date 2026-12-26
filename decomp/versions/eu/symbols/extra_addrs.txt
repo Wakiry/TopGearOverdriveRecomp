@@ -1,0 +1,134 @@
+# Adresses EU codees en dur hors de la decompilation (src/, tools/, hooks du TOML EU), traduites par port_symbols.py.
+# Une par ligne : adresse  provenance. "hook:" = adresse d'instruction (before_vram). Derniere partie : bornes de tableaux derivees.
+0x80000300  game_version.hpp ; main.cpp
+0x80000400  tgo_eu.toml(commentaire)
+0x80000450  extract.cpp:kCodeVram ; extract_all.py:CODE_ROM
+0x8000099C  hook:main_screen_transition
+0x80000A14  hook:main_game_loop
+0x800016BC  tgo_eu.toml(commentaire)
+0x80001884  platform_sdl.cpp ; hook:vi_retrace_update
+0x800018D4  game_version.hpp
+0x800023B0  hook:render_views
+0x80002498  hook:render_views
+0x80002698  hook:render_views
+0x80002B34  hook:render_views
+0x80002B4C  hook:render_views
+0x80003EA4  hook:render_views
+0x8000424C  hook:draw_track_geometry
+0x80004420  hook:draw_track_geometry
+0x80004468  hook:draw_track_geometry
+0x800057A8  hook:draw_hud_objects
+0x8000580C  hook:draw_hud_objects
+0x800058D8  hook:draw_hud_objects
+0x80005A44  hook:draw_hud_objects
+0x80005B8C  hook:draw_hud_objects
+0x8000615C  platform_sdl.cpp ; hook:res_load
+0x80006198  hook:res_load
+0x80006608  hook:res_free_group
+0x80006AC0  widescreen.cpp ; hook:set_video_mode
+0x80006BE8  hook:set_video_mode
+0x80007240  hook:set_video_mode
+0x80007280  hook:set_video_mode
+0x800074D0  platform_sdl.cpp ; hook:set_video_mode
+0x80008654  platform_sdl.cpp
+0x800091B0  hook:ren_dlcache_defrag
+0x800093E0  platform_sdl.cpp ; hook:assert
+0x8000C5A4  hook:draw_object
+0x8000D7F8  hook:draw_particle_rect
+0x8000D908  hook:draw_particle_rect
+0x8000D92C  hook:draw_particle_rect
+0x8000E16C  frame_interpolation.hpp ; hook:draw_particle_rect
+0x8000E188  hook:draw_particle_rect_sized
+0x8000E200  hook:draw_particle_rect_sized
+0x8000E224  hook:draw_particle_rect_sized
+0x8000E61C  frame_interpolation.hpp ; hook:draw_particle_rect_sized
+0x8000E638  renderer_rt64.cpp
+0x8000E704  hook:spark_lines_begin
+0x8000EC70  hook:spark_line_add
+0x8000ECA8  renderer_rt64.cpp
+0x8000ECB8  hook:spark_lines_end
+0x800123B0  hook:view_setup_fov
+0x8001F1DC  platform_sdl.cpp
+0x8001F2AC  platform_sdl.cpp ; hook:menu_cursor_set_row
+0x8002C804  hook:ai_update_visibility
+0x8002C80C  hook:ai_update_visibility
+0x8003E3A0  hook:draw_snow
+0x8003E58C  frame_interpolation.cpp ; hook:particle_pool_init
+0x8003E5F8  frame_interpolation.cpp
+0x8003EF38  frame_interpolation.cpp
+0x8003F178  hook:draw_particles
+0x8003FABC  tgo_eu.toml(commentaire)
+0x8003FB5C  tgo_eu.toml(commentaire)
+0x8003FB78  tgo_eu.toml(commentaire)
+0x8003FC50  thread_queue.cpp
+0x80046210  tgo_eu.toml(commentaire)
+0x800521F4  frame_interpolation.cpp:kVisPerFrame ; platform_sdl.cpp
+0x800521F9  widescreen.cpp
+0x800522A8  widescreen.cpp
+0x80052308  widescreen.cpp
+0x80052318  widescreen.cpp
+0x80052438  widescreen.cpp
+0x80052468  widescreen.cpp:kRaceViewport
+0x80052470  widescreen:kRaceViewport+8
+0x800524E8  widescreen.cpp:kSplitViewport
+0x800524F8  widescreen:kSplitViewport+0x10
+0x800525C0  tgo_eu.toml(commentaire)
+0x800525C1  platform_sdl.cpp
+0x800525DC  platform_sdl.cpp
+0x80053980  extract.cpp:kLogoPhase ; extract_all.py:LOGO_COUNTER
+0x80053984  extract.cpp:kLogoCounter ; extract_all.py
+0x80054D84  extract.cpp:kDemoTable ; extract_all.py:DEMO_TABLE
+0x80054D88  extract:kDemoTable duree (+4)
+0x80054D9C  extract:fin de kDemoTable (3 x 8)
+0x80054DF4  extract.cpp:kFirstRace ; extract_all.py:FIRST_RACE
+0x800550B0  extract.cpp:kLastSeasonRace ; extract_all.py:LAST_SEASON_RACE
+0x80055194  extract.cpp:kSeasons ; extract_all.py:SEASONS
+0x800551C0  extract:fin de kSeasons (6 x 8, +0x2C)
+0x8005B5E4  frame_interpolation.cpp
+0x8005B5EC  frame_interpolation.cpp:kHaloCount
+0x8005E29C  platform_sdl.cpp
+0x8005E8DC  platform_sdl.cpp
+0x8006B344  frame_interpolation.cpp:kDisplayListIndex ; widescreen.cpp:kFrameBuffer
+0x8006B34C  tgo_eu.toml(commentaire)
+0x8006B360  widescreen.cpp:kMatrixPool
+0x80071360  widescreen:kMatrixPool image 2 (+0x6000)
+0x80077360  widescreen:fin de kMatrixPool (2 x 384 x 0x40)
+0x800CFF90  frame_interpolation.cpp:kLineVertices
+0x800D1890  frame_interpolation:kLineVertices image 2 (+0x1900)
+0x800D3190  frame_interpolation:fin de kLineVertices (800 x 16)
+0x800E9EAC  extract.cpp:kMenuIdle ; extract_all.py:MENU_IDLE
+0x800EA7B4  platform_sdl.cpp ; extract.cpp:kSceneStarting ; extract_all.py
+0x800EB110  frame_interpolation.cpp:kHalos
+0x800EB710  frame_interpolation:fin de kHalos (64 x 0x18)
+0x800F2200  thread_queue.cpp
+0x800F5934  extract.cpp:kLap ; extract_all.py:LAP_COUNT
+0x800F7014  widescreen.cpp:kViewportPointer
+0x800F8334  tgo_eu.toml(commentaire)
+0x800F8EA4  game_version.hpp ; platform_sdl.cpp
+0x800F9110  frame_interpolation.cpp:kRacePool
+0x800FC92C  frame_interpolation.cpp:kRacePoolEnd
+0x800FC950  extract.cpp:kGameMode ; extract_all.py
+0x801000D0  widescreen.cpp:kFov
+0x801000F4  widescreen:kFov vue 2 (+0x24)
+0x801003E4  widescreen.cpp:kWorldPlanes
+0x80100420  widescreen:kWorldPlanes vue 2 (+0x3C)
+0x801004D8  frame_interpolation.cpp:kCameras ; platform_sdl.cpp
+0x80100568  frame_interpolation:kCameras vue 2 (+0x90)
+0x80100688  frame_interpolation:kCameras vue 4 (+0x1B0)
+0x80100718  frame_interpolation:fin de kCameras (4 x 0x90)
+0x80100894  extract.cpp:kSeason ; extract_all.py:SEASON_RESULTS
+0x801008C0  widescreen.cpp:kPlayerCount
+0x801021D0  game_version.hpp ; platform_sdl.cpp
+0x80102A69  extract.cpp:kSeasonResults ; extract_all.py
+0x80102A74  extract:dernier octet de kSeasonResults (+11)
+0x80103300  frame_interpolation.cpp:kDisplayLists
+0x8010CF40  frame_interpolation:kDisplayLists image 2 (+40000)
+0x80116B80  frame_interpolation:fin de kDisplayLists
+0x80118490  platform_sdl.cpp ; extract_all.py:SCENE_TIMER
+0x80118494  extract.cpp:kVideoWidth ; widescreen.cpp:kScreenWidth ; extract_all.py:VIDEO_HEIGHT
+0x80118524  frame_interpolation.cpp:kScene ; platform_sdl.cpp ; extract.cpp:kScene ; widescreen.cpp:kScene ; extract_all.py:GAME_MODE
+0x801185BC  widescreen.cpp:kMatrixCount
+0x80118E20  extract.cpp:kLapCount ; extract_all.py
+0x8011D7E4  platform_sdl.cpp
+0x8011DCCC  frame_interpolation.cpp:kCommandPointer ; widescreen.cpp:kCommandPointer
+0x8011DCD8  extract.cpp:kVideoHeight ; widescreen.cpp:kScreenHeight ; extract_all.py

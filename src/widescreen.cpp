@@ -16,26 +16,15 @@
 
 #include "widescreen.hpp"
 #include "frame_interpolation.hpp"
+#include "game_addresses.hpp"
+
+using tgo::addresses;
 
 namespace {
 
 constexpr float kOriginalAspect = 4.0f / 3.0f;
 constexpr float kDegrees = 57.29577951f;
 
-// Adresses de la version EU (D_xxxxxxxx).
-constexpr uint32_t kViewportPointer = 0x800F7014;
-constexpr uint32_t kScreenWidth = 0x80118494;
-constexpr uint32_t kScreenHeight = 0x8011DCD8;
-constexpr uint32_t kPlayerCount = 0x801008C0;
-constexpr uint32_t kScene = 0x80118524;       // 2 : course
-constexpr uint32_t kCommandPointer = 0x8011DCCC;
-constexpr uint32_t kFov = 0x801000D0;           // demi-angles par vue, pas 0x24
-constexpr uint32_t kWorldPlanes = 0x801003E4;   // 5 normales par vue : 2 cotes, haut, bas, axe ; pas 0x3C
-constexpr uint32_t kRaceViewport = 0x80052468;
-constexpr uint32_t kSplitViewport = 0x800524E8;
-constexpr uint32_t kFrameBuffer = 0x8006B344;   // 0 ou 1
-constexpr uint32_t kMatrixPool = 0x8006B360;    // 2 x 384 matrices
-constexpr uint32_t kMatrixCount = 0x801185BC;
 constexpr uint32_t kMatrixLimit = 0x160;        // le jeu s'arrete a 0x180
 
 std::atomic<float> g_aspect{ 0.0f }; // 0 : desactive
@@ -66,28 +55,31 @@ void write_u32(uint8_t* rdram, uint32_t address, uint32_t value) {
 }
 
 // Viewports (demi-tailles puis centre, en quarts de pixel) et scissors (x0, y0, x1, y1) de course.
+// Tables identiques en EU, US et JP (320x240 : le mode NTSC garde le meme cadre).
 struct FrameTable {
-    uint32_t address;
+    uint32_t tgo::GameAddresses::*base;
+    uint32_t offset;
     uint32_t words[4];
+    uint32_t address() const { return addresses().*base + offset; }
 };
 constexpr FrameTable kWideFrames[] = {
-    { kRaceViewport, { 0x028001E0, 0x01FF0000, 0x028001E0, 0x01FF0000 } },
-    { kSplitViewport, { 0x028000F0, 0x01FF0000, 0x028000F0, 0x01FF0000 } },
-    { kSplitViewport + 0x10, { 0x028000F0, 0x01FF0000, 0x028002D0, 0x01FF0000 } },
-    { 0x800522A8, { 0, 0, 320, 240 } },
-    { 0x80052308, { 0, 0, 320, 120 } },
-    { 0x80052318, { 0, 120, 320, 240 } },
-    { 0x80052438, { 0, 0, 320, 240 } }, // compteurs a 1 et 2 joueurs
+    { &tgo::GameAddresses::race_viewport, 0, { 0x028001E0, 0x01FF0000, 0x028001E0, 0x01FF0000 } },
+    { &tgo::GameAddresses::split_viewport, 0, { 0x028000F0, 0x01FF0000, 0x028000F0, 0x01FF0000 } },
+    { &tgo::GameAddresses::split_viewport, 0x10, { 0x028000F0, 0x01FF0000, 0x028002D0, 0x01FF0000 } },
+    { &tgo::GameAddresses::race_scissor, 0, { 0, 0, 320, 240 } },
+    { &tgo::GameAddresses::split_scissor, 0, { 0, 0, 320, 120 } },
+    { &tgo::GameAddresses::split_scissor, 0x10, { 0, 120, 320, 240 } },
+    { &tgo::GameAddresses::hud_scissor, 0, { 0, 0, 320, 240 } },
 };
 
 // Course a 3 ou 4 joueurs (image d'origine en 4:3).
 bool split4_race(const uint8_t* rdram) {
-    return read_u32(rdram, kScene) == 2 && read_u32(rdram, kPlayerCount) >= 3;
+    return read_u32(rdram, addresses().scene) == 2 && read_u32(rdram, addresses().player_count) >= 3;
 }
 
 bool wide_race_view(const uint8_t* rdram) {
-    const uint32_t viewport = read_u32(rdram, kViewportPointer);
-    return enabled() && (viewport == kRaceViewport || viewport == kSplitViewport);
+    const uint32_t viewport = read_u32(rdram, addresses().viewport_pointer);
+    return enabled() && (viewport == addresses().race_viewport || viewport == addresses().split_viewport);
 }
 
 } // namespace
@@ -120,13 +112,13 @@ extern "C" void tgo_wide_mode(uint8_t* rdram) {
     }
     if (!saved) {
         for (size_t i = 0; i < std::size(kWideFrames); i++) {
-            std::memcpy(original[i], rdram + (kWideFrames[i].address - 0x80000000u), sizeof(original[i]));
+            std::memcpy(original[i], rdram + (kWideFrames[i].address() - 0x80000000u), sizeof(original[i]));
         }
         saved = true;
     }
-    const bool wide = read_u32(rdram, kPlayerCount) <= 2;
+    const bool wide = read_u32(rdram, addresses().player_count) <= 2;
     for (size_t i = 0; i < std::size(kWideFrames); i++) {
-        std::memcpy(rdram + (kWideFrames[i].address - 0x80000000u), wide ? kWideFrames[i].words : original[i], sizeof(original[i]));
+        std::memcpy(rdram + (kWideFrames[i].address() - 0x80000000u), wide ? kWideFrames[i].words : original[i], sizeof(original[i]));
     }
 }
 
@@ -158,7 +150,7 @@ extern "C" void tgo_wide_depth_clear(uint8_t* rdram, uint32_t commands, uint64_t
     }
     const uint32_t scissor = commands - 0x30;
     if (read_u32(rdram, scissor) == 0xED000000u) {
-        write_u32(rdram, scissor + 4, read_u32(rdram, kScreenWidth) << 14 | read_u32(rdram, kScreenHeight) << 2);
+        write_u32(rdram, scissor + 4, read_u32(rdram, addresses().screen_width) << 14 | read_u32(rdram, addresses().screen_height) << 2);
     }
 }
 
@@ -191,13 +183,13 @@ extern "C" void tgo_wide_hud_projection(uint8_t* rdram, uint32_t object, uint64_
     const float x = read_f32(rdram, object);
     const float z = read_f32(rdram, object + 8);
     const float edge = -z * std::tan(35.0f / kDegrees) * kOriginalAspect; // bord de l'image 4:3 a cette distance
-    const uint32_t index = read_u32(rdram, kMatrixCount);
+    const uint32_t index = read_u32(rdram, addresses().matrix_count);
     if (edge <= 0.0f || std::abs(x) < edge * 0.35f || index >= kMatrixLimit) {
         return;
     }
     const uint32_t source = static_cast<uint32_t>(*projection);
-    const uint32_t copy = kMatrixPool + read_u32(rdram, kFrameBuffer) * 0x6000 + index * 0x40;
-    write_u32(rdram, kMatrixCount, index + 1);
+    const uint32_t copy = addresses().matrix_pool + read_u32(rdram, addresses().frame_index) * 0x6000 + index * 0x40;
+    write_u32(rdram, addresses().matrix_count, index + 1);
     std::memcpy(rdram + (copy - 0x80000000u), rdram + (source - 0x80000000u), 0x40);
 
     // Element [2][0], en virgule fixe 16.16 : partie entiere dans le mot 4, fraction dans le mot 12.
@@ -217,12 +209,12 @@ extern "C" void tgo_wide_particles_begin(uint8_t* rdram) {
     if (!wide_race_view(rdram)) {
         return;
     }
-    const uint32_t commands = read_u32(rdram, kCommandPointer);
+    const uint32_t commands = read_u32(rdram, addresses().command_pointer);
     write_u32(rdram, commands, 0xE0525464u);     // gEXEnable, code 0x64
     write_u32(rdram, commands + 4, 0x10000064u);
     write_u32(rdram, commands + 8, 0x64000034u); // gEXSetScissorAspect(STRETCH)
     write_u32(rdram, commands + 12, 1u);
-    write_u32(rdram, kCommandPointer, commands + 16);
+    write_u32(rdram, addresses().command_pointer, commands + 16);
 }
 
 // Limite laterale |x/z| au-dela de laquelle une particule est ignoree.
@@ -264,14 +256,14 @@ extern "C" void tgo_wide_ai_planes(uint8_t* rdram, uint32_t view, int restore) {
     if (!enabled()) {
         return;
     }
-    const uint32_t planes = kWorldPlanes + view * 0x3C;
+    const uint32_t planes = addresses().view_planes + view * 0x3C;
     uint8_t* memory = rdram + (planes - 0x80000000u);
     if (restore) {
         std::memcpy(memory, saved, sizeof(saved));
         return;
     }
     std::memcpy(saved, memory, sizeof(saved));
-    const float half = read_f32(rdram, kFov + view * 0x24) * 0.5f * kOriginalAspect / kDegrees;
+    const float half = read_f32(rdram, addresses().view_fov + view * 0x24) * 0.5f * kOriginalAspect / kDegrees;
     const float axis[3] = { read_f32(rdram, planes + 0x30), read_f32(rdram, planes + 0x34), read_f32(rdram, planes + 0x38) };
     for (int side = 0; side < 2; side++) {
         const float* n = saved + side * 3;

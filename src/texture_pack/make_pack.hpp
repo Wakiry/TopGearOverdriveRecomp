@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace tgo::texture_pack {
 
@@ -24,6 +25,20 @@ struct MakePackOptions {
     bool fast = false;                                  // une passe d'IA au lieu de 8 orientations (-x)
     // Essais : dossier des sorties de l'IA, reutilisees si elles sont toutes presentes, sinon produites et gardees.
     std::optional<std::filesystem::path> ai_outputs;
+    // Textures a traiter ("<empreinte>.v<n>") ; vide : toute l'extraction. L'analyse (raccords, mipmaps) se limite a cette
+    // liste : le resultat d'une region ne depend pas des autres regions presentes dans le dossier.
+    std::vector<std::string> only;
+    // Complete le pack existant : seules les textures absentes de son rt64.json sont fabriquees, ses fichiers et ses
+    // entrees sont gardes tels quels. Rien n'y est ecrit avant la fin des calculs ; rt64.json est remplace en une fois.
+    bool merge = false;
+};
+
+struct MakePackStats {
+    size_t seen = 0;     // textures de l'extraction (ou de la liste)
+    size_t present = 0;  // deja dans le pack
+    size_t added = 0;    // fabriquees
+    size_t ai = 0;       // dont passees a l'IA
+    size_t before = 0, after = 0; // entrees de rt64.json
 };
 
 struct Progress {
@@ -35,7 +50,7 @@ struct Progress {
 
 // Bloquant ; progress est appele depuis le thread appelant. Annulation : *cancel passe a true (l'IA est arretee).
 bool make_pack(const MakePackOptions& options, const std::function<void(const Progress&)>& progress,
-    const std::atomic<bool>* cancel, std::string& error);
+    const std::atomic<bool>* cancel, std::string& error, MakePackStats* stats = nullptr);
 
 // Real-ESRGAN a cote de l'executable (<dossier de l'exe>/realesrgan/realesrgan-ncnn-vulkan.exe), s'il existe.
 std::optional<std::filesystem::path> find_upscaler();

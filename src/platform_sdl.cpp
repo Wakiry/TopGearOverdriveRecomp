@@ -1,5 +1,6 @@
 #include "platform_sdl.hpp"
 #include "latency_probe.hpp"
+#include "game_addresses.hpp"
 #if defined(TGO_HAS_RT64)
 #include "game_menu.hpp"
 #endif
@@ -680,9 +681,9 @@ void on_vi() {
     }
     const uint32_t ai_status = ultramodern::get_ai_status();
     const double t = std::chrono::duration<double>(now - g_probe_t0).count();
-    // since_finish (D_8011D7E4) : temps ecoule depuis l'arrivee, nul pendant la course.
-    // scene_timer (D_80118490) : minuterie generique de scene, pas un chrono de course. Unite 1/30 s.
-    // D_800F8EA4 : VI comptes pour la derniere trame. D_801021D0 : pas de temps.
+    // since_finish : temps ecoule depuis l'arrivee, nul pendant la course.
+    // scene_timer : minuterie generique de scene, pas un chrono de course. Unite 1/30 s.
+    // vis_per_frame : VI comptes pour la derniere trame. dt : pas de temps.
     // l3d=dessinees/recues (cumuls), l3d_max=maximum dessine par image depuis la ligne precedente.
     // sdlq = trames stereo en attente dans la file SDL (latence audio hors tampon du peripherique),
     // ai = AI_STATUS simule par ultramodern (8 = FIFO pleine, 4 = un seul tampon, 0 = vide).
@@ -690,7 +691,8 @@ void on_vi() {
     std::printf("[timing] t=%.3f vi=%u dl=%llu samples=%llu sdlq=%u ai=%X since_finish=%.3f scene_timer=%.3f vis_per_frame=%u dt=%.3f l3d=%llu/%llu l3d_max=%u img=%u ecart_max=%.1f\n",
         t, vis, static_cast<unsigned long long>(g_dl_count.load()), static_cast<unsigned long long>(samples),
         sdl_queued_frames, ai_status >> 28,
-        rd_f32(0x8011D7E4u) / 30.0f, rd_f32(0x80118490u) / 30.0f, rd_u32(0x800F8EA4u), rd_f32(0x801021D0u),
+        rd_f32(addresses().since_finish) / 30.0f, rd_f32(addresses().scene_timer) / 30.0f,
+        rd_u32(addresses().last_frame_vis), rd_f32(addresses().time_step),
         static_cast<unsigned long long>(g_l3d_drawn.load()), static_cast<unsigned long long>(g_l3d_emitted.load()),
         g_l3d_drawn_max_dl.exchange(0), g_presented.exchange(0), g_present_gap_us.exchange(0) / 1000.0);
 }
@@ -729,14 +731,14 @@ void latency_display_list(uint64_t seq) {
         static uint32_t last_scene = 0xFFFFFFFFu;
         uint32_t scene;
         float vis;
-        std::memcpy(&scene, rdram + (0x80118524u - 0x80000000u), 4);
-        std::memcpy(&vis, rdram + (0x800521F4u - 0x80000000u), 4);
+        std::memcpy(&scene, rdram + (addresses().scene - 0x80000000u), 4);
+        std::memcpy(&vis, rdram + (addresses().vis_per_frame - 0x80000000u), 4);
         if (scene == 2) {
             // Course : rotation de la camera du joueur 1 (reaction au volant, analyse hors ligne).
             float cam[6];
             uint32_t starting;
-            std::memcpy(cam, rdram + (0x801004D8u - 0x80000000u), sizeof(cam));
-            std::memcpy(&starting, rdram + (0x800EA7B4u - 0x80000000u), 4);
+            std::memcpy(cam, rdram + (addresses().cameras - 0x80000000u), sizeof(cam));
+            std::memcpy(&starting, rdram + (addresses().scene_starting - 0x80000000u), 4);
             tgo::latency::event("cam", static_cast<int64_t>(seq), static_cast<int64_t>(cam[4] * 1e6f),
                 static_cast<int64_t>(cam[0] * 1e3f), static_cast<int64_t>(cam[2] * 1e3f));
             if (starting != 0) {
@@ -896,19 +898,19 @@ extern "C" void tgo_menu_cursor_retarget(uint8_t* rdram, uint32_t obj) {
     std::memcpy(rdram + (obj + 0x7C - 0x80000000u), &line, sizeof(line));
 }
 
-// Transition entre ecrans (hooks 0x800074D0 et 0x80001884, cf. recomp/versions/eu/tgo_eu.toml).
-// D_800525C1 : 1 si l'image est sortie ou en train de sortir. D_800525DC : decalage final du mouvement en
+// Transition entre ecrans (hooks de set_video_mode et vi_retrace_update, cf. recomp/versions/<ver>/tgo_<ver>.toml).
+// transition_out : 1 si l'image est sortie ou en train de sortir. transition_target : decalage final du mouvement en
 // cours (640 = sortie, 0 = entree). L'image reste masquee du changement de mode video au debut de l'entree.
 namespace {
 std::atomic<bool> g_transition_hidden{ false };
 }
 
 extern "C" void tgo_transition_mode_set(uint8_t* rdram) {
-    const uint8_t slid_out = rdram[(0x800525C1u - 0x80000000u) ^ 3];
+    const uint8_t slid_out = rdram[(tgo::addresses().transition_out - 0x80000000u) ^ 3];
     g_transition_hidden.store(slid_out != 0);
     if (slid_out != 0) {
         // hStart/hEnd des deux modes VI du jeu : le premier VI du nouveau mode precede le passage du thread VI.
-        for (const uint32_t vram : { 0x8005E8DCu, 0x8005E29Cu }) {
+        for (const uint32_t vram : { tgo::addresses().vi_race_hstart, tgo::addresses().vi_menu_hstart }) {
             uint32_t hregion;
             std::memcpy(&hregion, rdram + (vram - 0x80000000u), sizeof(hregion));
             const uint32_t end = hregion & 0xFFFFu;
@@ -922,7 +924,7 @@ extern "C" uint32_t tgo_transition_hregion(uint8_t* rdram, uint32_t hregion) {
     if (!g_transition_hidden.load()) {
         return hregion;
     }
-    if (read_f32(rdram, 0x800525DCu) < 640.0f) {
+    if (read_f32(rdram, tgo::addresses().transition_target) < 640.0f) {
         g_transition_hidden.store(false);
         return hregion;
     }

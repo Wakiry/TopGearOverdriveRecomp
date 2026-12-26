@@ -47,3 +47,12 @@ Non testé : PC sans Visual Studio, cartes AMD/Intel, validateur de RecompLaunch
    l'utilisateur le 21/12/2026 : livrés, avec mention de leur origine dans LICENSES/Real-ESRGAN.txt.
 4. Anciens dossiers %TEMP%\tgo_extract_hgheney2 et _poftd521 (19/12, script Python, copies de la ROM) :
    supprimés le 21/12/2026 avec l'accord de l'utilisateur.
+
+## Zip 1.0.0 (26/12/2026, 49,0 Mo)
+- `py tools/release/package.py 1.0.0` : exe unique EU/US/JP, mêmes fichiers que ci-dessous, `recomplauncher.json` avec
+  les codes NRCP, NRCE et NRCJ. Testé décompressé dans un dossier neuf avec les trois ROMs (60 s chacune, code 0,
+  50 / 60 / 60 VI/s).
+- Aucun chemin de la machine dans les binaires : `-ffile-prefix-map` et `/PDBALTPATH` (CMakeLists) ; le script
+  refuse tout fichier contenant le nom de session Windows.
+- Le zip de symboles n'est plus produit par défaut (`--symbols`) : le `.pdb` contient des chemins locaux, à ne pas
+  publier.

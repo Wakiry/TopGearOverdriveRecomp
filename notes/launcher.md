@@ -42,6 +42,8 @@
 - Non vérifié automatiquement : clics souris (messages postés ignorés par SDL), sélecteurs de fichiers, manette, Maj.
 
 ## Pack HD fabriqué par le launcher (21/12/2026)
+**Depuis le 25/12/2026, le pack est commun aux trois régions et complété au lieu d'être remplacé : voir
+`notes/texture-pack-universal.md` (il prévaut sur les points 1 à 3 ci-dessous).**
 - Bouton « Créer le pack HD… » (ou « Refaire… ») dans la section Textures, actif si une ROM est reconnue. Fenêtre de
   confirmation (durée, PC sollicité, outil d'IA absent, pack actuel remplacé), puis barre de progression, temps écoulé
   et « Arrêter ». Jouer est bloqué pendant la fabrication ; fermer le launcher l'arrête.

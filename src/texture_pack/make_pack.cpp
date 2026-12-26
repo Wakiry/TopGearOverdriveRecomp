@@ -874,6 +874,7 @@ float color_contrast(const Image8& rgba) {
     return 0.0f + numpy_pairwise_sum(nearest.data(), nearest.size());
 }
 
+// Fichier ecrit sous un nom provisoire puis renomme : l'ancien reste entier en cas d'arret brutal.
 // Python : json.dumps(indent=1), ecrit en mode texte sous Windows (fins de ligne CRLF).
 void write_text(const fs::path& path, const std::string& text) {
     std::string out;
@@ -884,16 +885,77 @@ void write_text(const fs::path& path, const std::string& text) {
         }
         out += c;
     }
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    fs::path partial = path;
+    partial += ".partiel";
+    std::ofstream file(partial, std::ios::binary | std::ios::trunc);
     file.write(out.data(), static_cast<std::streamsize>(out.size()));
-    if (!file) {
+    file.close();
+    std::error_code ec;
+    if (file) {
+        fs::rename(partial, path, ec);
+    }
+    if (!file || ec) {
         throw std::runtime_error("ecriture impossible : " + path_text(path));
     }
 }
 
+// Pack a completer. files : empreinte RT64 -> image presente sur le disque ; une entree sans fichier est a refabriquer.
+struct ExistingPack {
+    nlohmann::ordered_json db;
+    std::map<std::string, fs::path> files;
+    std::map<std::string, std::string> references;  // rt64-recolor.json
+    int hash_version = -1;
+};
+
+ExistingPack read_existing_pack(const fs::path& pack) {
+    ExistingPack out;
+    std::error_code ec;
+    if (fs::is_regular_file(pack / "rt64.json", ec)) {
+        const auto bytes = read_file(pack / "rt64.json");
+        out.db = nlohmann::ordered_json::parse(bytes.begin(), bytes.end(), nullptr, false);
+        if (!out.db.is_object() || !out.db.contains("textures") || !out.db["textures"].is_array()) {
+            throw std::runtime_error("pack existant illisible, a deplacer ou supprimer : " + path_text(pack / "rt64.json"));
+        }
+        if (const auto config = out.db.find("configuration"); config != out.db.end() && config->is_object()) {
+            out.hash_version = config->value("hashVersion", -1);
+        }
+        for (const auto& entry : out.db["textures"]) {
+            if (!entry.is_object() || !entry.contains("hashes") || !entry["hashes"].is_object()) {
+                continue;
+            }
+            const std::string hash = entry["hashes"].value("rt64", std::string());
+            const std::string file = entry.value("path", std::string());
+            if (hash.empty() || file.empty()) {
+                continue;
+            }
+            for (const char* extension : {"", ".dds", ".png"}) {
+                const fs::path path = pack / fs::path(std::u8string(file.begin(), file.end()) +
+                    std::u8string(extension, extension + std::strlen(extension)));
+                if (fs::is_regular_file(path, ec)) {
+                    out.files.emplace(hash, path);
+                    break;
+                }
+            }
+        }
+    }
+    if (fs::is_regular_file(pack / "rt64-recolor.json", ec)) {
+        const auto bytes = read_file(pack / "rt64-recolor.json");
+        const auto recolor = nlohmann::json::parse(bytes.begin(), bytes.end(), nullptr, false);
+        if (recolor.is_object() && recolor.contains("references") && recolor["references"].is_object()) {
+            for (const auto& [key, value] : recolor["references"].items()) {
+                if (value.is_string()) {
+                    out.references[key] = value.get<std::string>();
+                }
+            }
+        }
+    }
+    return out;
+}
+
 // write_recolor_references : textures a palette, une reference par dessin (peinture des voitures).
+// Une reference deja dans le pack est gardee si sa texture y est toujours (existing, vide pour un pack neuf).
 size_t write_recolor_references(const fs::path& dump, const fs::path& pack, const std::vector<Texture*>& textures,
-    const std::atomic<bool>* cancel) {
+    const ExistingPack& existing, const std::atomic<bool>* cancel) {
     std::vector<std::string> tile_files;
     for (const auto& entry : fs::directory_iterator(dump)) {
         const std::string file = entry.path().filename().string();
@@ -948,20 +1010,31 @@ size_t write_recolor_references(const fs::path& dump, const fs::path& pack, cons
             it->second = candidate;
         }
     }
+    std::map<std::string, std::string> references = existing.references;
+    for (const auto& [key, value] : best) {
+        auto [it, inserted] = references.try_emplace(key, value.second);
+        if (!inserted && !existing.files.contains(it->second)) {
+            it->second = value.second;
+        }
+    }
+    std::error_code ec;
+    if (references == existing.references && fs::is_regular_file(pack / "rt64-recolor.json", ec)) {
+        return references.size();
+    }
     std::string text = "{\n \"version\": 1,\n \"references\": {";
-    if (best.empty()) {
+    if (references.empty()) {
         text += "}\n}";
     } else {
         bool first = true;
-        for (const auto& [key, value] : best) {
+        for (const auto& [key, value] : references) {
             text += first ? "\n" : ",\n";
-            text += "  \"" + key + "\": \"" + value.second + "\"";
+            text += "  \"" + key + "\": \"" + value + "\"";
             first = false;
         }
         text += "\n }\n}";
     }
     write_text(pack / "rt64-recolor.json", text);
-    return best.size();
+    return references.size();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1093,7 +1166,7 @@ std::optional<fs::path> find_upscaler() {
 }
 
 bool make_pack(const MakePackOptions& options, const std::function<void(const Progress&)>& progress,
-    const std::atomic<bool>* cancel, std::string& error) {
+    const std::atomic<bool>* cancel, std::string& error, MakePackStats* stats) {
     // Part de chaque etape dans la barre de progression (l'IA est de loin la plus longue).
     const bool ai_possible = options.upscaler.has_value();
     const float weights[] = {0.04f, 0.04f, 0.03f, ai_possible ? 0.70f : 0.0f, 0.15f, 0.02f, 0.02f};
@@ -1137,10 +1210,12 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
             files.push_back(entry.path().filename().string());
         }
         std::sort(files.begin(), files.end());
+        const std::set<std::string> only(options.only.begin(), options.only.end());
         std::vector<Texture> all;
         for (const auto& file : files) {
             std::smatch match;
-            if (std::regex_match(file, match, dump_name)) {
+            if (std::regex_match(file, match, dump_name) &&
+                (only.empty() || only.contains(file.substr(0, file.size() - 4)))) {
                 Texture t;
                 t.name = match[1];
                 t.version = std::stoi(match[2]);
@@ -1186,6 +1261,22 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         }
         const size_t n = textures.size();
 
+        // --- Pack a completer : textures absentes seulement ---
+        ExistingPack existing;
+        if (options.merge) {
+            existing = read_existing_pack(options.pack);
+            if (existing.hash_version >= 0 && existing.hash_version != *versions.begin()) {
+                throw std::runtime_error("le pack existant utilise une autre version d'empreintes (" +
+                    std::to_string(existing.hash_version) + "), a deplacer ou supprimer : " + path_text(options.pack));
+            }
+        }
+        std::vector<char> is_new(n, 0);
+        size_t added = 0;
+        for (size_t i = 0; i < n; i++) {
+            is_new[i] = !existing.files.contains(textures[i]->name);
+            added += is_new[i];
+        }
+
         // --- Analyse ---
         begin(1, "Analyse (mipmaps, raccords)");
         const std::vector<int> parents = find_mip_parents(textures, tick_of(n), cancel);
@@ -1228,13 +1319,39 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
 
         fs::create_directories(options.pack);
         TempDir tmp(fs::absolute(options.pack).parent_path());
+        // Images fabriquees : a cote du pack a completer, puis deplacees d'un coup a la fin.
+        const fs::path out_dir = options.merge ? tmp.path / "pack" : options.pack;
+        fs::create_directories(out_dir);
+        // A calculer : les textures nouvelles et, pour leurs niveaux reduits, les niveaux superieurs deja dans le pack.
+        std::vector<char> needed = is_new;
+        for (size_t i = 0; i < n; i++) {
+            if (is_new[i]) {
+                for (int p = parents[i]; p >= 0; p = parents[p]) {
+                    needed[p] = 1;
+                }
+            }
+        }
+        // Niveau superieur deja dans le pack : ses couleurs viennent du pack, sans relancer l'IA (l'alpha se recalcule).
+        auto existing_colors = [&](size_t i, Image8& result) {
+            const fs::path& file = existing.files.at(textures[i]->name);
+            if (file.extension() != ".png") {
+                return;
+            }
+            const Image8 image = load_png(file, 4);
+            if (image.w != result.w || image.h != result.h) {
+                return;
+            }
+            for (size_t p = 0; p < image.px.size(); p += 4) {
+                std::copy_n(&image.px[p], 3, &result.px[p]);
+            }
+        };
 
         // --- Entrees de l'IA ---
         begin(2, "Preparation");
         std::vector<char> use_ai(n, 0);
         std::vector<size_t> ai_list;
         for (size_t i = 0; i < n; i++) {
-            if (options.upscaler && parents[i] < 0 && textures[i]->rgba.w * textures[i]->rgba.h >= MIN_AI_AREA) {
+            if (is_new[i] && options.upscaler && parents[i] < 0 && textures[i]->rgba.w * textures[i]->rgba.h >= MIN_AI_AREA) {
                 use_ai[i] = 1;
                 ai_list.push_back(i);
             }
@@ -1276,21 +1393,27 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         begin(4, "Assemblage des textures");
         std::vector<char> is_parent(n, 0);
         for (size_t i = 0; i < n; i++) {
-            if (parents[i] >= 0) {
+            if (needed[i] && parents[i] >= 0) {
                 is_parent[parents[i]] = 1;
             }
         }
         std::vector<Image8> stored(n);  // resultats avant keep_solid, pour les niveaux reduits
         auto finish = [&](size_t i, Image8& result) {
+            if (!is_new[i]) {
+                existing_colors(i, result);
+            }
             if (is_parent[i]) {
                 stored[i] = result;
             }
+            if (!is_new[i]) {
+                return;
+            }
             keep_solid(result, padded_alpha(i));
-            save_png(options.pack / (textures[i]->name + ".png"), result, PNG_LEVEL);
+            save_png(out_dir / (textures[i]->name + ".png"), result, PNG_LEVEL);
         };
         std::vector<size_t> top_level;
         for (size_t i = 0; i < n; i++) {
-            if (parents[i] < 0) {
+            if (needed[i] && parents[i] < 0) {
                 top_level.push_back(i);
             }
         }
@@ -1324,7 +1447,7 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
         std::map<int, std::vector<size_t>, std::greater<int>> by_area;
         size_t mip_count = 0;
         for (size_t i = 0; i < n; i++) {
-            if (parents[i] >= 0) {
+            if (needed[i] && parents[i] >= 0) {
                 by_area[textures[i]->rgba.w * textures[i]->rgba.h].push_back(i);
                 mip_count++;
             }
@@ -1353,22 +1476,77 @@ bool make_pack(const MakePackOptions& options, const std::function<void(const Pr
 
         // --- rt64.json et recoloration ---
         begin(6, "Index du pack");
-        std::string db = "{\n \"configuration\": {\n  \"autoPath\": \"rt64\",\n  \"configurationVersion\": 3,\n"
-            "  \"hashVersion\": " + std::to_string(*versions.begin()) + ",\n  \"defaultOperation\": \"preload\",\n"
-            "  \"defaultShift\": \"half\"\n },\n \"textures\": [";
-        for (size_t i = 0; i < n; i++) {
-            db += i == 0 ? "\n" : ",\n";
-            db += "  {\n   \"hashes\": {\n    \"rt64\": \"" + textures[i]->name + "\"\n   },\n   \"path\": \"" +
-                textures[i]->name + ".png\"\n  }";
+        if (cancel != nullptr && cancel->load()) {
+            throw Cancelled{};
         }
-        db += "\n ]\n}";
-        write_text(options.pack / "rt64.json", db);
-        const size_t references = write_recolor_references(options.dump, options.pack, textures, cancel);
+        // A partir d'ici, pas d'annulation (moins d'une seconde). Images d'abord, index ensuite : apres un arret brutal, les
+        // images sans entree dans rt64.json sont ignorees par le jeu et refaites a la fabrication suivante.
+        const size_t before = existing.db.is_object() ? existing.db["textures"].size() : 0;
+        size_t after = n;
+        if (options.merge) {
+            for (size_t i = 0; i < n; i++) {
+                if (is_new[i]) {
+                    const std::string file = textures[i]->name + ".png";
+                    fs::rename(out_dir / file, options.pack / file);
+                }
+            }
+        }
+        if (existing.db.is_object()) {
+            auto& entries = existing.db["textures"];
+            std::map<std::string, size_t> index;  // entrees dont le fichier manquait
+            bool sortable = true;
+            for (size_t i = 0; i < entries.size(); i++) {
+                const auto& e = entries[i];
+                const std::string hash = e.is_object() && e.contains("hashes") && e["hashes"].is_object()
+                    ? e["hashes"].value("rt64", std::string()) : std::string();
+                sortable &= !hash.empty();
+                index.emplace(hash, i);
+            }
+            for (size_t i = 0; i < n; i++) {
+                if (!is_new[i]) {
+                    continue;
+                }
+                const std::string& name = textures[i]->name;
+                if (const auto it = index.find(name); it != index.end()) {
+                    entries[it->second]["path"] = name + ".png";
+                } else {
+                    entries.push_back({{"hashes", {{"rt64", name}}}, {"path", name + ".png"}});
+                }
+            }
+            if (sortable) {
+                std::vector<nlohmann::ordered_json> sorted(entries.begin(), entries.end());
+                std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
+                    return a["hashes"]["rt64"].template get_ref<const std::string&>() <
+                        b["hashes"]["rt64"].template get_ref<const std::string&>();
+                });
+                entries = sorted;
+            }
+            after = entries.size();
+            if (added != 0) {
+                write_text(options.pack / "rt64.json", existing.db.dump(1));
+            }
+        } else {
+            std::string db = "{\n \"configuration\": {\n  \"autoPath\": \"rt64\",\n  \"configurationVersion\": 3,\n"
+                "  \"hashVersion\": " + std::to_string(*versions.begin()) + ",\n  \"defaultOperation\": \"preload\",\n"
+                "  \"defaultShift\": \"half\"\n },\n \"textures\": [";
+            for (size_t i = 0; i < n; i++) {
+                db += i == 0 ? "\n" : ",\n";
+                db += "  {\n   \"hashes\": {\n    \"rt64\": \"" + textures[i]->name + "\"\n   },\n   \"path\": \"" +
+                    textures[i]->name + ".png\"\n  }";
+            }
+            db += "\n ]\n}";
+            write_text(options.pack / "rt64.json", db);
+        }
+        const size_t references = write_recolor_references(options.dump, options.pack, textures, existing,
+            options.merge ? nullptr : cancel);
+        if (stats != nullptr) {
+            *stats = {n, n - added, added, ai_list.size(), before, after};
+        }
 
         std::ostringstream summary;
-        summary << n << " textures (" << ai_list.size() << " par IA, " << mip_count << " niveaux reduits, " << joins
+        summary << n << " textures (" << n - added << " deja presentes, " << added << " nouvelles, " << ai_list.size() << " par IA, " << mip_count << " niveaux reduits, " << joins
                 << " raccords), " << skipped << " images d'intro ignorees, " << references
-                << " dessins recolorables -> " << path_text(options.pack);
+                << " dessins recolorables, " << before << " -> " << after << " entrees -> " << path_text(options.pack);
         if (progress) {
             progress({summary.str(), 1.0f, 7, 0});
         }

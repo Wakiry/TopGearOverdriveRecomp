@@ -28,8 +28,7 @@ l'échantillonnage de l'hôte (≤ 2 ms). Régularité (course, 66 s, statistiqu
   d'une image intermédiaire rattrape ce retard une fois au début, sans perte d'image ensuite (60,0 images/s mesurées).
 - Fork RT64 `tgo-fixes` (non commité) : `EnhancementConfiguration::Presentation::interpolationReserve` (−1 = moitié
   du groupe, comportement précédent, valeur par défaut de RT64), lu dans `WorkloadQueue::threadConfigurationUpdate`,
-  et hook `RT64::SetRenderHookPresent` (mesures). Diff complet `notes/patches/rt64-low-latency.diff`
-  (`rt64-present-hook.diff` en est un sous-ensemble périmé, à supprimer si accord).
+  et hook `RT64::SetRenderHookPresent` (mesures). Diff complet `notes/patches/rt64-low-latency.diff`.
 
 ## Réglage exposé
 - `graphics.json` : `"latency": "normal" | "reduced" | "minimal"` (défaut `reduced`) ; ligne de commande
@@ -132,5 +131,5 @@ Médianes en ms :
   seule la manette 1 donne les coups de volant.
 
 ## Non testé
-Écrans 144 Hz (l'écran actuel plafonne à 60 Hz), autres cartes, G-Sync/FreeSync, menu Setup/Options, instant d'affichage
+Autres cartes, G-Sync/FreeSync, menu Setup/Options, instant d'affichage
 réel à 60 Hz.

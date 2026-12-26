@@ -37,6 +37,8 @@
 | Version | Code | Rév. | SHA-1 | Fichier |
 |---|---|---|---|---|
 | Europe | NRCP | 0 | `bad781b7a3fe73a0127223cd807fafbc4007dccf` | `baserom/Top Gear Overdrive (Europe).z64` |
+| USA | NRCE | 0 | `75ebbe451906ce68b0dd43eef9ee44416452a4f1` | `baserom/Top Gear Overdrive (USA).z64` |
+| Japon | NRCJ | 0 | `be62d75c7ac1067111cd213365a9583550f897f3` | `baserom/Top Gear Overdrive (Japan).z64` |
 
 ## Sous-agents
 - Délégation par défaut aux sous-agents de `.claude/agents/` (splat-config, re-analyst, recomp-toml, build-engineer) ; les petites tâches restent dans la conversation principale.
@@ -55,7 +57,8 @@
 - ELF + vérif. ROM (Git Bash) : `TGO_MIPS_PREFIX="$(cd ..; pwd)/tools/mips64-toolchain/extracted/bin/mips64-elf-" py decomp/build.py` (depuis la racine du dépôt)`
 - Décompression des ressources : `py decomp/tools/tgo_decompress.py "baserom/Top Gear Overdrive (Europe).z64" --all`
 - Compiler N64Recomp : `decomp\tools\build_n64recomp.bat`
-- Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml`
+- Recompiler (N64Recomp) : `build\tools\N64Recomp\N64Recomp.exe recomp\versions\eu\tgo_eu.toml` (idem `us`, `jp`) ; `decomp/build.py --version us|jp` pour les autres ELF
+- Trois versions : `py decomp/tools/port_symbols.py` (symboles EU → US/JP), `py recomp/tools/gen_prefix.py eu us jp` (préfixes, relancé par le build), adresses par région dans `src/game_addresses.def` contrôlées par `py tools/check_addresses.py`
 - Pack HD fabriqué par l'exe (sans Python) : bouton « Créer le pack HD… » du launcher, ou `TopGearOverdriveRecomp.exe --make-texture-pack` (extraction dans `userdata/textures-extraites/`, pack dans `userdata/textures/`) ; `--extract-all <dossier>` pour l'extraction seule, `build\bin\tgo_make_pack.exe <extraction> <pack>` pour l'assemblage seul ; Real-ESRGAN copié dans `build/bin/realesrgan/` au build
 - Pack IA : chargé d'office depuis `build/bin/userdata/textures/` (copie de `build/textures-ia/`, à recopier après chaque nouvelle fabrication) ; `--texture-pack off` pour les textures d'origine
 - Manettes : jusqu'à 4, joueurs attribués dans l'ordre de branchement ; clavier = joueur 1, `--keyboard-player 1|2|3|4` ou F5 à F8 en cours de partie. Commandes clavier et manette configurables (launcher ou menu en jeu), clé `controls` de `graphics.json` (`src/input_bindings.*`).
@@ -75,7 +78,7 @@
 Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test que l'utilisateur doit faire en jeu ; cocher avec la date quand il le confirme (ne jamais cocher sur la seule foi d'un test automatique). Lancement : `build\bin\TopGearOverdriveRecomp.exe` (`--timing-log` pour les mesures).
 
 ### À faire
-- Fermeture normale du jeu (menus, puis en course, puis pendant une démo) : doit rester immédiate, sans plantage (correctif d'arrêt des threads du 21/12/2026).
+(aucun test en attente)
 
 ### Validés
 - ✅ 17/12/2026 : course complète à la manette, avec collisions, sans crash (après correctif L3DEX2 étape 10).
@@ -120,9 +123,14 @@ Règle : à chaque correctif ou nouvelle fonctionnalité, ajouter ici le test qu
 - ✅ 21/12/2026 : particules à 60 i/s (fumée, étincelles, neige, halos des feux fluides ; pluie inchangée ; vue arrière, rétroviseur, caméras) : « c'est ok ».
 - ✅ 21/12/2026 : latence « Réduite » et « Minimale » (courses à 60 i/s et à la fréquence de l'écran, menus, transitions, démo) : « tout est ok ».
 - ✅ 21/12/2026 : pluie à 60 i/s (gouttes qui glissent entre deux tirages) : « c'est ok ».
+- ✅ 22/12/2026 : fermeture normale du jeu après le correctif d'arrêt des threads (confirmé par l'utilisateur, testé auparavant).
+- ✅ 26/12/2026 : ROM US puis JP (launcher : la région s'affiche) : championnat, une course complète de 3 tours, vitesse (chrono = temps réel), son, écran large, sauvegarde conservée et distincte de l'EU. (« tout est ok »)
+- ✅ 26/12/2026 : ROM US ou JP : Versus à 2 joueurs ou plus, vibrations. (« tout est ok »)
+- ✅ 26/12/2026 : ROM EU : une course, pour vérifier que rien n'a changé avec l'exe à trois régions (sauvegarde existante retrouvée). (« tout est ok »)
+- ✅ 26/12/2026 : Pack HD : « Compléter le pack HD… » avec une ROM US ou JP, « Arrêter » à la souris, relancer, puis jouer une course avec les textures HD. (« tout est ok »)
 
 ## Avancement
-Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
+Version de travail : **Europe (NRCP rev 0)** ; US et JP prises en charge depuis le 22/12/2026. Aucun projet de décompilation de référence n'existe : la décompilation est la nôtre (`decomp/`).
 
 ### Terminé
 1. **Mise en place du dépôt** : git local (branche `main`, aucun remote ; premier commit 42418f8 le 17/12/2026), `.gitignore`, arborescence multi-versions, sous-modules `external/N64Recomp` (598ce20), `external/N64ModernRuntime`, `external/RT64` (d9817c6). Identité git locale au projet : `Wakiry <17006868+Wakiry@users.noreply.github.com>` (config globale vide, ne pas la modifier).
@@ -131,7 +139,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 4. **Compression** : LZ77 + 2 arbres de Huffman (`decompress` 0x8003CF18, c/compress.c). Outil `decomp/tools/tgo_decompress.py`, 53/53 ressources validées. MP3 brut 0x70AF20-0xBC8330, banque SFX 0xBC8330. Rapport `notes/decompress-eu.md`.
 5. **ELF + ROM identique** : `decomp/build.py` → `decomp/versions/eu/build/tgo_eu.elf` (5105 symboles), SHA-1 de la ROM reconstruite identique. Toolchain binutils 2.45 `mips64-elf-*` (libdragon, hors dépôt). Rapport `notes/elf-build-eu.md`.
 6. **Recompilation** : `recomp/versions/eu/tgo_eu.toml` → `recomp/versions/eu/generated/` (551 fonctions, 0 erreur ; renommages anti-conflit libc, 7 hooks d'attente active, 2 hooks AI). Rapport `notes/recomp-eu-pass1.md`.
-7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/TopGearOverdriveRecomp.exe` (cible CMake `tgo_eu` ; exe nommé `tgo_eu.exe` jusqu'au 21/12/2026) (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
+7. **Build PC** : `CMakeLists.txt` + `src/` → `build/bin/TopGearOverdriveRecomp.exe` (cible CMake `tgo_game`, ex-`tgo_eu` ; exe unique EU/US/JP depuis le 22/12/2026) (clang-cl 23, RT64 D3D12, SDL2 fourni par RT64 contrib, ROM identifiée par SHA-1). Démarre à ~60 i/s, dépasse l'écran KEMCO jusqu'à l'écran Snowblind. Rapport `notes/pc-build-eu.md`.
 8. **Fork N64ModernRuntime** : branche locale `tgo-fixes`, commit c4dab91 (`thread_queue_remove` + arrêt/join du thread timer avant libération de la RDRAM ; 13/13 arrêts en code 0). Diff `notes/patches/n64modernruntime-tgo-fixes.diff`, rapport `notes/ultramodern-fixes.md`. Option `TGO_ULTRAMODERN_THREADQUEUE_FIX` à OFF (fichier `src/runtime_fixes/thread_queue.cpp` conservé, inutilisé).
 9. **Symbole audio corrigé** : 0x80046210 renommé `osAiGetLength` → `osAiGetStatus` (subsegment `libultra/aigetstat`). ROM toujours identique, audio en temps réel. Hooks AI retirés à l'étape 13.
 10. **Crash à la première collision corrigé** : bascule de microcode vers L3DEX2 fifo 2.06 (`func_8000E638`) → RT64 `hleGBI` nul → violation d'accès dans `Interpreter::processDisplayLists`. Hook G_LOAD_UCODE + garde-fou microcode inconnu dans `src/renderer_rt64.cpp` (sous-module RT64 intact). Reproductible sans entrée : la démo automatique bascule vers 54 s. Rapport `notes/crash-collision-eu.md`.
@@ -143,6 +151,8 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
     - Commit 0bb5710 : à la fermeture, tous les threads du jeu sont réveillés, arrêtés et joints avant la libération de la RDRAM (garde 5 s ; 15/15 arrêts en code 0).
     - Diagnostic : hook sur l'assert du jeu (0x800093E0, `tgo_game_assert`), champs `sdlq=`/`ai=` sous `--timing-log`.
     - ✅ Son et fermeture validés par l'utilisateur le 19/12/2026. Rapport `notes/runtime-fixes-ai-threads.md`, diffs `notes/patches/n64modernruntime-ai-status.diff` et `-thread-join.diff`.
+
+14. **Versions US et JP** (22/12/2026) : splat et ELF identiques aux trois ROMs (`decomp/versions/{us,jp}`), TOML et C généré avec 0 erreur, exe unique choisissant la région par SHA-1 (50 VI/s en EU, 60 en US/JP ; sauvegardes `tgo.eu`, `tgo.us`, `tgo.jp`), pack HD universel et incrémental (13 080 → 13 255 entrées après US et JP). Mesuré : 50,00 / 60,00 / 60,00 VI/s. ✅ Validé par l'utilisateur le 26/12/2026. Rapports `notes/splat-us-jp.md`, `notes/recomp-us-jp.md`, `notes/multi-region.md`, `notes/texture-pack-universal.md`.
 
 ### En cours
 - 🔧 18/12/2026 : L3DEX2 fifo 2.06 + `line3D` dans le fork RT64 `tgo-fixes` (commit 67747c5, diff `notes/patches/rt64-l3dex2-line3d.diff`) : étincelles de collision visibles dans la démo (225/225 lignes dessinées, sortie code 0). Compteur `l3d=` sous `--timing-log`. À valider par l'utilisateur : collisions en course + piste pluvieuse (pluie non testée). Rapports `notes/l3dex2-usage-eu.md`, `notes/rt64-line3d-study.md`, `notes/rt64-line3d-impl.md`.
@@ -167,7 +177,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
 
 - 🔧 21/12/2026 : **Commandes configurables et menu en jeu** : `src/input_bindings.*` (deux touches et deux entrées de manette par commande N64, scancodes donc AZERTY par position, `controls` dans `graphics.json`), `src/settings_ui.*` (réglages ImGui communs au launcher et au menu), `src/game_menu.*` (ImGui D3D12/Vulkan dans les render hooks de RT64, comme l'inspecteur de RT64). Pause : fork N64ModernRuntime, `ultramodern::set_vi_paused` (plus de VI envoyés au jeu ; non commité, diff `notes/patches/n64modernruntime-vi-pause.diff`) + son SDL suspendu (plus d'événement AI) + vibrations coupées ; entrées bloquées jusqu'au relâchement après le menu. Volume (`volume`, 0-100). Vérifié par manettes virtuelles : ouverture/fermeture, pause, reprise, enregistrement. ✅ Validé par l'utilisateur le 21/12/2026. Note `notes/game-menu.md`.
 
-- 🔧 21/12/2026 : **Latence d'entrée** : réglage `latency` (`graphics.json`, `--latency normal|reduced|minimal`, launcher et menu en jeu, 9 langues), défaut `reduced` = PresentEarly de RT64 + réserve d'interpolation ramenée de ½ image du jeu à 1 image intermédiaire (cause principale : notre cadencement e5abb08 gardait une image de retard) ; `minimal` = réserve nulle. Gains mesurés (médianes, 40 appuis) : menus −19 ms, course −14 ms en cadence d'origine, −13 à −16 ms à 60 i/s, −17 ms à 240 i/s. Sans gain : `presentWait` désactivé, plein écran. Fork RT64 commit c04a58d (diff `notes/patches/rt64-low-latency.diff`). Mesure : `TGO_LATENCY_LOG`, `src/latency_probe.*`, `tools/latency/`. 22/12/2026 : 3-4 joueurs, Vulkan et écran 60 Hz mesurés (jusqu'à `present()`) : réglage efficace partout, 60 i/s tenues. Non testé : écran 144 Hz. Rapport `notes/input-latency.md`. ✅ Validé par l'utilisateur le 21/12/2026.
+- 🔧 21/12/2026 : **Latence d'entrée** : réglage `latency` (`graphics.json`, `--latency normal|reduced|minimal`, launcher et menu en jeu, 9 langues), défaut `reduced` = PresentEarly de RT64 + réserve d'interpolation ramenée de ½ image du jeu à 1 image intermédiaire (cause principale : notre cadencement e5abb08 gardait une image de retard) ; `minimal` = réserve nulle. Gains mesurés (médianes, 40 appuis) : menus −19 ms, course −14 ms en cadence d'origine, −13 à −16 ms à 60 i/s, −17 ms à 240 i/s. Sans gain : `presentWait` désactivé, plein écran. Fork RT64 commit c04a58d (diff `notes/patches/rt64-low-latency.diff`). Mesure : `TGO_LATENCY_LOG`, `src/latency_probe.*`, `tools/latency/`. 22/12/2026 : 3-4 joueurs, Vulkan et écran 60 Hz mesurés (jusqu'à `present()`) : réglage efficace partout, 60 i/s tenues. Rapport `notes/input-latency.md`. ✅ Validé par l'utilisateur le 21/12/2026.
 
 - 🔧 21/12/2026 : **Particules à 60 i/s** : fumée, poussière, neige et halos des feux (rectangles placés par le CPU, sans matrice) reconnus d'une image à l'autre, position précédente transmise par `gEXSetRectPrevious` (nouvelle commande, fork RT64 commit 3dd59ec, diff `notes/patches/rt64-rect-previous.diff`) ; étincelles L3DEX2 par `gEXSetVertexSegment`. Part interpolée : étincelles 93-97 %, neige 88-93 %, halos 85-95 %, fumée 45-85 %. Pluie : gouttes sans identité (tirées au hasard à chaque image), donc non appariées ; elles glissent vers leur place pendant les images intermédiaires (vitesse = traînée / 3, `tgo_interpolation_line`, validé le 21/12/2026). `src/frame_interpolation.*`, `src/widescreen.cpp`, 8 hooks du TOML. Diagnostic `TGO_PARTICLE_LOG=1`, `TGO_PARTICLE_INTERP=0`. Rapport `notes/particles-interpolation.md`. ✅ Validé par l'utilisateur le 21/12/2026.
 
@@ -179,8 +189,7 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - (fait le 21/12/2026, `notes/decomp-names-eu.md`) noms libultra confirmés, `ldexp` corrigé en `modf`, données libultra nommées (dont `osViModeTable`), 26 fonctions du jeu nommées ; frontières displayobj et list confirmées.
   - (fait le 21/12/2026, `notes/decomp-names-eu.md`) frontière `game` = 0x80011C40 (tranchée) ; aucune frontière de plus entre shop et vehicle ; les 492 fonctions du jeu sont nommées (458 par 7 sous-agents, TSV dans `notes/names/` ; 183 haute, 275 moyenne, aucune faible depuis le 22/12/2026) ; ressources identifiées par traçage de `res_load` (hook `TGO_RES_LOG=1`) : types 0 = voitures, 1 = communes, 2 = décor, 3 = pistes.
   - (fait le 22/12/2026, `notes/decomp-names-eu.md` §8) numéros de pistes reliés aux noms affichés (0/5 Frigid Peaks, 1/6/11 Fertile Canyon, 2/7 Swampy Depot, 3/8 Down Town, 4/9 Sandy Beaches, 10 Space Truckin') ; les voitures n'ont pas de nom dans le jeu (modèles décrits).
-  - Reste : décompiler en C (voir la discussion du 21/12/2026 : compilateur d'origine, réécriture des 492 fonctions).
-- **Autres versions** : obtenir les dumps US/JP de l'utilisateur (`baserom/`), YAML splat + symboles par version (portage des noms EU par correspondance de fonctions), TOML et cible `tgo_<ver>` ; choisir entre un exécutable par version ou un exécutable unique avec détection SHA-1.
+  - Décompilation en C : abandonnée le 22/12/2026 (choix de l'utilisateur, non nécessaire au jeu PC).
 - **Améliorations** (après validation du jeu de base ; RT64 = `external/RT64`, doc `README.md` et `TEXTURE-PACKS.md`)
   - **Packs de textures HD** : chargement d'un pack RT64 (dossier ou `.rtz` : PNG/DDS + `rt64.json`, hash XXH3 RT64 ou noms Rice) depuis `src/` ; accès au mode développeur RT64 pour extraire/identifier les textures ; test avec un pack (existant au format Rice ou créé).
   - **Écran large / ultrawide** : fait, activé par défaut ; voir « En cours ».
@@ -188,5 +197,4 @@ Version de travail : **Europe (NRCP rev 0)**. Aucun projet de décompilation de 
   - **Réduction de la latence d'entrée** : faite, voir « En cours ».
   - **Petit launcher** : fait, voir « En cours ».
   - Configuration des contrôles et menu en jeu : faits, voir « En cours ».
-- **Partage avec les amis de l'utilisateur** (chacun a sa ROM) : liste des fichiers, points à régler et plan dans `notes/partage.md`. Ne jamais donner `userdata/` (copie de la ROM).
-- **Publication** : dépôt et forks publiés le 21/12/2026 (`.gitmodules` pointe vers les forks, branche `tgo-fixes`). Restent : première release GitHub et soumission à RecompLauncher (`notes/release.md`), proposition des correctifs ultramodern en amont (PR).
+- **Publication** : dépôt et forks publiés le 21/12/2026 (`.gitmodules` pointe vers les forks, branche `tgo-fixes`). Zip 1.0.0 construit et testé le 26/12/2026 (trois ROMs, dossier neuf) ; restent la release GitHub (avec accord) et la soumission à RecompLauncher (`notes/release.md`). Partage avec les amis : par cette release (exe avec launcher intégré). Abandonnés le 22/12/2026 (choix de l'utilisateur) : PR en amont, mesure à 144 Hz.

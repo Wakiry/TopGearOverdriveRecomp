@@ -1,4 +1,5 @@
 // Top Gear Overdrive - Europe (NRCP), revision 0.
+// Compile avec le prefix.h du code genere (/FI) : recomp_entrypoint, section_table... sont ceux de cette version.
 #include "game_version.hpp"
 
 #include <librecomp/overlays.hpp>
@@ -9,6 +10,10 @@
 
 // Definie dans generated/lookup.cpp.
 gpr get_entrypoint_address();
+
+namespace tgo {
+const GameVersion& version_eu();
+}
 
 namespace {
 
@@ -27,10 +32,11 @@ void register_overlays_eu() {
 
 } // namespace
 
-const tgo::GameVersion& tgo::game_version() {
+const tgo::GameVersion& tgo::version_eu() {
     static const GameVersion version{
         .game_id = u8"tgo.eu",
         .display_name = "Top Gear Overdrive (Europe)",
+        .region = "Europe",
         .rom_code = "NRCP rev 0",
         .sha1_z64 = "bad781b7a3fe73a0127223cd807fafbc4007dccf",
         .xxh3_z64 = 0x6889A83F674DE068ULL,
@@ -44,6 +50,7 @@ const tgo::GameVersion& tgo::game_version() {
         .entrypoint_address = get_entrypoint_address(),
         .entrypoint = recomp_entrypoint,
         .register_overlays = register_overlays_eu,
+        .addresses = &kAddressesEu,
     };
     return version;
 }

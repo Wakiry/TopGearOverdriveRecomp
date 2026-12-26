@@ -1,0 +1,248 @@
+# Top Gear Overdrive (USA) - NRCE rev 0 - configuration splat
+# Tous les chemins sont relatifs a ce dossier (decomp/versions/us/).
+name: Top Gear Overdrive (USA)
+sha1: 75ebbe451906ce68b0dd43eef9ee44416452a4f1
+options:
+  basename: tgo_us
+  base_path: .
+  target_path: ../../../baserom/Top Gear Overdrive (USA).z64
+  platform: n64
+  # Meme compilateur que l'EU (GCC), cf. decomp/versions/eu/splat.yaml.
+  # Frontieres : portage de la version EU (decomp/tools/port_symbols.py), cf. notes/splat-us-jp.md.
+  compiler: GCC
+
+  asm_path: asm
+  asset_path: assets
+  build_path: build
+  src_path: src
+  ld_script_path: build/tgo_us.ld
+  cache_path: build/.splat_cache
+  symbol_addrs_path: symbols/symbol_addrs.txt
+  undefined_funcs_auto_path: build/undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/undefined_syms_auto.txt
+
+  find_file_boundaries: True
+  header_encoding: ASCII
+  o_as_suffix: True
+  use_legacy_include_asm: False
+  mips_abi_float_regs: o32
+  asm_function_macro: glabel
+  asm_jtbl_label_macro: jlabel
+  asm_data_macro: dlabel
+  section_order: [".text", ".data", ".rodata", ".bss"]
+  ld_bss_is_noload: True
+  create_asm_dependencies: True
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: header
+    type: header
+    start: 0x0
+
+  - name: ipl3
+    type: bin
+    start: 0x40
+
+  - name: entry
+    type: code
+    start: 0x1000
+    vram: 0x80000400
+    subsegments:
+      - [0x1000, hasm]
+
+  # Segment principal : charge par l'IPL3 a 0x80000400 (1 Mo copie depuis 0x1000).
+  # .text CPU 0x80000450-0x8004F180, microcodes RSP, donnees jusqu'a 0x80060F40,
+  # puis BSS 0x80060F40-0x80129230 (cf. boucle de clear dans entrypoint).
+  - name: main
+    type: code
+    start: 0x1050
+    vram: 0x80000450
+    bss_size: 0xC82F0
+    subsegments:
+      # ---- .text code jeu (memes fichiers et meme ordre que l'EU) ----
+      - [0x1050, asm, game/main]
+      - [0x8D00, asm, game/pad]
+      - [0x9DF0, asm, game/ren_n64]
+      - [0x128E0, asm, game/game]
+      - [0x14C00, asm, game/camera]
+      - [0x18850, asm, game/displayobj]
+      - [0x18D90, asm, game/logos]
+      - [0x1AD70, asm, game/menu]
+      - [0x20A50, asm, game/shop]
+      - [0x23890, asm, game/game_80022C10]
+      - [0x245F0, asm, game/vehicle]
+      - [0x2BE60, asm, game/ai]
+      - [0x2D530, asm, game/race_main]
+      - [0x34C50, asm, game/track]
+      - [0x391D0, asm, game/math3d]
+      - [0x3CEC0, asm, game/list]
+      - [0x3D350, asm, game/compress]
+      - [0x3E9E0, asm, game/particle]
+      - [0x40450, asm, game/smallmp3]
+      - [0x44BA0, asm, game/sndmix]
+      # ---- .text libultra plus ancienne que celle de l'EU (ordre de link different ; ni visetyscale,
+      # pfsselectbank, contpfs, bcmp ; en plus cartrominit) ----
+      - [0x45800, asm, libultra/mtxutil]
+      - [0x45A80, asm, libultra/perspective]
+      - [0x45E00, asm, libultra/sinf]
+      - [0x45FA0, asm, libultra/getcount]
+      - [0x45FB0, asm, libultra/invaldcache]
+      - [0x460C0, asm, libultra/writebackdcache]
+      - [0x46140, asm, libultra/writebackdcacheall]
+      - [0x46170, asm, libultra/createmesgqueue]
+      - [0x461A0, asm, libultra/createthread]
+      - [0x46270, asm, libultra/initialize]
+      - [0x46480, asm, libultra/recvmesg]
+      - [0x465B0, asm, libultra/sendmesg]
+      - [0x466E0, asm, libultra/seteventmesg]
+      - [0x46740, asm, libultra/setthreadpri]
+      - [0x46810, asm, libultra/settimer]
+      - [0x468B0, asm, libultra/startthread]
+      - [0x469D0, asm, libultra/stopthread]
+      - [0x46A90, asm, libultra/stoptimer]
+      - [0x46B50, asm, libultra/thread]
+      - [0x46B90, asm, libultra/timerintr]
+      - [0x46E90, asm, libultra/aigetstat]
+      - [0x46EA0, asm, libultra/aisetfreq]
+      - [0x46FD0, asm, libultra/aisetnextbuf]
+      - [0x47070, asm, libultra/sptask]
+      - [0x472B0, asm, libultra/vimgr]
+      - [0x475E0, asm, libultra/visetevent]
+      - [0x47640, asm, libultra/visetmode]
+      - [0x47690, asm, libultra/visetspecial]
+      - [0x47800, asm, libultra/viswapbuf]
+      - [0x47850, asm, libultra/viswapcontext]
+      - [0x47B40, asm, libultra/viblack]
+      - [0x47BA0, asm, libultra/sirawread]
+      - [0x47C30, asm, libultra/sirawwrite]
+      - [0x47CA0, asm, libultra/contreaddata]
+      - [0x47E80, asm, libultra/controller]
+      - [0x48190, asm, libultra/eepromread]
+      - [0x483E0, asm, libultra/eepromwrite]
+      - [0x487C0, asm, libultra/eepromprobe]
+      - [0x48840, asm, libultra/motor]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x49090, asm, libultra/pirawread]
+      - [0x49130, asm, libultra/pimgr]
+      - [0x492C0, asm, libultra/epirawdma]
+      - [0x49490, asm, libultra/cartrominit]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x49570, asm, libultra/leodiskinit]
+      - [0x49670, asm, libultra/devmgr]
+      - [0x49A30, asm, libultra/piacs]
+      - [0x49B20, asm, libultra/pidma]
+      - [0x49BD0, asm, libultra/bcopy]
+      - [0x49EF0, asm, libultra/bzero]
+      - [0x49F90, asm, libultra/string]
+      - [0x4A020, asm, libultra/sprintf]
+      - [0x4A0B0, asm, libultra/syncprintf]
+      - [0x4A0E0, asm, libultra/cosf]
+      - [0x4A230, asm, libultra/exceptasm]
+      - [0x4AB80, asm, libultra/getsr]
+      - [0x4AB90, asm, libultra/invalicache]
+      - [0x4AC10, asm, libultra/interrupt]
+      - [0x4AC50, asm, libultra/setintmask]
+      - [0x4ACF0, asm, libultra/setcompare]
+      - [0x4AD00, asm, libultra/setfpccsr]
+      - [0x4AD10, asm, libultra/setsr]
+      - [0x4AD20, asm, libultra/maptlbrdb]
+      - [0x4AD80, asm, libultra/destroythread]
+      - [0x4AE50, asm, libultra/getthreadpri]
+      - [0x4AE70, asm, libultra/gettime]
+      - [0x4AF00, asm, libultra/jammesg]
+      - [0x4B040, asm, libultra/resetglobalintmask]
+      - [0x4B090, asm, libultra/setglobalintmask]
+      - [0x4B0D0, asm, libultra/virtualtophysical]
+      - [0x4B130, asm, libultra/yieldthread]
+      - [0x4B180, asm, libultra/ai]
+      - [0x4B1A0, asm, libultra/sp]
+      - [0x4B1C0, asm, libultra/spsetstat]
+      - [0x4B1D0, asm, libultra/spsetpc]
+      - [0x4B200, asm, libultra/sprawdma]
+      - [0x4B300, asm, libultra/vi]
+      - [0x4B410, asm, libultra/vigetcurrcontext]
+      - [0x4B420, asm, libultra/si]
+      - [0x4B440, asm, libultra/sirawdma]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x4B500, asm, libultra/siacs]
+      - [0x4B5F0, asm, libultra/crc]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x4B6A0, asm, libultra/contramread]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x4BA70, asm, libultra/contramwrite]  # propre a cette libultra, cf. local_addrs.txt
+      - [0x4BE30, asm, libultra/pfsisplug]
+      - [0x4C110, asm, libultra/pfsgetstatus]
+      - [0x4C300, asm, libultra/pirawdma]
+      - [0x4C3D0, asm, libultra/pigetcmdq]
+      - [0x4C3F0, asm, libultra/epirawread]
+      - [0x4C580, asm, libultra/epirawwrite]
+      - [0x4C6D0, asm, libultra/leointerrupt]
+      - [0x4CD60, asm, libultra/xprintf]
+      - [0x4D790, asm, libultra/probetlb]
+      - [0x4D850, asm, libultra/xlitob]
+      - [0x4DAA0, asm, libultra/xldtob]
+      - [0x4E520, asm, libultra/ldiv]
+      # ---- .text libm / libc / runtime 64 bits ----
+      - [0x4E6E0, asm, libm/fmod]
+      - [0x4E8C0, asm, libc/memset]
+      - [0x4E990, asm, libm/pow]
+      - [0x4EF50, asm, libm/sqrt]
+      - [0x4F170, asm, libm/matherr_raise]
+      - [0x4F3E0, asm, libgcc/divdi3]
+      - [0x4F550, asm, libgcc/udivdi3]
+      - [0x4F570, asm, libgcc/umoddi3]
+      - [0x4F6D0, asm, libm/m_8004EE00]
+      - [0x4F7D0, asm, libm/exp]
+      - [0x4FA60, asm, libm/log]
+      - [0x4FC70, asm, libm/ldexp]
+      - [0x4FD20, asm, libm/frexp]
+      # ---- microcodes RSP (text) : fifo 2.05 (2.06 en EU) ----
+      - [0x4FD80, bin, rsp/rspboot]       # identique a l'EU
+      - [0x4FE50, bin, rsp/f3dex2_text]   # F3DEX2 fifo 2.05 text (0x1390)
+      - [0x511E0, bin, rsp/l3dex2_text]   # L3DEX2 fifo 2.05 text (0x1190, identique a la 2.06)
+      # ---- .data ----
+      - [0x52370, data, game]             # 0x80051770
+      - [0x5E310, data, libultra]         # 0x8005D710
+      - [0x5F320, data, libm]             # 0x8005E720
+      - [0x5F6E0, bin, rsp/f3dex2_data]   # 0x8005EAE0 F3DEX2 fifo 2.05 data (0x420)
+      - [0x5FB00, bin, rsp/l3dex2_data]   # 0x8005EF00 L3DEX2 fifo 2.05 data (0x3F0)
+      # ---- .rodata ----
+      - [0x5FEF0, rodata, game]           # 0x8005F2F0
+      - [0x61560, rodata, libultra]       # 0x80060960
+      - [0x619E0, rodata, libm]           # 0x80060DE0
+      - { start: 0x61B40, type: bss, vram: 0x80060F40 }
+
+  - name: filetable0   # 7 entrees de 16 octets {0, -1, offset, taille}
+    type: bin
+    start: 0x61B40
+  - name: filetable1   # 16 entrees
+    type: bin
+    start: 0x61BB0
+  - name: filetable2   # 18 entrees
+    type: bin
+    start: 0x61CB0
+  - name: filetable3   # 12 entrees, format different
+    type: bin
+    start: 0x61DD0
+
+  # Ressources compressees (res_bank0 a 2), pistes et MP3 (res_bank3), banque SFX (res_bank4).
+  # Bases lues dans le code (lui/addiu), cf. eu_map.tsv.
+  - name: res_bank0
+    type: bin
+    start: 0x61E90
+  - name: res_bank1
+    type: bin
+    start: 0x15EB40
+  - name: res_bank2
+    type: bin
+    start: 0x1D9DF0
+  - name: res_bank3
+    type: bin
+    start: 0x284060
+  - name: res_bank4
+    type: bin
+    start: 0xBC7C60
+
+  - name: padding   # 0xFF jusqu'a la fin
+    type: bin
+    start: 0xBE4810
+
+  - [0xC00000]

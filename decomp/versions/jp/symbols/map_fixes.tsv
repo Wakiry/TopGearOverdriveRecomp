@@ -1,0 +1,39 @@
+# Correspondances EU -> JP tranchees a la main (prioritaires dans port_symbols.py). Preuves : notes/splat-us-jp.md
+# adresse_eu	adresse_jp ou - (absente)	raison
+800525B8	80052328	pointeur du 1er tampon image, 10 references sur 12 (les 2 autres : ecritures reordonnees de set_video_mode)
+8005E280	8005DB50	mode VI 640x480 : PAL_HAN1 (entree 24) remplace par NTSC_HAN1 (entree 10) ; MPAL_HAN1 en plus (entree 38)
+8005E29C	8005DB6C	hStart du mode 640x480 : NTSC_HAN1 ; le jeu ecrit aussi MPAL_HAN1 (+0x8C0)
+8005E8C0	8005D8D0	mode VI de course : FPAL_LAN1 (entree 44) remplace par NTSC_LAN1 (entree 2) ; MPAL_LAN1 en plus (entree 30)
+8005E8C8	8005D8D8	largeur (+8) du mode de course NTSC_LAN1
+8005E8DC	8005D8EC	hStart du mode de course NTSC_LAN1 ; le jeu ecrit aussi MPAL_LAN1 (+0x8C0)
+8005E8E0	8005D8F0	xScale (+0x20) du mode de course NTSC_LAN1
+8005E8E8	8005D8F8	origine trame 1 (+0x28) du mode de course NTSC_LAN1
+8005E8F0	8005D900	vStart trame 1 (+0x30) du mode de course NTSC_LAN1
+8005E8FC	8005D90C	origine trame 2 (+0x3C) du mode de course NTSC_LAN1
+8005E904	8005D914	vStart trame 2 (+0x44) du mode de course NTSC_LAN1
+8006B190	8006AA90	copie de sauvegarde du mode de course (main_boot copie D_8005D8D0 ici)
+8006B1E0	8006AAE0	copie de sauvegarde du mode 640x480 (main_boot copie D_8005DB50 ici)
+80001884	80001918	premiere des 4 ecritures de hStart (v0) ; EU : 2 ecritures ; meme registre v0
+80003EA4	80003F20	meme instruction sw 0x58(v1), registre source t2 au lieu de t4 ; v1 = debut des bordures
+80007280	-	pas de boucle d attente du compteur VI dans set_video_mode NTSC (sb/lbu 0x800525C0 absents)
+8005FB60	-	chaine "shutdown!" absente
+8005EEB0	-	cache de contpfs.o (2.0I), fichier non lie
+8005EEB4	-	banque pfs courante (libultra 2.0I), absente
+80118E38	-	tampon d inode de contpfs.o, fichier non lie
+800F4580	-	tampons PIF du __osMotorAccess de 2.0I ; osMotorStop/osMotorStart ont les leurs
+800F45BC	-	idem 800F4580 (+0x3C)
+801008C8	-	__Dom2SpeedParam (2.0I) ; __osCurrentHandle[1] pointe LeoDiskHandle
+801008CD	-	champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008CE	-	champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008CF	-	champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008D0	-	champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008D1	-	champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+80118F5D	8011D595	champ +5 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F5E	8011D596	champ +6 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F5F	8011D597	champ +7 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F60	8011D598	champ +8 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F61	8011D599	champ +9 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+8005DAFC	-	__additional_scanline (2.0I), lue par __osViSwapContext EU seulement
+8005EE70	-	cache du dernier canal de __osContRamRead/Write (2.0I), absent
+800E9EB8	800E9838	tableau d objets de menu : 19 references sur 20 (1 vote faux, menu_confirm_enter/leave JP ont un objet de plus)
+800E9EC0	800E9840	idem, 15 references sur 16

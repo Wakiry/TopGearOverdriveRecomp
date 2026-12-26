@@ -2,6 +2,7 @@
 // traduites et tableau des commandes avec saisie d'une nouvelle touche ou d'un nouveau bouton.
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 #include <SDL.h>
@@ -23,6 +24,9 @@ void load_font();
 bool combo(const char* key, int& value, const std::vector<Choice>& choices, const char* help);
 // Point d'interrogation avec bulle d'aide (texte francais).
 void help_marker(const char* help);
+
+// Images par seconde du jeu en course (25 en EU, 30 en US et JP ; 0 : inconnu), affichees avec la cadence originale.
+void set_race_rate(uint32_t rate);
 
 // Sections de reglages ; renvoient true si un reglage a change.
 bool draw_display(GraphicsSettings& s);  // mode, format, images par seconde

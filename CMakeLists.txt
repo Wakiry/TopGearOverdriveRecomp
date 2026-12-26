@@ -8,11 +8,11 @@
 # Disposition multi-versions :
 #   recomp/versions/<ver>/generated/   C produit par N64Recomp (non versionne)
 #   tgo_recomp_<ver>                   bibliotheque statique du C genere
-#   tgo_<ver>                          executable TopGearOverdriveRecomp.exe pour la premiere version de
-#                                      TGO_VERSIONS, TopGearOverdriveRecomp-<VER>.exe pour les autres (une version par executable :
-#                                      les symboles func_XXXXXXXX des differentes
-#                                      versions ne peuvent pas cohabiter).
-#   src/versions/<ver>/                description de la version (hash, overlays)
+#   generated/prefix.h                 renomme les symboles du C genere en tgo_<ver>_<nom>, pour lier toutes les
+#                                      versions ensemble (recomp/tools/gen_prefix.py, relance par le build)
+#   tgo_game                           executable unique TopGearOverdriveRecomp.exe, toutes les versions de
+#                                      TGO_VERSIONS ; la region jouee depend du SHA-1 de la ROM
+#   src/versions/<ver>/                description de la version (hash, overlays, cadence, adresses)
 #   src/ (reste)                       code hote commun (tgo_host)
 
 cmake_minimum_required(VERSION 3.20)
@@ -36,7 +36,12 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
                     "(sous-modules N64ModernRuntime/RT64 prevus pour clang ; voir notes/pc-build-eu.md).")
 endif()
 
-set(TGO_VERSIONS "eu" CACHE STRING "Versions du jeu a construire (liste ; ex. eu;us)")
+set(TGO_VERSIONS "eu;us;jp" CACHE STRING "Versions du jeu dans l'executable, par ordre de preference")
+# Python : prefix.h du C genere (recomp/tools/gen_prefix.py).
+find_package(Python3 COMPONENTS Interpreter)
+if (NOT Python3_Interpreter_FOUND)
+    message(FATAL_ERROR "Python 3 introuvable : necessaire pour recomp/tools/gen_prefix.py (prefix.h du C genere).")
+endif()
 option(TGO_WITH_RT64 "Construire le renderer RT64 (J4)" ON)
 # Contournement du bug de thread_queue_remove (N64ModernRuntime e4342ae),
 # voir src/runtime_fixes/thread_queue.cpp. A desactiver quand le sous-module sera corrige.
@@ -57,6 +62,18 @@ if (MSVC)
     # (clang : -Wexceptions dans ultramodern/src/threads.cpp) et peut
     # supprimer les gestionnaires correspondants.
     string(REPLACE "/EHsc" "/EHs" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+endif()
+
+# Aucun chemin de la machine de build dans les binaires (ils portent le nom de session) : __FILE__ relatif au
+# depot, et l'executable ne retient que le nom de son .pdb.
+if (MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" tgo_native_source_dir)
+    foreach(dir IN ITEMS "${CMAKE_SOURCE_DIR}" "${tgo_native_source_dir}")
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/clang:-ffile-prefix-map=${dir}=.>")
+    endforeach()
+endif()
+if (WIN32)
+    add_link_options("/PDBALTPATH:%_PDB%")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -89,10 +106,30 @@ function(tgo_add_recomp_library ver)
             "build/tools/N64Recomp/N64Recomp.exe recomp/versions/${ver}/tgo_${ver}.toml")
     endif()
     file(GLOB gen_c CONFIGURE_DEPENDS "${gen_dir}/funcs_*.c")
+    # prefix.h : relance des que le C genere ou le script change ; une erreur du script arrete le build. Le script ne
+    # retouche pas un prefix.h identique, d'ou le fichier temoin.
+    set(gen_prefix "${CMAKE_SOURCE_DIR}/recomp/tools/gen_prefix.py")
+    set(prefix_stamp "${CMAKE_BINARY_DIR}/prefix/${ver}.stamp")
+    add_custom_command(OUTPUT "${prefix_stamp}"
+        BYPRODUCTS "${gen_dir}/prefix.h"
+        COMMAND "${Python3_EXECUTABLE}" "${gen_prefix}" ${ver}
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/prefix"
+        COMMAND ${CMAKE_COMMAND} -E touch "${prefix_stamp}"
+        DEPENDS ${gen_c} "${gen_dir}/lookup.cpp" "${gen_dir}/recomp_overlays.inl" "${gen_prefix}"
+        COMMENT "prefix.h (${ver})"
+        VERBATIM)
+    add_custom_target(tgo_prefix_${ver} DEPENDS "${prefix_stamp}")
     set(target tgo_recomp_${ver})
     add_library(${target} STATIC ${gen_c} "${gen_dir}/lookup.cpp")
+    add_dependencies(${target} tgo_prefix_${ver})
+    if (MSVC)
+        target_compile_options(${target} PRIVATE "/FI${gen_dir}/prefix.h")
+    else()
+        target_compile_options(${target} PRIVATE "SHELL:-include \"${gen_dir}/prefix.h\"")
+    endif()
+    # Dossier du C genere en PRIVATE : funcs.h et recomp_overlays.inl portent le meme nom dans chaque version.
+    target_include_directories(${target} PRIVATE "${gen_dir}")
     target_include_directories(${target} PUBLIC
-        "${gen_dir}"
         "${CMAKE_SOURCE_DIR}/external/N64ModernRuntime/N64Recomp/include"
         "${CMAKE_SOURCE_DIR}/external/N64ModernRuntime/librecomp/include"
     )
@@ -112,7 +149,7 @@ foreach(ver IN LISTS TGO_VERSIONS)
 endforeach()
 
 # ---------------------------------------------------------------------------
-# J3/J4 : code hote commun + un executable par version
+# J3/J4 : code hote commun + executable unique
 # ---------------------------------------------------------------------------
 add_library(tgo_host STATIC
     src/graphics_settings.cpp
@@ -204,41 +241,45 @@ if (EXISTS "${TGO_REALESRGAN_DIR}/realesrgan-ncnn-vulkan.exe")
     add_dependencies(tgo_make_pack tgo_realesrgan)
 endif()
 
-function(tgo_add_executable ver)
-    set(target tgo_${ver})
-    add_executable(${target} "${CMAKE_SOURCE_DIR}/src/versions/${ver}/version_${ver}.cpp")
-    if (TGO_ULTRAMODERN_THREADQUEUE_FIX)
-        # Objet de l'executable (et non de tgo_host) : il doit passer avant
-        # ultramodern.lib pour que threadqueue.obj ne soit jamais tire.
-        target_sources(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/runtime_fixes/thread_queue.cpp")
-    endif()
-    target_link_libraries(${target} PRIVATE tgo_host tgo_recomp_${ver})
-    if (WIN32)
-        # Application fenetree : pas de console noire au double-clic ; main() reste le point d'entree.
-        target_link_options(${target} PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
-    endif()
-    list(GET TGO_VERSIONS 0 first_ver)
-    if (ver STREQUAL first_ver)
-        set(exe_name "TopGearOverdriveRecomp")
-    else()
-        string(TOUPPER "${ver}" ver_upper)
-        set(exe_name "TopGearOverdriveRecomp-${ver_upper}")
-    endif()
-    set_target_properties(${target} PROPERTIES
-        OUTPUT_NAME "${exe_name}"
-        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-    # DLL a cote de l'executable : SDL2 (+ dxcompiler/dxil pour RT64 sous D3D12).
-    set(dlls "${TGO_SDL2_DIR}/lib/x64/SDL2.dll")
-    if (TGO_WITH_RT64)
-        list(APPEND dlls
-            "${CMAKE_SOURCE_DIR}/external/RT64/src/contrib/dxc/bin/x64/dxcompiler.dll"
-            "${CMAKE_SOURCE_DIR}/external/RT64/src/contrib/dxc/bin/x64/dxil.dll")
-    endif()
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${dlls} "$<TARGET_FILE_DIR:${target}>"
-        VERBATIM)
-endfunction()
-
+# Executable unique : code recompile et description de chaque version, registre (src/versions/versions.cpp).
+add_executable(tgo_game src/versions/versions.cpp)
+set(version_list "")
 foreach(ver IN LISTS TGO_VERSIONS)
-    tgo_add_executable(${ver})
+    # Bibliotheque objet : dossier du C genere et prefix.h propres a la version.
+    set(gen_dir "${CMAKE_SOURCE_DIR}/recomp/versions/${ver}/generated")
+    add_library(tgo_version_${ver} OBJECT "src/versions/${ver}/version_${ver}.cpp")
+    add_dependencies(tgo_version_${ver} tgo_prefix_${ver})
+    target_include_directories(tgo_version_${ver} PRIVATE "${gen_dir}")
+    if (MSVC)
+        target_compile_options(tgo_version_${ver} PRIVATE "/FI${gen_dir}/prefix.h")
+    else()
+        target_compile_options(tgo_version_${ver} PRIVATE "SHELL:-include \"${gen_dir}/prefix.h\"")
+    endif()
+    target_link_libraries(tgo_version_${ver} PRIVATE tgo_host)
+    target_link_libraries(tgo_game PRIVATE tgo_version_${ver} tgo_recomp_${ver})
+    string(APPEND version_list " V(${ver})")
 endforeach()
+target_compile_definitions(tgo_game PRIVATE "TGO_VERSION_LIST=${version_list}")
+target_link_libraries(tgo_game PRIVATE tgo_host)
+if (TGO_ULTRAMODERN_THREADQUEUE_FIX)
+    # Objet de l'executable (et non de tgo_host) : il doit passer avant
+    # ultramodern.lib pour que threadqueue.obj ne soit jamais tire.
+    target_sources(tgo_game PRIVATE src/runtime_fixes/thread_queue.cpp)
+endif()
+if (WIN32)
+    # Application fenetree : pas de console noire au double-clic ; main() reste le point d'entree.
+    target_link_options(tgo_game PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
+endif()
+set_target_properties(tgo_game PROPERTIES
+    OUTPUT_NAME "TopGearOverdriveRecomp"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+# DLL a cote de l'executable : SDL2 (+ dxcompiler/dxil pour RT64 sous D3D12).
+set(dlls "${TGO_SDL2_DIR}/lib/x64/SDL2.dll")
+if (TGO_WITH_RT64)
+    list(APPEND dlls
+        "${CMAKE_SOURCE_DIR}/external/RT64/src/contrib/dxc/bin/x64/dxcompiler.dll"
+        "${CMAKE_SOURCE_DIR}/external/RT64/src/contrib/dxc/bin/x64/dxil.dll")
+endif()
+add_custom_command(TARGET tgo_game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${dlls} "$<TARGET_FILE_DIR:tgo_game>"
+    VERBATIM)

@@ -6,11 +6,11 @@
         {
             "id": "game",
             "role": "game",
-            "label": "Top Gear Overdrive (Europe) ROM",
+            "label": "Top Gear Overdrive ROM (Europe, USA or Japan)",
             "formats": [
                 { "type": "file", "extensions": ["z64", "n64", "v64"] }
             ],
-            "check": { "ids": ["NRCP"], "n64_id": "RC" }
+            "check": { "ids": ["NRCP", "NRCE", "NRCJ"], "n64_id": "RC" }
         }
     ],
     "start": {

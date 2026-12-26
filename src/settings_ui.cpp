@@ -46,6 +46,8 @@ struct Capture {
 };
 Capture g_capture;
 
+uint32_t g_race_rate = 0;
+
 void end_capture() {
     g_capture.active = false;
     g_capture.ended = std::chrono::steady_clock::now();
@@ -112,6 +114,8 @@ bool combo(const char* key, int& value, const std::vector<Choice>& choices, cons
     return changed;
 }
 
+void set_race_rate(uint32_t rate) { g_race_rate = rate; }
+
 bool draw_display(GraphicsSettings& s) {
     bool changed = false;
     int fullscreen = s.fullscreen ? 1 : 0;
@@ -125,7 +129,8 @@ bool draw_display(GraphicsSettings& s) {
         s.aspect = aspect != 0 ? AspectRatio::Expand : AspectRatio::Original;
         changed = true;
     }
-    std::vector<Choice> rates = { { "Originale (25 en course)", 0 }, { "30", 30 }, { "60", 60 }, { "120", 120 },
+    const std::string original_rate = g_race_rate != 0 ? trf("Originale ({0} en course)", { std::to_string(g_race_rate) }) : tr("Originale");
+    std::vector<Choice> rates = { { original_rate.c_str(), 0 }, { "30", 30 }, { "60", 60 }, { "120", 120 },
         { "144", 144 }, { "165", 165 }, { "240", 240 }, { "Celle de l'écran", -1 } };
     bool known_rate = false;
     for (const Choice& c : rates) known_rate |= c.value == s.framerate;

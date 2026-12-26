@@ -1,0 +1,55 @@
+// Top Gear Overdrive - Japan (NRCJ), revision 0.
+// Compile avec le prefix.h du code genere (/FI) : recomp_entrypoint, section_table... sont ceux de cette version.
+#include "game_version.hpp"
+
+#include <librecomp/overlays.hpp>
+
+#include "funcs.h"
+// Tables generees par N64Recomp (section_table, num_sections, overlay_sections_by_index).
+#include "recomp_overlays.inl"
+
+// Definie dans generated/lookup.cpp.
+gpr get_entrypoint_address();
+
+namespace tgo {
+const GameVersion& version_jp();
+}
+
+namespace {
+
+void register_overlays_jp() {
+    const recomp::overlays::overlay_section_table_data_t sections{
+        .code_sections = section_table,
+        .num_code_sections = ARRLEN(section_table),
+        .total_num_sections = num_sections,
+    };
+    const recomp::overlays::overlays_by_index_t overlays{
+        .table = overlay_sections_by_index,
+        .len = ARRLEN(overlay_sections_by_index),
+    };
+    recomp::overlays::register_overlays(sections, overlays);
+}
+
+} // namespace
+
+const tgo::GameVersion& tgo::version_jp() {
+    static const GameVersion version{
+        .game_id = u8"tgo.jp",
+        .display_name = "Top Gear Overdrive (Japan)",
+        .region = "Japon",
+        .rom_code = "NRCJ rev 0",
+        .sha1_z64 = "be62d75c7ac1067111cd213365a9583550f897f3",
+        .xxh3_z64 = 0xD70C7C59FB09E33EULL,
+        .tv_type = 1, // NTSC
+        // Modes VI NTSC (NTSC_HAN1 / NTSC_LAN1) : 60 Hz.
+        .vi_rate_hz = 60,
+        // EEPROM 4 Kbit (osEepromProbe/Read/Write presents) : taille a confirmer
+        // sur materiel ; AllowAll en repli si le jeu sonde 16 Kbit.
+        .save_type = recomp::SaveType::Eep4k,
+        .entrypoint_address = get_entrypoint_address(),
+        .entrypoint = recomp_entrypoint,
+        .register_overlays = register_overlays_jp,
+        .addresses = &kAddressesJp,
+    };
+    return version;
+}

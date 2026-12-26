@@ -1,0 +1,2574 @@
+# adresse_eu	adresse_jp	nom	confiance	type	preuve
+0004F580	0004F2F0	D_4F580	haute	rom	1 ref.
+00050910	00050680	D_50910	haute	rom	1 ref.
+0005F280	0005EB80	D_5F280	haute	rom	1 ref.
+0005F6A0	0005EFA0	D_5F6A0	haute	rom	1 ref.
+000622E0	00061BF0	D_622E0	haute	rom	1 ref.
+00062350	00061C60	D_62350	haute	rom	2 ref.
+00062450	00061D60	D_62450	haute	rom	2 ref.
+00062570	00061E80	D_62570	haute	rom	2 ref.
+00062630	00061F40	D_62630	haute	rom	2 ref.
+000C82D0	000C8300	D_C82D0	haute	rom	1 ref.
+0015F210	0015FD70	D_15F210	haute	rom	1 ref.
+001DA4C0	001DB020	D_1DA4C0	haute	rom	1 ref.
+00284730	00285290	D_284730	haute	rom	2 ref.
+00BC8330	00BC8E90	D_BC8330	haute	rom	2 ref.
+80000000	80000000	D_80000000	haute	data	adresse fixe (hors du jeu)
+80000001	80000001	D_80000001	haute	data	adresse fixe (hors du jeu)
+80000004	80000004	D_80000004	haute	data	adresse fixe (hors du jeu)
+80000008	80000008	D_80000008	haute	data	adresse fixe (hors du jeu)
+8000000C	8000000C	D_8000000C	haute	data	adresse fixe (hors du jeu)
+80000300	80000300	D_80000300	haute	data	adresse fixe (hors du jeu)
+80000300	80000300	game_version.hpp ; main.cpp	haute	ref	adresse fixe (hors du jeu)
+80000308	80000308	D_80000308	haute	data	adresse fixe (hors du jeu)
+8000030C	8000030C	D_8000030C	haute	data	adresse fixe (hors du jeu)
+80000318	80000318	D_80000318	haute	data	adresse fixe (hors du jeu)
+8000031C	8000031C	D_8000031C	haute	data	adresse fixe (hors du jeu)
+80000400	80000400	entrypoint	haute	func	entree
+80000400	80000400	tgo_eu.toml(commentaire)	haute	ref	entree
+80000450	80000450	extract.cpp:kCodeVram ; extract_all.py:CODE_ROM	haute	ref	1 appel(s), 46 instr. differentes, ressemblance 0.793
+80000450	80000450	main_boot	haute	func	1 appel(s), 46 instr. differentes, ressemblance 0.793
+800005DC	8000063C	main_idle_thread	haute	func	1 appel(s), code identique
+8000066C	800006CC	main_init_thread	haute	func	1 appel(s), code identique
+800007F8	80000858	main_screen_transition	haute	func	8 appel(s), code identique
+8000099C	800009FC	hook:main_screen_transition	haute	insn	instruction identique
+800009CC	80000A2C	main_game_loop	haute	func	1 appel(s), 26 instr. differentes, ressemblance 0.981
+80000A14	80000A74	hook:main_game_loop	haute	insn	instruction identique
+80001520	80001560	main_shutdown	haute	func	2 appel(s), 36 instr. differentes, ressemblance 0.678
+800015E0	80001684	main_transition_start	haute	func	3 appel(s), code identique
+80001658	800016FC	main_transition_set_offset	haute	func	2 appel(s), code identique
+800016BC	80001760	tgo_eu.toml(commentaire)	haute	ref	1 appel(s), 18 instr. differentes, ressemblance 0.895
+800016BC	80001760	vi_retrace_update	haute	func	1 appel(s), 18 instr. differentes, ressemblance 0.895
+80001884	80001918	platform_sdl.cpp ; hook:vi_retrace_update	haute	ref	tranche a la main : premiere des 4 ecritures de hStart (v0) ; EU : 2 ecritures ; meme registre v0
+800018D4	80001970	frame_time_update	haute	func	1 appel(s), code identique
+800018D4	80001970	game_version.hpp	haute	ref	1 appel(s), code identique
+80001AF8	80001B94	main_rsp_timer_thread	haute	func	1 appel(s), code identique
+80001B44	80001BE0	main_rdp_done_thread	haute	func	1 appel(s), code identique
+80001BB4	80001C50	main_init_message_queues	haute	func	1 appel(s), code identique
+80001CF0	80001D8C	main_start_threads	haute	func	1 appel(s), 4 instr. differentes, ressemblance 0.971
+80001E0C	80001E98	main_game_init	haute	func	1 appel(s), code identique
+80001FE4	80002070	render_views	haute	func	1 appel(s), 124 instr. differentes, ressemblance 0.945
+800023B0	8000243C	hook:render_views	haute	insn	instruction identique
+80002498	80002524	hook:render_views	haute	insn	instruction identique
+80002698	80002724	hook:render_views	haute	insn	instruction identique
+80002B34	80002BC0	hook:render_views	haute	insn	instruction identique
+80002B4C	80002BD8	hook:render_views	haute	insn	instruction identique
+80003EA4	80003F20	hook:render_views	haute	ref	tranche a la main : meme instruction sw 0x58(v1), registre source t2 au lieu de t4 ; v1 = debut des bordures
+80004044	800040C0	draw_track_geometry	haute	func	2 appel(s), 3 instr. differentes, ressemblance 1.000
+8000424C	800042C8	hook:draw_track_geometry	haute	insn	instruction identique
+80004420	8000449C	hook:draw_track_geometry	haute	insn	instruction identique
+80004468	800044E4	hook:draw_track_geometry	haute	insn	instruction identique
+8000454C	800045C8	main_object_setup_lights	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+80004AD4	80004B50	draw_hud_objects	haute	func	3 appel(s), code identique
+800057A8	80005824	hook:draw_hud_objects	haute	insn	instruction identique
+8000580C	80005888	hook:draw_hud_objects	haute	insn	instruction identique
+800058D8	80005954	hook:draw_hud_objects	haute	insn	instruction identique
+80005A44	80005AC0	hook:draw_hud_objects	haute	insn	instruction identique
+80005B8C	80005C08	hook:draw_hud_objects	haute	insn	instruction identique
+80005FAC	80006028	main_pads_to_input	haute	func	1 appel(s), code identique
+8000615C	800061D8	platform_sdl.cpp ; hook:res_load	haute	ref	1 appel(s), 5 instr. differentes, ressemblance 1.000
+8000615C	800061D8	res_load	haute	func	1 appel(s), 5 instr. differentes, ressemblance 1.000
+80006198	80006214	hook:res_load	haute	insn	instruction identique hors adresse
+800065CC	80006648	res_free_group	haute	func	10 appel(s), code identique
+80006608	80006684	hook:res_free_group	haute	insn	instruction identique hors adresse
+80006768	800067E4	res_entry_register_model	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+800067DC	80006858	main_init_light_colors	haute	func	1 appel(s), code identique
+800069F8	80006A74	main_mtx_pool_reset	haute	func	1 appel(s), code identique
+80006A04	80006A80	main_mtx_alloc	haute	func	11 appel(s), 1 instr. differentes, ressemblance 1.000
+80006A7C	80006AF8	main_cycles_to_frames	haute	func	5 appel(s), code identique
+80006AC0	80006B3C	set_video_mode	haute	func	6 appel(s), 131 instr. differentes, ressemblance 0.890
+80006AC0	80006B3C	widescreen.cpp ; hook:set_video_mode	haute	ref	6 appel(s), 131 instr. differentes, ressemblance 0.890
+80006BE8	80006C64	hook:set_video_mode	haute	insn	instruction identique
+80007240	800072BC	hook:set_video_mode	haute	insn	instruction identique hors adresse
+80007280	?	hook:set_video_mode	absente	ref	tranche a la main : pas de boucle d attente du compteur VI dans set_video_mode NTSC (sb/lbu 0x800525C0 absents)
+800074D0	800075C4	platform_sdl.cpp ; hook:set_video_mode	haute	insn	instruction identique hors adresse
+8000753C	80007608	main_vi_apply_gamma	haute	func	2 appel(s), code identique
+80007570	8000763C	rom_dma_copy	haute	func	4 appel(s), 3 instr. differentes, ressemblance 1.000
+80007664	80007730	main_debug_overlay	haute	func	1 appel(s), code identique
+80007954	80007A20	main_debug_object_info	haute	func	1 appel(s), code identique
+80007BFC	80007CC8	main_debug_text_reset	haute	func	1 appel(s), code identique
+80007C08	80007CD4	main_debug_print	haute	func	26 appel(s), code identique
+80007D64	80007E30	main_debug_perf_bars	haute	func	1 appel(s), code identique
+80007EF0	80007FBC	main_debug_draw_bar	haute	func	6 appel(s), code identique
+80008030	80008100	pad_mutex_init	haute	func	2 appel(s), code identique
+8000806C	8000813C	pad_mutex_lock	haute	func	11 appel(s), code identique
+8000808C	8000815C	pad_mutex_unlock	haute	func	7 appel(s), code identique
+800080AC	8000817C	pad_rumble_thread	haute	func	1 appel(s), 42 instr. differentes, ressemblance 0.803
+800083F8	8000849C	pad_rumble_set	haute	func	1 appel(s), 5 instr. differentes, ressemblance 1.000
+80008550	800085F4	pad_rumble_pulse	haute	func	1 appel(s), 4 instr. differentes, ressemblance 1.000
+80008654	800086F8	pad_init	haute	func	1 appel(s), code identique
+80008654	800086F8	platform_sdl.cpp	haute	ref	1 appel(s), code identique
+800088A4	80008948	pad_lfsr64_step	haute	func	10 appel(s), code identique
+80008910	800089B4	pad_save_checksum	haute	func	4 appel(s), code identique
+800089B8	80008A5C	pad_eeprom_read	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80008A48	80008AEC	pad_eeprom_write	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80008AD8	80008B7C	pad_save_load	haute	func	1 appel(s), code identique
+80008D94	80008E38	pad_save_write	haute	func	1 appel(s), code identique
+80008FA0	80009044	pad_save_get_variant	haute	func	3 appel(s), code identique
+80009020	800090C4	pad_start_read	haute	func	1 appel(s), code identique
+80009064	80009108	pad_read_thread	haute	func	1 appel(s), code identique
+80009150	800091F0	ren_dlcache_init	haute	func	1 appel(s), code identique
+80009180	80009220	ren_dlcache_defrag	haute	func	1 appel(s), code identique
+800091B0	80009250	hook:ren_dlcache_defrag	haute	insn	instruction identique hors adresse
+80009264	80009304	ren_dlcache_alloc	haute	func	1 appel(s), code identique
+800093E0	80009480	assert	haute	func	231 appel(s), code identique
+800093E0	80009480	platform_sdl.cpp ; hook:assert	haute	ref	231 appel(s), code identique
+80009408	800094A8	ren_build_glow_texture	haute	func	1 appel(s), code identique
+8000949C	8000953C	ren_emit_texture_load	haute	func	2 appel(s), code identique
+80009C14	80009CB4	ren_build_object_dl	haute	func	2 appel(s), code identique
+8000B43C	8000B4DC	ren_set_scene_env	haute	func	1 appel(s), code identique
+8000B4E4	8000B584	ren_set_render_flags	haute	func	13 appel(s), code identique
+8000B958	8000B9F8	ren_set_segment4	haute	func	2 appel(s), code identique
+8000B98C	8000BA2C	ren_set_mirror_mode	haute	func	2 appel(s), code identique
+8000BA64	8000BB04	ren_palette_copy_opaque	haute	func	0 appel(s), code identique
+8000BAF4	8000BB94	ren_tint_palette	haute	func	1 appel(s), code identique
+8000BE7C	8000BF1C	ren_depth_to_screen_z	haute	func	3 appel(s), code identique
+8000BF30	8000BFD0	ren_headlights_light_vertices	haute	func	1 appel(s), code identique
+8000C1D4	8000C274	draw_object	haute	func	9 appel(s), code identique
+8000C5A4	8000C644	hook:draw_object	haute	insn	instruction identique
+8000C908	8000C9A8	ren_setup_view_state	haute	func	1 appel(s), code identique
+8000CD24	8000CDC4	ren_model_unregister	haute	func	3 appel(s), code identique
+8000CE2C	8000CECC	ren_model_register	haute	func	4 appel(s), code identique
+8000D0F4	8000D194	ren_build_particle_textures	haute	func	1 appel(s), code identique
+8000D2C0	8000D360	ren_init	haute	func	1 appel(s), code identique
+8000D324	8000D3C4	ren_particles_begin	haute	func	2 appel(s), code identique
+8000D388	8000D428	ren_particle_load_texture	haute	func	1 appel(s), code identique
+8000D73C	8000D7DC	ren_set_viewport_params	haute	func	1 appel(s), code identique
+8000D7F8	8000D898	draw_particle_rect	haute	func	3 appel(s), code identique
+8000D7F8	8000D898	hook:draw_particle_rect	haute	ref	3 appel(s), code identique
+8000D908	8000D9A8	hook:draw_particle_rect	haute	insn	instruction identique
+8000D92C	8000D9CC	hook:draw_particle_rect	haute	insn	instruction identique
+8000E16C	8000E20C	frame_interpolation.hpp ; hook:draw_particle_rect	haute	insn	instruction identique
+8000E188	8000E228	draw_particle_rect_sized	haute	func	1 appel(s), code identique
+8000E188	8000E228	hook:draw_particle_rect_sized	haute	ref	1 appel(s), code identique
+8000E200	8000E2A0	hook:draw_particle_rect_sized	haute	insn	instruction identique
+8000E224	8000E2C4	hook:draw_particle_rect_sized	haute	insn	instruction identique
+8000E61C	8000E6BC	frame_interpolation.hpp ; hook:draw_particle_rect_sized	haute	insn	instruction identique
+8000E638	8000E6D8	renderer_rt64.cpp	haute	ref	1 appel(s), code identique
+8000E638	8000E6D8	spark_lines_begin	haute	func	1 appel(s), code identique
+8000E704	8000E7A4	hook:spark_lines_begin	haute	insn	instruction identique
+8000E7F8	8000E898	spark_lines_flush	haute	func	2 appel(s), code identique
+8000E940	8000E9E0	spark_line_add	haute	func	1 appel(s), code identique
+8000EC70	8000ED10	hook:spark_line_add	haute	insn	instruction identique
+8000ECA8	8000ED48	renderer_rt64.cpp	haute	ref	1 appel(s), code identique
+8000ECA8	8000ED48	spark_lines_end	haute	func	1 appel(s), code identique
+8000ECB8	8000ED58	hook:spark_lines_end	haute	insn	instruction identique
+8000EEB0	8000EF50	ren_particles_end	haute	func	2 appel(s), code identique
+8000EF7C	8000F01C	ren_skidmarks_init	haute	func	2 appel(s), code identique
+8000EFE4	8000F084	ren_skidmarks_advance_time	haute	func	1 appel(s), code identique
+8000F000	8000F0A0	ren_draw_skidmarks	haute	func	1 appel(s), code identique
+8000F6A0	8000F740	ren_skidmark_add	haute	func	1 appel(s), code identique
+8000FDF4	8000FE94	ren_rand	haute	func	58 appel(s), code identique
+8000FE28	8000FEC8	ren_fw_spawn_trail	haute	func	1 appel(s), code identique
+8000FE54	8000FEF4	ren_fw_spawn_trail_alt	haute	func	1 appel(s), code identique
+8000FE78	8000FF18	ren_fw_emitter_remove	haute	func	3 appel(s), code identique
+8000FEA8	8000FF48	ren_fw_on_particle_end	haute	func	1 appel(s), code identique
+8000FEC4	8000FF64	ren_fw_emitter_add	haute	func	4 appel(s), code identique
+8000FF84	80010024	ren_fw_burst_ring	haute	func	1 appel(s), code identique
+80010148	800101E8	ren_fw_random_color	haute	func	5 appel(s), code identique
+800101A8	80010248	ren_fw_burst_a	haute	func	2 appel(s), code identique
+80010408	800104A8	ren_fw_burst_b	haute	func	2 appel(s), code identique
+8001065C	800106FC	ren_fw_burst_c	haute	func	2 appel(s), code identique
+80010884	80010924	ren_fw_rocket_explode	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+800109C8	80010A68	ren_fw_rocket_explode_alt	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+80010B04	80010BA4	ren_fw_init	haute	func	2 appel(s), code identique
+800110CC	8001116C	ren_fw_update	haute	func	1 appel(s), code identique
+80011870	80011910	ren_begin_frame	haute	func	1 appel(s), code identique
+80011898	80011938	ren_draw_waving_flag	haute	func	1 appel(s), code identique
+80011C40	80011CE0	game_init	haute	func	1 appel(s), code identique
+80011D14	80011DB4	game_reset_slot_tables	haute	func	2 appel(s), code identique
+80011DB0	80011E50	game_event_post	haute	func	29 appel(s), code identique
+80011E34	80011ED4	game_event_pop	haute	func	1 appel(s), code identique
+80011EC4	80011F64	game_object_create	haute	func	112 appel(s), code identique
+80011F68	80012008	game_racer_add	haute	func	1 appel(s), code identique
+80011FE4	80012084	game_racer_index	haute	func	1 appel(s), code identique
+80012050	800120F0	game_camera_create	haute	func	6 appel(s), code identique
+800120DC	8001217C	game_views_reset	haute	func	2 appel(s), code identique
+80012108	800121A8	game_view_add	haute	func	8 appel(s), code identique
+80012228	800122C8	game_view_set_fov	haute	func	8 appel(s), code identique
+80012258	800122F8	view_setup_fov	haute	func	2 appel(s), code identique
+800123B0	80012450	hook:view_setup_fov	haute	insn	instruction identique hors adresse
+80012750	800127F0	game_object_move	haute	func	2 appel(s), code identique
+800127C0	80012860	game_object_set_state	haute	func	11 appel(s), code identique
+800127D0	80012870	game_object_state_changed	haute	func	5 appel(s), code identique
+800127F4	80012894	game_rand_seed	haute	func	1 appel(s), code identique
+80012804	800128A4	game_rand	haute	func	71 appel(s), code identique
+80012848	800128E8	game_memclear	haute	func	13 appel(s), code identique
+80012898	80012938	game_objects_reset	haute	func	1 appel(s), code identique
+80012958	800129F8	game_pad_update	haute	func	2 appel(s), code identique
+80012D3C	80012DDC	game_pad_add_buttons	haute	func	10 appel(s), code identique
+80012D74	80012E14	game_find_nearest_racer	haute	func	0 appel(s), code identique
+80012E38	80012ED8	game_angle_approach	haute	func	10 appel(s), code identique
+80012F7C	8001301C	game_angle_diff_deg	haute	func	8 appel(s), code identique
+80012FFC	8001309C	game_gravity_drop	haute	func	0 appel(s), code identique
+80013074	80013114	game_object_look_at	haute	func	0 appel(s), code identique
+800130C0	80013160	game_slot_clear	haute	func	1 appel(s), code identique
+800130E0	80013180	game_objects_overlap	haute	func	0 appel(s), code identique
+80013214	800132B4	game_view_compute_frustum	haute	func	1 appel(s), code identique
+80013440	800134E0	game_sphere_in_view	haute	func	3 appel(s), code identique
+8001362C	800136CC	game_cameras_update	haute	func	1 appel(s), code identique
+800136C0	80013760	game_tick	haute	func	1 appel(s), code identique
+800136E4	80013784	game_objects_update	haute	func	1 appel(s), code identique
+80013B08	80013BA8	game_objects_cull	haute	func	1 appel(s), code identique
+80013F60	80014000	camera_update_attached	haute	func	2 appel(s), code identique
+800140D4	80014174	camera_update	haute	func	7 appel(s), code identique
+80014494	80014534	camera_reset_nav	haute	func	2 appel(s), code identique
+80014580	80014620	camera_init	haute	func	1 appel(s), code identique
+800145B8	80014658	camera_update_chase	haute	func	3 appel(s), code identique
+80014988	80014A28	camera_update_ground	haute	func	6 appel(s), code identique
+80014BB4	80014C54	camera_update_vehicle_view	haute	func	1 appel(s), code identique
+80014E60	80014F00	camera_update_track_flyby	haute	func	1 appel(s), code identique
+800154C4	80015564	camera_flyby_place	haute	func	1 appel(s), code identique
+80015774	80015814	camera_update_free	haute	func	1 appel(s), code identique
+800159D0	80015A70	camera_update_fixed_lookat	haute	func	1 appel(s), code identique
+80015B24	80015BC4	camera_follow_smooth	haute	func	0 appel(s), code identique
+80015D80	80015E20	camera_smooth_angles	haute	func	1 appel(s), code identique
+80015DEC	80015E8C	camera_hud_create	haute	func	1 appel(s), code identique
+80015FCC	8001606C	camera_hud_tach_update	haute	func	1 appel(s), code identique
+8001624C	800162EC	camera_hud_nitro_update	haute	func	1 appel(s), code identique
+800167E0	80016880	camera_hud_gear_update	haute	func	1 appel(s), code identique
+800168A4	80016944	camera_hud_speed_update	haute	func	1 appel(s), 5 instr. differentes, ressemblance 0.985
+80016BD0	80016C68	camera_hud_laptime_update	haute	func	1 appel(s), code identique
+80016D34	80016DCC	camera_hud_lap_update	haute	func	1 appel(s), code identique
+80017108	800171A0	camera_hud_position_update	haute	func	1 appel(s), code identique
+80017518	800175B0	camera_hud_wrong_way_update	haute	func	1 appel(s), code identique
+800176D8	80017770	camera_hud_bonus_update	haute	func	1 appel(s), code identique
+80017B80	80017C18	camera_hud_update_visibility	haute	func	14 appel(s), code identique
+80017BD0	80017C70	dobj_visible_reset	haute	func	1 appel(s), code identique
+80017BFC	80017C9C	dobj_visible_add_node	haute	func	3 appel(s), code identique
+80017D3C	80017DDC	dobj_visible_finish	haute	func	1 appel(s), code identique
+80017D6C	80017E0C	dobj_path_find_link	haute	func	0 appel(s), code identique
+80017E28	80017EC8	dobj_path_find_link_reverse	haute	func	0 appel(s), code identique
+80017E98	80017F38	dobj_find_nearest_path_node	haute	func	1 appel(s), code identique
+8001803C	800180DC	dobj_path_wrap_node	haute	func	11 appel(s), code identique
+80018110	800181B0	logos_build_dissolve_order	haute	func	1 appel(s), code identique
+80018344	800183E4	logos_accumulate_points	haute	func	1 appel(s), code identique
+80018550	800185F0	logos_copy_to_texture	haute	func	1 appel(s), code identique
+800185E4	80018684	logos_erase_brush	haute	func	2 appel(s), code identique
+8001870C	800187AC	logos_particle_spawn	haute	func	2 appel(s), code identique
+8001875C	800187FC	logos_build_dlists	haute	func	1 appel(s), code identique
+800189F0	80018A90	logos_particles_update	haute	func	1 appel(s), code identique
+80018BAC	80018C4C	logos_draw	haute	func	1 appel(s), code identique
+80019420	800194C0	logos_paint_disc	haute	func	1 appel(s), code identique
+80019830	800198D0	logos_init	haute	func	1 appel(s), code identique
+800199DC	80019A7C	logos_update	haute	func	1 appel(s), code identique
+8001A0F0	8001A190	menu_init	haute	func	1 appel(s), code identique
+8001A2C8	8001A368	menu_goto_screen	haute	func	6 appel(s), code identique
+8001A44C	8001A4EC	menu_main_enter	haute	func	0 appel(s), 1 instr. differentes, ressemblance 1.000
+8001A6C4	8001A764	menu_main_leave	haute	func	0 appel(s), code identique
+8001A754	8001A7F4	menu_main_update	haute	func	0 appel(s), code identique
+8001A998	8001AA38	menu_players_enter	haute	func	0 appel(s), 3 instr. differentes, ressemblance 1.000
+8001AC10	8001ACB0	menu_players_update	haute	func	0 appel(s), 2 instr. differentes, ressemblance 1.000
+8001AD54	8001ADF4	menu_players_leave	haute	func	0 appel(s), code identique
+8001AFC4	8001B064	menu_laps_enter	haute	func	0 appel(s), 1 instr. differentes, ressemblance 1.000
+8001B198	8001B238	menu_laps_update	haute	func	0 appel(s), code identique
+8001B1C8	8001B268	menu_laps_leave	haute	func	0 appel(s), code identique
+8001B240	8001B2E0	menu_stat_bars_create	haute	func	2 appel(s), code identique
+8001B37C	8001B41C	menu_stat_bars_hide	haute	func	1 appel(s), code identique
+8001B3C8	8001B468	menu_stat_bars_delete	haute	func	0 appel(s), code identique
+8001B414	8001B4B4	menu_stat_bars_update	haute	func	3 appel(s), code identique
+8001B6F0	8001B790	menu_rect_create	haute	func	4 appel(s), code identique
+8001B7F8	8001B898	menu_sprite_create	haute	func	25 appel(s), code identique
+8001B85C	8001B8FC	menu_car_select_enter	haute	func	0 appel(s), code identique
+8001BE08	8001BEA8	menu_car_select_leave	haute	func	0 appel(s), code identique
+8001BF10	8001BFB0	menu_car_select_update	haute	func	0 appel(s), 5 instr. differentes, ressemblance 1.000
+8001CD08	8001CDA8	menu_track_select_enter	haute	func	0 appel(s), code identique
+8001D290	8001D330	menu_track_select_leave	haute	func	0 appel(s), code identique
+8001D2E0	8001D380	menu_track_select_update	haute	func	0 appel(s), 6 instr. differentes, ressemblance 1.000
+8001DD48	8001DDE8	menu_options_enter	haute	func	0 appel(s), code identique
+8001E05C	8001E0FC	menu_options_update	haute	func	0 appel(s), code identique
+8001E268	8001E308	menu_options_leave	haute	func	0 appel(s), code identique
+8001E350	8001E3F0	menu_options_start_race	haute	func	0 appel(s), code identique
+8001E3F0	8001E490	menu_options_race_leave	haute	func	0 appel(s), code identique
+8001E3F8	8001E498	menu_pad_options_enter	haute	func	0 appel(s), 6 instr. differentes, ressemblance 1.000
+8001E7B8	8001E858	menu_pad_options_leave	haute	func	0 appel(s), code identique
+8001E8C8	8001E968	menu_pad_options_update	haute	func	0 appel(s), 2 instr. differentes, ressemblance 1.000
+8001ECE4	8001ED84	menu_pad_arrow_point	haute	func	5 appel(s), 9 instr. differentes, ressemblance 1.000
+8001EE54	8001EEF4	menu_confirm_enter	moyenne	func	0 appel(s), 35 instr. differentes, ressemblance 0.878
+8001F0A0	8001F1A4	menu_confirm_leave	haute	func	0 appel(s), 6 instr. differentes, ressemblance 0.923
+8001F130	8001F24C	menu_start_credits_race	haute	func	0 appel(s), code identique
+8001F1D4	8001F2F0	menu_ai_race_leave	haute	func	0 appel(s), code identique
+8001F1DC	8001F2F8	menu_cursor_set_row	haute	func	1 appel(s), 2 instr. differentes, ressemblance 1.000
+8001F1DC	8001F2F8	platform_sdl.cpp	haute	ref	1 appel(s), 2 instr. differentes, ressemblance 1.000
+8001F2AC	8001F3C8	platform_sdl.cpp ; hook:menu_cursor_set_row	haute	insn	instruction identique
+8001F42C	8001F548	menu_update	haute	func	1 appel(s), 5 instr. differentes, ressemblance 1.000
+8001FC14	8001FD30	menu_cheat_apply	haute	func	1 appel(s), 2 instr. differentes, ressemblance 1.000
+8001FDD0	8001FEF0	shop_colors_visibility_cb	haute	func	2 appel(s), code identique
+8001FE08	8001FF28	shop_page_visibility_cb	haute	func	5 appel(s), code identique
+8001FE40	8001FF60	shop_stat_bars_cb	haute	func	1 appel(s), code identique
+8001FFDC	800200FC	shop_rect_create	haute	func	4 appel(s), code identique
+80020114	80020234	shop_color_picker_cb	haute	func	1 appel(s), code identique
+80020498	800205B8	shop_init	haute	func	1 appel(s), code identique
+80020B58	80020C78	shop_select_player	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80020CA0	80020DC0	shop_update	haute	func	1 appel(s), 8 instr. differentes, ressemblance 1.000
+80021A58	80021B78	shop_compute_car_value	haute	func	4 appel(s), code identique
+80021D80	80021EA0	shop_cursor_cb	haute	func	1 appel(s), 3 instr. differentes, ressemblance 1.000
+8002211C	8002223C	shop_unknown_car_label_cb	haute	func	1 appel(s), code identique
+80022194	800222B4	shop_cash_cb	haute	func	1 appel(s), code identique
+80022274	80022394	shop_car_value_cb	haute	func	1 appel(s), code identique
+80022334	80022454	shop_total_cb	haute	func	1 appel(s), code identique
+80022440	80022560	shop_money_counter_update	haute	func	3 appel(s), code identique
+800226A0	800227C0	shop_price_cb	haute	func	1 appel(s), code identique
+80022904	80022A24	shop_nitro_count_cb	haute	func	1 appel(s), code identique
+800229CC	80022AEC	shop_upgrade_level_cb	haute	func	1 appel(s), code identique
+80022B6C	80022C8C	shop_player_label_cb	haute	func	1 appel(s), code identique
+80022C10	80022D30	game2_credits_init	haute	func	1 appel(s), code identique
+80022C5C	80022D7C	game2_credits_update	haute	func	1 appel(s), code identique
+80022D24	80022E44	game2_credits_spawn_text	haute	func	1 appel(s), code identique
+80023080	800231A0	game2_credits_char_update	haute	func	2 appel(s), code identique
+80023970	80023A90	vehicle_update	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80024E28	80024F48	vehicle_spawn_sparks	haute	func	1 appel(s), code identique
+8002503C	8002515C	vehicle_collide_with_vehicles	haute	func	1 appel(s), code identique
+800255BC	800256DC	vehicle_box_extent_along	haute	func	2 appel(s), code identique
+800257D4	800258F4	vehicle_collide_with_walls	haute	func	1 appel(s), code identique
+80025BE4	80025D04	vehicle_on_wall_hit	haute	func	1 appel(s), code identique
+80025EDC	80025FFC	vehicle_nitro_timer_tick	haute	func	2 appel(s), code identique
+80025F20	80026040	vehicle_compute_wheel_mounts	haute	func	3 appel(s), code identique
+8002606C	8002618C	vehicle_set_knockback	haute	func	2 appel(s), code identique
+80026128	80026248	vehicle_apply_knockback	haute	func	1 appel(s), code identique
+800263F0	80026510	vehicle_impact_effects	haute	func	3 appel(s), 1 instr. differentes, ressemblance 1.000
+8002659C	800266BC	vehicle_apply_acceleration	haute	func	12 appel(s), code identique
+8002682C	8002694C	vehicle_update_throttle	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80026D88	80026EA8	vehicle_update_transmission	haute	func	2 appel(s), code identique
+80027704	80027824	vehicle_shift_gear	haute	func	1 appel(s), code identique
+8002781C	8002793C	vehicle_crash_begin	haute	func	2 appel(s), 1 instr. differentes, ressemblance 1.000
+80027B10	80027C30	vehicle_update_grip_skid	haute	func	1 appel(s), code identique
+800284D4	800285F4	vehicle_update_steering	haute	func	1 appel(s), code identique
+8002897C	80028A9C	vehicle_body_from_wheels	haute	func	1 appel(s), code identique
+800289B8	80028AD8	vehicle_find_ground	haute	func	1 appel(s), code identique
+80028C20	80028D40	vehicle_respawn	haute	func	2 appel(s), code identique
+80028E68	80028F88	vehicle_build_orientation_matrix	haute	func	4 appel(s), code identique
+80028F70	80029090	vehicle_check_off_track	haute	func	1 appel(s), code identique
+8002910C	8002922C	vehicle_update_wheel_trails	haute	func	1 appel(s), code identique
+8002988C	800299AC	vehicle_create_wheels	haute	func	1 appel(s), code identique
+80029A08	80029B28	vehicle_init_wheels	haute	func	1 appel(s), code identique
+80029B48	80029C68	vehicle_update_wheel	haute	func	3 appel(s), code identique
+8002A98C	8002AAAC	vehicle_update_measured_speed	haute	func	1 appel(s), code identique
+8002ADFC	8002AF1C	vehicle_compute_wheel_load	haute	func	2 appel(s), code identique
+8002AF2C	8002B04C	vehicle_body_height_from_wheels	haute	func	1 appel(s), code identique
+8002AF9C	8002B0BC	vehicle_body_tilt_from_wheels	haute	func	1 appel(s), code identique
+8002B1E0	8002B300	ai_set_behavior_flags	haute	func	6 appel(s), code identique
+8002B1EC	8002B30C	ai_take_control	haute	func	1 appel(s), code identique
+8002B278	8002B398	ai_player_update	haute	func	2 appel(s), code identique
+8002C77C	8002C89C	ai_update_visibility	haute	func	1 appel(s), code identique
+8002C804	8002C924	hook:ai_update_visibility	haute	insn	instruction identique hors adresse
+8002C80C	8002C92C	hook:ai_update_visibility	haute	insn	instruction identique
+8002C8B0	8002C9D0	race_main_init	haute	func	1 appel(s), code identique
+8002CB44	8002CC64	race_main_set_scene	haute	func	12 appel(s), code identique
+8002CBF8	8002CD18	race_reset_cars	haute	func	2 appel(s), code identique
+8002CCF0	8002CE10	race_scene_init	haute	func	1 appel(s), code identique
+8002D408	8002D528	race_setup_lighting	haute	func	2 appel(s), code identique
+8002D494	8002D5B4	race_set_sun_direction	haute	func	4 appel(s), code identique
+8002D584	8002D6A4	race_spawn_players	haute	func	1 appel(s), code identique
+8002D744	8002D864	race_spawn_opponents	haute	func	1 appel(s), code identique
+8002DA30	8002DB50	race_apply_car_stats	haute	func	1 appel(s), code identique
+8002DD9C	8002DEBC	race_assign_car_paints	haute	func	5 appel(s), code identique
+8002DEF0	8002E010	race_set_player_paint	haute	func	4 appel(s), code identique
+8002DF68	8002E088	race_main_pre_update	haute	func	1 appel(s), code identique
+8002DF70	8002E090	race_main_update_scene	haute	func	1 appel(s), code identique
+8002E1BC	8002E2DC	race_scene_update	haute	func	1 appel(s), code identique
+8002E83C	8002E95C	race_camera_input	haute	func	2 appel(s), code identique
+8002EA08	8002EB28	race_car_finish	haute	func	2 appel(s), code identique
+8002EC54	8002ED74	race_error_scene_init	haute	func	1 appel(s), code identique
+8002ECC4	8002EDE4	race_error_scene_update	haute	func	1 appel(s), code identique
+8002ECE4	8002EE04	race_clear_car_models	haute	func	0 appel(s), code identique
+8002ED08	8002EE28	race_load_car_models	haute	func	1 appel(s), code identique
+8002ED68	8002EE88	race_car_set_model	haute	func	6 appel(s), code identique
+8002EE28	8002EF48	race_car_create	haute	func	8 appel(s), code identique
+8002F6A4	8002F7C4	race_car_hide	haute	func	1 appel(s), code identique
+8002F6F8	8002F818	race_sound_reset	haute	func	1 appel(s), code identique
+8002F798	8002F8B8	race_sound_update	haute	func	2 appel(s), 1 instr. differentes, ressemblance 0.998
+8002FE18	8002FF38	race_sound_camera_distance	haute	func	2 appel(s), code identique
+8002FEDC	8002FFFC	race_sound_stop_all	haute	func	1 appel(s), code identique
+8002FF88	800300A8	race_sound_play_3d	haute	func	12 appel(s), code identique
+800301D8	800302F8	race_sound_set_pitch	haute	func	2 appel(s), code identique
+8003020C	8003032C	race_sound_set_volume	haute	func	3 appel(s), code identique
+800302C4	800303E4	race_car_set_track_pos	haute	func	6 appel(s), code identique
+80030428	80030548	race_minimap_move	haute	func	1 appel(s), code identique
+80030458	80030578	race_minimap_create	haute	func	1 appel(s), code identique
+80030730	80030850	race_minimap_add_marker	haute	func	1 appel(s), code identique
+800307E8	80030908	race_minimap_marker_update	haute	func	3 appel(s), code identique
+80030888	800309A8	race_sound_dialog_update	haute	func	1 appel(s), 2 instr. differentes, ressemblance 1.000
+80031080	800311A0	race_sound_dialog_cursor_update	haute	func	1 appel(s), code identique
+800310A4	800311C4	race_pause_menu_create	haute	func	1 appel(s), code identique
+80031148	80031268	race_pause_menu_update	haute	func	1 appel(s), 3 instr. differentes, ressemblance 1.000
+800314E0	80031600	race_pause_menu_item_update	haute	func	1 appel(s), code identique
+800316AC	800317CC	race_update_pickups	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+80031A80	80031BA0	race_car_shadow_create	haute	func	1 appel(s), code identique
+80031B04	80031C24	race_car_shadow_update	haute	func	1 appel(s), code identique
+80031FEC	8003210C	race_season_summary_create	haute	func	1 appel(s), code identique
+800325D0	800326F0	race_season_icon_update	haute	func	1 appel(s), code identique
+800326D4	800327F4	race_show_finish_rank	haute	func	1 appel(s), code identique
+800329BC	80032ADC	race_prize_money_update	haute	func	1 appel(s), code identique
+80032BB0	80032CD0	race_countdown_update	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+80032D04	80032E24	race_hud_set_number	haute	func	12 appel(s), code identique
+800331F0	80033310	race_hud_number_width	haute	func	1 appel(s), code identique
+80033294	800333B4	race_hud_number_next_glyph	haute	func	1 appel(s), code identique
+800332E0	80033400	race_hud_number_glyph	haute	func	2 appel(s), code identique
+800334D8	800335F8	race_save_wallets	haute	func	2 appel(s), code identique
+80033530	80033650	race_restore_wallets	haute	func	2 appel(s), code identique
+80033588	800336A8	race_controls_set_default	haute	func	2 appel(s), code identique
+800335F8	80033718	race_championship_reset	haute	func	2 appel(s), code identique
+800336E4	80033804	race_season_end_init	haute	func	1 appel(s), code identique
+80033C98	80033DB8	race_season_end_update	haute	func	1 appel(s), code identique
+80033FD0	800340F0	track_init_after_load	haute	func	1 appel(s), code identique
+80034FD0	800350F0	track_tint_vertex_colors	haute	func	1 appel(s), code identique
+80035104	80035224	track_init_breakable_models	haute	func	1 appel(s), code identique
+8003518C	800352AC	track_split_model_faces	haute	func	1 appel(s), code identique
+800356C8	800357E8	track_update_animations	haute	func	1 appel(s), code identique
+800358FC	80035A1C	track_build_visible_models	haute	func	1 appel(s), code identique
+80035C1C	80035D3C	track_model_in_view	haute	func	1 appel(s), code identique
+80035C94	80035DB4	track_object_is_visible	haute	func	1 appel(s), code identique
+80035D7C	80035E9C	track_find_nearest_node	haute	func	5 appel(s), code identique
+80036090	800361B0	track_nav_update	haute	func	3 appel(s), code identique
+80036584	800366A4	track_vector_to_node	haute	func	2 appel(s), code identique
+800366D8	800367F8	track_nav_take_link	haute	func	1 appel(s), code identique
+80036754	80036874	track_find_ground_height	haute	func	3 appel(s), code identique
+8003697C	80036A9C	track_ground_height_on_face	haute	func	2 appel(s), code identique
+80036AD4	80036BF4	track_raycast_section	haute	func	1 appel(s), code identique
+80036EBC	80036FDC	track_segment_hit_face	haute	func	1 appel(s), code identique
+80036FFC	8003711C	track_vehicle_collide	haute	func	1 appel(s), code identique
+80037698	800377B8	track_vehicle_collision_points	haute	func	1 appel(s), code identique
+80037C90	80037DB0	track_shatter_model	haute	func	2 appel(s), code identique
+800381C4	800382E4	track_debris_update	haute	func	1 appel(s), code identique
+80038304	80038424	track_grid_test	haute	func	0 appel(s), code identique
+800383F4	80038514	track_grid_count_around	haute	func	1 appel(s), code identique
+80038550	80038670	math_segment_clip_plane	haute	func	0 appel(s), code identique
+80038684	800387A4	math_face_contains_point_xz	haute	func	2 appel(s), code identique
+80038A68	80038B88	math_ray_face_distance	haute	func	3 appel(s), code identique
+80038BD8	80038CF8	math_init	haute	func	1 appel(s), code identique
+80038C10	80038D30	math_mtx_push	haute	func	15 appel(s), code identique
+80038C7C	80038D9C	math_mtx_pop	haute	func	15 appel(s), code identique
+80038CE4	80038E04	math_mtx_identity	haute	func	3 appel(s), code identique
+80038D38	80038E58	math_mtx_copy	haute	func	4 appel(s), code identique
+80038DBC	80038EDC	math_mtx_mul	haute	func	7 appel(s), code identique
+800390DC	800391FC	math_mtx_scale	haute	func	0 appel(s), code identique
+80039174	80039294	math_mtx_translate	haute	func	8 appel(s), code identique
+800391F8	80039318	math_mtx_rotate_xyz	haute	func	37 appel(s), code identique
+800393E0	80039500	math_mtx_mul_current	haute	func	0 appel(s), code identique
+8003940C	8003952C	math_mtx_load	haute	func	5 appel(s), code identique
+80039450	80039570	math_mtx_load_identity	haute	func	9 appel(s), code identique
+80039470	80039590	math_mtx_rotate_axis	haute	func	5 appel(s), code identique
+800395E8	80039708	math_point_transform_z	haute	func	2 appel(s), code identique
+80039620	80039740	world_to_screen	haute	func	20 appel(s), code identique
+800396B4	800397D4	math_segment_plane_intersect	haute	func	2 appel(s), code identique
+800397F4	80039914	math_vec_rotate	haute	func	4 appel(s), code identique
+80039870	80039990	math_vec_cross	haute	func	17 appel(s), code identique
+800398D4	800399F4	math_vec_dot	haute	func	25 appel(s), code identique
+80039904	80039A24	math_vec_sub	haute	func	50 appel(s), code identique
+80039938	80039A58	math_vec_length	haute	func	1 appel(s), code identique
+80039970	80039A90	math_vec_normalize	haute	func	49 appel(s), code identique
+800399E8	80039B08	math_vec_distance	haute	func	9 appel(s), code identique
+80039A38	80039B58	math_vec_dist_sq_xz_unused	haute	func	0 appel(s), code identique
+80039A60	80039B80	math_sqrtf	haute	func	7 appel(s), code identique
+80039A94	80039BB4	math_vec_dist_sq	haute	func	25 appel(s), code identique
+80039AD0	80039BF0	math_vec_dist_sq_xz	haute	func	1 appel(s), code identique
+80039AF8	80039C18	math_model_relocate	haute	func	2 appel(s), code identique
+80039BE4	80039D04	math_model_list_relocate	haute	func	2 appel(s), code identique
+80039C6C	80039D8C	math_model_floor_height	haute	func	1 appel(s), code identique
+80039EC0	80039FE0	math_model_face_normals	haute	func	0 appel(s), code identique
+80039F78	8003A098	math_model_bounding_sphere	haute	func	1 appel(s), code identique
+8003A524	8003A644	math_model_list_bounding_sphere	haute	func	0 appel(s), code identique
+8003AA5C	8003AB7C	math_plane_distance	haute	func	28 appel(s), code identique
+8003AAA4	8003ABC4	math_line_hits_sphere	haute	func	0 appel(s), code identique
+8003AB70	8003AC90	math_segment_face_intersect	haute	func	1 appel(s), code identique
+8003ACC0	8003ADE0	math_point_in_face_xz_angles	haute	func	0 appel(s), code identique
+8003AEE4	8003B004	math_sin_deg	haute	func	9 appel(s), code identique
+8003B014	8003B134	math_cos_deg	haute	func	11 appel(s), code identique
+8003B144	8003B264	math_acos_deg	haute	func	9 appel(s), code identique
+8003B2CC	8003B3EC	math_angle_wrap_deg	haute	func	52 appel(s), code identique
+8003B3B4	8003B4D4	math_point_in_face	haute	func	1 appel(s), code identique
+8003B5F4	8003B714	math_line_walk	haute	func	0 appel(s), code identique
+8003B76C	8003B88C	math_triangle_normal	haute	func	1 appel(s), code identique
+8003B7E4	8003B904	math_look_at_angles	haute	func	4 appel(s), code identique
+8003B860	8003B980	math_dir_to_angles	haute	func	10 appel(s), code identique
+8003B9C4	8003BAE4	math_angles_to_dir	haute	func	13 appel(s), code identique
+8003BA40	8003BB60	math_ceil_unsigned	haute	func	0 appel(s), code identique
+8003BB1C	8003BC3C	math_hsv_to_rgb	haute	func	4 appel(s), code identique
+8003BC88	8003BDA8	math_hsv_to_rgb8	haute	func	5 appel(s), code identique
+8003C1CC	8003C2EC	math_hermite	haute	func	2 appel(s), code identique
+8003C240	8003C360	list_init_node_pool	haute	func	1 appel(s), code identique
+8003C2C4	8003C3E4	list_alloc	haute	func	3 appel(s), code identique
+8003C344	8003C464	list_clear	haute	func	1 appel(s), code identique
+8003C364	8003C484	list_add_array	haute	func	1 appel(s), code identique
+8003C3D8	8003C4F8	list_add_data	haute	func	1 appel(s), code identique
+8003C49C	8003C5BC	list_push_front	haute	func	2 appel(s), code identique
+8003C4EC	8003C60C	list_push_back	haute	func	1 appel(s), code identique
+8003C53C	8003C65C	list_pop_front	haute	func	1 appel(s), code identique
+8003C5B4	8003C6D4	list_pop_back	haute	func	1 appel(s), code identique
+8003C5EC	8003C70C	list_unlink	haute	func	1 appel(s), code identique
+8003C64C	8003C76C	list_move_front	haute	func	1 appel(s), code identique
+8003C688	8003C7A8	list_move_node	haute	func	2 appel(s), code identique
+8003C6D0	8003C7F0	bit_length	haute	func	1 appel(s), code identique
+8003C6EC	8003C80C	huff_build_lut	haute	func	1 appel(s), code identique
+8003C784	8003C8A4	huff_init_tree	haute	func	2 appel(s), code identique
+8003C7B4	8003C8D4	huff_heap_siftdown	haute	func	3 appel(s), code identique
+8003C868	8003C988	huff_build_tree	haute	func	2 appel(s), code identique
+8003CF18	8003D038	decompress	haute	func	3 appel(s), code identique
+8003DD60	8003DE80	particle_type_init	haute	func	30 appel(s), code identique
+8003DE78	8003DF98	particle_vec3_copy	haute	func	1 appel(s), code identique
+8003DE94	8003DFB4	particle_get_position	haute	func	4 appel(s), code identique
+8003DEF4	8003E014	particle_get_age	haute	func	0 appel(s), code identique
+8003DF34	8003E054	particle_spawn	haute	func	19 appel(s), code identique
+8003E04C	8003E16C	particle_set_weather	haute	func	1 appel(s), code identique
+8003E0DC	8003E1FC	particle_list_update	haute	func	2 appel(s), code identique
+8003E248	8003E368	particle_update	haute	func	1 appel(s), code identique
+8003E3A0	8003E4C0	draw_snow	haute	func	1 appel(s), code identique
+8003E3A0	8003E4C0	hook:draw_snow	haute	ref	1 appel(s), code identique
+8003E58C	8003E6AC	frame_interpolation.cpp ; hook:particle_pool_init	haute	ref	1 appel(s), code identique
+8003E58C	8003E6AC	particle_pool_init	haute	func	1 appel(s), code identique
+8003E5F8	8003E718	frame_interpolation.cpp	haute	ref	2 appel(s), code identique
+8003E5F8	8003E718	particle_pool_init_race	haute	func	2 appel(s), code identique
+8003E938	8003EA58	light_halo_register	haute	func	1 appel(s), code identique
+8003E9DC	8003EAFC	draw_light_halo	haute	func	1 appel(s), code identique
+8003EF38	8003F058	draw_rain	haute	func	1 appel(s), code identique
+8003EF38	8003F058	frame_interpolation.cpp	haute	ref	1 appel(s), code identique
+8003F178	8003F298	draw_particles	haute	func	1 appel(s), code identique
+8003F178	8003F298	hook:draw_particles	haute	ref	1 appel(s), code identique
+8003F7B8	8003F8D8	particle_halos_reset	haute	func	1 appel(s), code identique
+8003F7D0	8003F8F0	mp3_stream_init	haute	func	1 appel(s), code identique
+8003F7FC	8003F91C	mp3_stream_open	haute	func	2 appel(s), code identique
+8003F8E4	8003FA04	mp3_stream_at_end	haute	func	1 appel(s), code identique
+8003F904	8003FA24	mp3_stream_read	haute	func	3 appel(s), code identique
+8003FABC	8003FBDC	snd_ai_submit_buffer	haute	func	1 appel(s), 4 instr. differentes, ressemblance 0.980
+8003FABC	8003FBDC	tgo_eu.toml(commentaire)	haute	ref	1 appel(s), 4 instr. differentes, ressemblance 0.980
+8003FB5C	8003FC7C	tgo_eu.toml(commentaire)	haute	insn	instruction identique
+8003FB78	8003FC98	tgo_eu.toml(commentaire)	haute	insn	instruction identique
+8003FC50	8003FD70	snd_timer_thread	haute	func	1 appel(s), code identique
+8003FC50	8003FD70	thread_queue.cpp	haute	ref	1 appel(s), code identique
+8003FC94	8003FDB4	snd_main_thread	haute	func	1 appel(s), code identique
+80040030	80040150	snd_init	haute	func	1 appel(s), code identique
+80040140	80040260	snd_music_play	haute	func	11 appel(s), code identique
+8004017C	8004029C	snd_sfx_play	haute	func	30 appel(s), code identique
+800402FC	8004041C	snd_sfx_set_volume_pan	haute	func	2 appel(s), code identique
+80040424	80040544	snd_sfx_set_pitch	haute	func	1 appel(s), code identique
+800404EC	8004060C	snd_sfx_stop	haute	func	3 appel(s), code identique
+80040564	80040684	snd_music_set_volume	haute	func	8 appel(s), code identique
+800405DC	800406FC	snd_sfx_is_playing	haute	func	3 appel(s), code identique
+800405F8	80040718	snd_sfx_set_master_volume	haute	func	3 appel(s), code identique
+80040670	80040790	mp3_header_fetch	haute	func	3 appel(s), code identique
+8004069C	800407BC	mp3_header_getbits	haute	func	29 appel(s), code identique
+80040760	80040880	mp3_find_sync	haute	func	1 appel(s), code identique
+800407EC	8004090C	mp3_reservoir_fill	haute	func	1 appel(s), code identique
+800408C0	800409E0	mp3_getbits	haute	func	8 appel(s), code identique
+80040984	80040AA4	mp3_showbits	haute	func	1 appel(s), code identique
+80040A3C	80040B5C	mp3_get1bit	haute	func	3 appel(s), code identique
+80040A74	80040B94	mp3_skipbits	haute	func	1 appel(s), code identique
+80040A8C	80040BAC	mp3_get_bitpos	haute	func	2 appel(s), code identique
+80040A98	80040BB8	mp3_read_frame_header	haute	func	1 appel(s), code identique
+80040B9C	80040CBC	mp3_read_side_info	haute	func	1 appel(s), code identique
+80040DBC	80040EDC	mp3_read_scalefactors	haute	func	1 appel(s), code identique
+8004125C	8004137C	mp3_huffman_decode_value	haute	func	2 appel(s), code identique
+800413AC	800414CC	mp3_huffman_decode_spectrum	haute	func	1 appel(s), code identique
+80041718	80041838	mp3_requantize	haute	func	1 appel(s), code identique
+80041C78	80041D98	mp3_antialias	haute	func	1 appel(s), code identique
+80041F1C	8004203C	mp3_imdct_short	haute	func	1 appel(s), code identique
+8004252C	8004264C	mp3_imdct_long	haute	func	1 appel(s), code identique
+80042E18	80042F38	mp3_set_volume	haute	func	2 appel(s), code identique
+80042E54	80042F74	mp3_init_tables	haute	func	1 appel(s), code identique
+80042EEC	8004300C	mp3_polyphase_synth	haute	func	1 appel(s), code identique
+80043C1C	80043D3C	mp3_decode_frame	haute	func	1 appel(s), code identique
+80043F20	80044040	snd_voice_dma_next	haute	func	1 appel(s), code identique
+80044368	80044488	snd_voice_start	haute	func	1 appel(s), 1 instr. differentes, ressemblance 0.986
+80044480	800445A0	snd_voice_set_volume_pan	haute	func	1 appel(s), code identique
+80044504	80044624	snd_voice_stop	haute	func	1 appel(s), code identique
+80044574	80044694	snd_voice_set_pitch	haute	func	1 appel(s), code identique
+80044684	800447A4	snd_mix_set_master_volume	haute	func	1 appel(s), code identique
+800446FC	8004481C	snd_voice_is_playing	haute	func	1 appel(s), code identique
+80044724	80044844	snd_mix_voices	haute	func	1 appel(s), code identique
+80044AB8	80044BD8	snd_mix_init	haute	func	1 appel(s), 1 instr. differentes, ressemblance 1.000
+80044B80	80044CA0	guMtxF2L	haute	func	8 appel(s), code identique
+80044C18	80044D38	guMtxL2F	haute	func	1 appel(s), code identique
+80044CC0	80044DE0	guMtxIdentF	haute	func	2 appel(s), code identique
+80044D10	80044E30	guMtxIdent	haute	func	0 appel(s), code identique
+80044E00	80044F20	guPerspectiveF	haute	func	0 appel(s), code identique
+80044FB0	800450D0	guPerspective	haute	func	4 appel(s), code identique
+80045180	800452A0	sinf	haute	func	2 appel(s), code identique
+80045320	80045440	osGetCount	haute	func	16 appel(s), code identique
+80045330	80045450	osInvalDCache	haute	func	11 appel(s), code identique
+80045440	80045560	osWritebackDCache	haute	func	3 appel(s), code identique
+800454C0	800455E0	osWritebackDCacheAll	haute	func	5 appel(s), code identique
+800454F0	80045610	osCreateMesgQueue	haute	func	26 appel(s), code identique
+80045520	80045640	osCreateThread	haute	func	12 appel(s), code identique
+800455F0	80045710	osInitialize	haute	func	1 appel(s), code identique
+80045800	80045920	osRecvMesg	haute	func	54 appel(s), code identique
+80045930	80045A50	osSendMesg	haute	func	29 appel(s), code identique
+80045A60	80045B80	osSetEventMesg	haute	func	8 appel(s), code identique
+80045AC0	80045BE0	osSetThreadPri	haute	func	9 appel(s), code identique
+80045B90	80045CB0	osSetTimer	haute	func	4 appel(s), code identique
+80045C30	80045D50	osStartThread	haute	func	15 appel(s), code identique
+80045D50	80045E70	osStopThread	haute	func	1 appel(s), code identique
+80045E10	80045F30	osStopTimer	haute	func	1 appel(s), code identique
+80045ED0	80045FF0	__osDequeueThread	haute	func	3 appel(s), code identique
+80045F10	80046030	__osTimerServicesInit	haute	func	1 appel(s), code identique
+80045F64	80046084	__osTimerInterrupt	haute	func	1 appel(s), code identique
+800460A0	800461C0	__osSetTimerIntr	haute	func	2 appel(s), code identique
+80046100	80046220	__osInsertTimer	haute	func	2 appel(s), code identique
+80046210	80046330	osAiGetStatus	haute	func	2 appel(s), code identique
+80046210	80046330	tgo_eu.toml(commentaire)	haute	ref	2 appel(s), code identique
+80046220	80046340	osAiSetFrequency	haute	func	1 appel(s), code identique
+80046350	80046470	osAiSetNextBuffer	haute	func	1 appel(s), code identique
+800463F0	80046510	osSpTaskLoad	haute	func	1 appel(s), code identique
+800465FC	8004671C	osSpTaskStartGo	haute	func	1 appel(s), code identique
+80046630	80046A80	osViSetEvent	haute	func	1 appel(s), code identique
+80046690	80046AE0	osViSetMode	haute	func	1 appel(s), code identique
+800466E0	80046B30	osViSetSpecialFeatures	haute	func	3 appel(s), code identique
+80046850	?	osViSetYScale	absente	func	aucune fonction semblable dans la cible
+800468A0	80046CA0	osViSwapBuffer	haute	func	2 appel(s), code identique
+800468F0	80046FE0	osViBlack	haute	func	4 appel(s), code identique
+80046950	80047040	__osSiRawReadIo	haute	func	1 appel(s), code identique
+800469E0	800470D0	__osSiRawWriteIo	haute	func	1 appel(s), code identique
+80046A50	80047320	osContInit	haute	func	1 appel(s), code identique
+80046BEC	800474BC	__osContGetInitData	haute	func	1 appel(s), code identique
+80046CA0	80047570	__osPackRequestData	haute	func	1 appel(s), code identique
+80046D60	80048530	osPiRawReadIo	haute	func	1 appel(s), code identique
+80046E00	80048FC0	osPiStartDma	haute	func	15 appel(s), code identique
+80046EB0	80049070	bcopy	haute	func	1 appel(s), 1 instr. differentes, ressemblance 0.997
+800471D0	80049390	bzero	haute	func	3 appel(s), code identique
+80047270	80049430	strchr	haute	func	2 appel(s), code identique
+800472A8	80049468	strlen	haute	func	1 appel(s), code identique
+800472CC	8004948C	memcpy	haute	func	10 appel(s), code identique
+80047300	800494C0	sprintf	haute	func	26 appel(s), code identique
+80047358	80049518	proutSprintf	haute	func	1 appel(s), code identique
+80047390	80049550	osSyncPrintf	haute	func	14 appel(s), code identique
+800473A4	80049564	rmonPrintf	haute	func	0 appel(s), code identique
+800473C0	80047C60	osEepromProbe	haute	func	1 appel(s), code identique
+80047440	80047630	osEepromRead	haute	func	1 appel(s), 28 instr. differentes, ressemblance 0.837
+800475D8	800477C4	__osPackEepReadData	haute	func	1 appel(s), 14 instr. differentes, ressemblance 0.840
+80047660	80047880	osEepromWrite	haute	func	1 appel(s), 41 instr. differentes, ressemblance 0.798
+800477C8	80047A08	__osPackEepWriteData	haute	func	1 appel(s), 7 instr. differentes, ressemblance 0.923
+80047870	80047ACC	__osEepStatus	haute	func	5 appel(s), 12 instr. differentes, ressemblance 0.922
+80047A10	800485D0	osCreatePiManager	haute	func	1 appel(s), 19 instr. differentes, ressemblance 0.824
+80047BB0	?	func_80047BB0	absente	func	aucune fonction semblable dans la cible
+80047C70	80047140	osContStartReadData	haute	func	2 appel(s), code identique
+80047CF8	800471C8	osContGetReadData	haute	func	1 appel(s), code identique
+80047D94	80047264	__osPackReadData	haute	func	1 appel(s), code identique
+80047E50	?	__osMotorAccess	absente	func	aucune fonction semblable dans la cible
+80047F94	80048060	osMotorInit	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+800481E0	?	__osPfsSelectBank	absente	func	aucune fonction semblable dans la cible
+80048250	8004A8E0	__osSiRawStartDma	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+80048300	80046750	osCreateViManager	haute	func	1 appel(s), 2 instr. differentes, ressemblance 0.981
+800484A0	800468E8	viMgrMain	haute	func	1 appel(s), code identique
+80048640	80046CF0	__osViSwapContext	haute	func	2 appel(s), 72 instr. differentes, ressemblance 0.730
+80048950	80049580	cosf	haute	func	2 appel(s), code identique
+80048AA0	800496D0	__osException	haute	func	1 appel(s), code identique
+80049014	80049C44	send_mesg	haute	func	14 appel(s), code identique
+80049104	80049D34	__osEnqueueAndYield	haute	func	7 appel(s), code identique
+8004920C	80049E3C	__osEnqueueThread	haute	func	7 appel(s), code identique
+80049254	80049E84	__osPopThread	haute	func	7 appel(s), code identique
+80049264	80049E94	__osDispatchThread	haute	func	2 appel(s), code identique
+800493E0	8004A010	__osCleanupThread	haute	func	1 appel(s), 1 instr. differentes, ressemblance 0.857
+800493F0	8004A020	__osGetSR	haute	func	1 appel(s), code identique
+80049400	8004A030	osInvalICache	haute	func	1 appel(s), code identique
+80049480	8004A0B0	__osDisableInt	haute	func	24 appel(s), code identique
+800494A0	8004A0D0	__osRestoreInt	haute	func	27 appel(s), code identique
+800494C0	8004A0F0	osSetIntMask	haute	func	0 appel(s), code identique
+80049560	8004A190	__osSetCompare	haute	func	3 appel(s), code identique
+80049570	8004A1A0	__osSetFpcCsr	haute	func	1 appel(s), code identique
+80049580	8004A1B0	__osSetSR	haute	func	1 appel(s), code identique
+80049590	8004A1C0	osMapTLBRdb	haute	func	1 appel(s), code identique
+800495F0	8004A220	osDestroyThread	haute	func	1 appel(s), code identique
+800496C0	8004A2F0	osGetThreadPri	haute	func	2 appel(s), code identique
+800496E0	8004A310	osGetTime	haute	func	1 appel(s), code identique
+80049770	8004A3A0	osJamMesg	haute	func	1 appel(s), code identique
+800498B0	8004A570	osVirtualToPhysical	haute	func	14 appel(s), code identique
+80049910	8004A620	__osAiDeviceBusy	haute	func	1 appel(s), code identique
+80049930	8004A640	__osSpDeviceBusy	haute	func	3 appel(s), code identique
+80049950	8004A660	__osSpSetStatus	haute	func	2 appel(s), code identique
+80049960	8004A670	__osSpSetPc	haute	func	1 appel(s), code identique
+80049990	8004A6A0	__osSpRawStartDma	haute	func	2 appel(s), code identique
+80049A90	8004A7A0	__osViInit	haute	func	1 appel(s), code identique
+80049BA0	8004A8B0	__osViGetCurrentContext	haute	func	2 appel(s), code identique
+80049BB0	8004A8C0	__osSiDeviceBusy	haute	func	2 appel(s), code identique
+80049BD0	8004A9A0	__osSiCreateAccessQueue	haute	func	1 appel(s), code identique
+80049C24	8004A9F4	__osSiGetAccess	haute	func	5 appel(s), code identique
+80049C90	8004AA60	__osSiRelAccess	haute	func	4 appel(s), code identique
+80049CC0	8004B7A0	osPiRawStartDma	haute	func	1 appel(s), code identique
+80049D90	8004B870	osPiGetCmdQueue	haute	func	2 appel(s), code identique
+80049DB0	80048760	osEPiRawStartDma	haute	func	4 appel(s), code identique
+80049F80	80048B10	__osDevMgrMain	haute	func	1 appel(s), code identique
+8004A340	80048ED0	__osPiCreateAccessQueue	haute	func	1 appel(s), code identique
+8004A394	80048F24	__osPiGetAccess	haute	func	0 appel(s), code identique
+8004A400	80048F90	__osPiRelAccess	haute	func	0 appel(s), code identique
+8004A430	8004C200	_Printf	haute	func	1 appel(s), code identique
+8004A9A0	8004C770	_Putfld	haute	func	1 appel(s), code identique
+8004AE60	8004BB70	__osLeoInterrupt	haute	func	0 appel(s), 1 instr. differentes, ressemblance 1.000
+8004B36C	8004C07C	__osLeoAbnormalResume	haute	func	2 appel(s), code identique
+8004B43C	8004C14C	__osLeoResume	haute	func	5 appel(s), code identique
+8004B4F0	8004AB40	__osContRamRead	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+8004B6D0	8004AF10	__osContRamWrite	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+8004B8D0	8004AA90	__osContAddressCrc	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+8004B93C	8004AAD8	__osContDataCrc	haute	func	autre implementation, identifiee a la main (local_addrs.txt)
+8004B9C0	8004B5B0	__osPfsGetStatus	haute	func	0 appel(s), 7 instr. differentes, ressemblance 0.939
+8004BAAC	8004B690	__osPfsRequestOneChannel	haute	func	0 appel(s), code identique
+8004BB3C	8004B720	__osPfsGetOneChannelData	haute	func	1 appel(s), code identique
+8004BBC0	8004CC30	__osProbeTLB	haute	func	1 appel(s), code identique
+8004BC80	8004A4E0	__osResetGlobalIntMask	haute	func	1 appel(s), code identique
+8004BCD0	8004A530	__osSetGlobalIntMask	haute	func	1 appel(s), code identique
+8004BD10	8004A5D0	osYieldThread	haute	func	1 appel(s), code identique
+8004BD60	8004B2D0	osPfsIsPlug	haute	func	0 appel(s), code identique
+8004BEDC	8004B44C	__osPfsRequestData	haute	func	1 appel(s), code identique
+8004BF80	8004B4F0	__osPfsGetInitData	haute	func	1 appel(s), code identique
+8004C040	8004B890	osEPiRawReadIo	haute	func	1 appel(s), code identique
+8004C1D0	8004BA20	osEPiRawWriteIo	haute	func	4 appel(s), code identique
+8004C320	8004CCF0	_Litob	haute	func	2 appel(s), code identique
+8004C570	8004CF40	_Ldtob	haute	func	1 appel(s), code identique
+8004C9B0	8004D380	_Ldunscale	haute	func	1 appel(s), code identique
+8004CA48	8004D418	_Genld	haute	func	1 appel(s), code identique
+8004CFF0	80048A10	osLeoDiskInit	moyenne	func	0 appel(s), 18 instr. differentes, ressemblance 0.785
+8004D0B0	?	__osSumcalc	absente	func	aucune fonction semblable dans la cible
+8004D0E4	?	__osIdCheckSum	absente	func	aucune fonction semblable dans la cible
+8004D128	?	__osRepairPackId	absente	func	aucune fonction semblable dans la cible
+8004D414	?	__osCheckPackId	absente	func	aucune fonction semblable dans la cible
+8004D578	?	__osGetId	absente	func	aucune fonction semblable dans la cible
+8004D744	?	__osCheckId	absente	func	aucune fonction semblable dans la cible
+8004D7FC	?	__osPfsRWInode	absente	func	aucune fonction semblable dans la cible
+8004DB40	?	bcmp	absente	func	aucune fonction semblable dans la cible
+8004DC50	8004D9C0	ldiv	haute	func	1 appel(s), code identique
+8004DCD4	8004DA44	lldiv	haute	func	1 appel(s), code identique
+8004DE10	8004DB80	func_8004DE10	haute	func	3 appel(s), code identique
+8004DE98	8004DC08	fmod	haute	func	0 appel(s), code identique
+8004DEF4	8004DC64	ceil	haute	func	0 appel(s), code identique
+8004DF70	8004DCE0	floor	haute	func	1 appel(s), code identique
+8004DFF0	8004DD60	memset	haute	func	15 appel(s), code identique
+8004E090	8004DE00	func_8004E090	haute	func	0 appel(s), code identique
+8004E0C0	8004DE30	pow	haute	func	1 appel(s), code identique
+8004E210	8004DF80	func_8004E210	haute	func	3 appel(s), code identique
+8004E430	8004E1A0	sin	haute	func	1 appel(s), code identique
+8004E510	8004E280	cos	haute	func	2 appel(s), code identique
+8004E5A8	8004E318	tan	haute	func	0 appel(s), code identique
+8004E680	8004E3F0	sqrt	haute	func	9 appel(s), code identique
+8004E8A0	8004E610	func_8004E8A0	haute	func	4 appel(s), code identique
+8004E914	8004E684	__muldi3	haute	func	0 appel(s), code identique
+8004E948	8004E6B8	func_8004E948	haute	func	3 appel(s), code identique
+8004EA44	8004E7B4	func_8004EA44	haute	func	3 appel(s), code identique
+8004EB10	8004E880	__divdi3	haute	func	1 appel(s), code identique
+8004EBC0	8004E930	__moddi3	haute	func	0 appel(s), code identique
+8004EC80	8004E9F0	__udivdi3	haute	func	2 appel(s), 2 instr. differentes, ressemblance 0.857
+8004ECA0	8004EA10	__umoddi3	haute	func	1 appel(s), code identique
+8004ECE0	8004EA50	func_8004ECE0	haute	func	3 appel(s), code identique
+8004EE00	8004EB70	func_8004EE00	haute	func	4 appel(s), code identique
+8004EF00	8004EC70	func_8004EF00	haute	func	2 appel(s), code identique
+8004F000	8004ED70	exp	haute	func	1 appel(s), code identique
+8004F190	8004EF00	func_8004F190	haute	func	1 appel(s), code identique
+8004F280	8004EFF0	log	haute	func	2 appel(s), code identique
+8004F368	8004F0D8	log10	haute	func	0 appel(s), code identique
+8004F390	8004F100	matherr	haute	func	1 appel(s), code identique
+8004F3A0	8004F110	modf	haute	func	1 appel(s), code identique
+8004F450	8004F1C0	frexp	haute	func	1 appel(s), code identique
+8004F4B0	8004F220	D_8004F4B0	haute	data	1 ref.
+8004F580	8004F2F0	D_8004F580	haute	data	2 ref.
+80051AA0	80051810	D_80051AA0	haute	data	1 ref.
+800521F0	80051F60	D_800521F0	haute	data	1 ref.
+800521F4	80051F64	D_800521F4	haute	data	12 ref.
+800521F4	80051F64	frame_interpolation.cpp:kVisPerFrame ; platform_sdl.cpp	haute	ref	12 ref.
+800521F8	80051F68	D_800521F8	haute	data	5 ref.
+800521F9	80051F69	D_800521F9	haute	data	6 ref.
+800521F9	80051F69	widescreen.cpp	haute	ref	6 ref.
+800521FC	80051F6C	D_800521FC	haute	data	5 ref.
+80052200	80051F70	D_80052200	haute	data	3 ref.
+80052208	80051F78	D_80052208	haute	data	1 ref.
+80052210	80051F80	D_80052210	haute	data	1 ref.
+80052214	80051F84	D_80052214	haute	data	1 ref.
+80052218	80051F88	D_80052218	haute	data	1 ref.
+80052220	80051F90	D_80052220	haute	data	1 ref.
+80052238	80051FA8	D_80052238	haute	data	1 ref.
+8005223C	80051FAC	D_8005223C	haute	data	1 ref.
+80052288	80051FF8	D_80052288	haute	data	2 ref.
+8005228C	80051FFC	D_8005228C	haute	data	1 ref.
+80052290	80052000	D_80052290	haute	data	1 ref.
+80052294	80052004	D_80052294	haute	data	1 ref.
+80052298	80052008	D_80052298	haute	data	1 ref.
+800522A8	80052018	D_800522A8	haute	data	2 ref.
+800522A8	80052018	widescreen.cpp	haute	ref	2 ref.
+800522C8	80052038	D_800522C8	haute	data	1 ref.
+800522E8	80052058	D_800522E8	haute	data	1 ref.
+80052308	80052078	D_80052308	haute	data	1 ref.
+80052308	80052078	widescreen.cpp	haute	ref	1 ref.
+80052318	80052088	widescreen.cpp	haute	ref	encadree, contenu identique
+80052328	80052098	D_80052328	haute	data	1 ref.
+80052348	800520B8	D_80052348	haute	data	1 ref.
+80052378	800520E8	D_80052378	haute	data	1 ref.
+800523A8	80052118	D_800523A8	haute	data	1 ref.
+800523E8	80052158	D_800523E8	haute	data	1 ref.
+80052428	80052198	D_80052428	haute	data	1 ref.
+8005242C	8005219C	D_8005242C	haute	data	1 ref.
+80052430	800521A0	D_80052430	haute	data	1 ref.
+80052434	800521A4	D_80052434	haute	data	1 ref.
+80052438	800521A8	widescreen.cpp	haute	ref	encadree, contenu identique
+80052468	800521D8	D_80052468	haute	data	2 ref.
+80052468	800521D8	widescreen.cpp:kRaceViewport	haute	ref	2 ref.
+80052470	800521E0	widescreen:kRaceViewport+8	haute	ref	encadree, contenu identique
+80052488	800521F8	D_80052488	haute	data	2 ref.
+800524A8	80052218	D_800524A8	haute	data	1 ref.
+800524C8	80052238	D_800524C8	haute	data	1 ref.
+800524D8	80052248	D_800524D8	haute	data	2 ref.
+800524E8	80052258	D_800524E8	haute	data	2 ref.
+800524E8	80052258	widescreen.cpp:kSplitViewport	haute	ref	2 ref.
+800524F8	80052268	widescreen:kSplitViewport+0x10	haute	ref	encadree, contenu identique
+80052508	80052278	D_80052508	haute	data	2 ref.
+80052528	80052298	D_80052528	haute	data	3 ref.
+80052568	800522D8	D_80052568	haute	data	3 ref.
+800525A8	80052318	D_800525A8	haute	data	2 ref.
+800525B8	80052328	D_800525B8	haute	data	tranche a la main : pointeur du 1er tampon image, 10 references sur 12 (les 2 autres : ecritures reordonnees de set_video_mode)
+800525BC	8005232C	D_800525BC	haute	data	4 ref.
+800525C0	80052330	D_800525C0	haute	data	5 ref.
+800525C0	80052330	tgo_eu.toml(commentaire)	haute	ref	5 ref.
+800525C1	80052331	D_800525C1	haute	data	7 ref.
+800525C1	80052331	platform_sdl.cpp	haute	ref	7 ref.
+800525C4	80052334	D_800525C4	haute	data	4 ref.
+800525C8	80052338	D_800525C8	haute	data	3 ref.
+800525CC	8005233C	D_800525CC	haute	data	2 ref.
+800525D0	80052340	D_800525D0	haute	data	2 ref.
+800525D4	80052344	D_800525D4	haute	data	2 ref.
+800525D8	80052348	D_800525D8	haute	data	2 ref.
+800525DC	8005234C	D_800525DC	haute	data	2 ref.
+800525DC	8005234C	platform_sdl.cpp	haute	ref	2 ref.
+800525E0	80052350	D_800525E0	haute	data	2 ref.
+800525E4	80052354	D_800525E4	haute	data	2 ref.
+800525E8	80052358	D_800525E8	haute	data	2 ref.
+800525EC	8005235C	D_800525EC	haute	data	2 ref.
+800525F0	80052360	D_800525F0	haute	data	1 ref.
+800525F4	80052364	D_800525F4	haute	data	1 ref.
+800525F8	80052368	D_800525F8	haute	data	1 ref.
+800525FC	8005236C	D_800525FC	haute	data	2 ref.
+80052600	80052370	D_80052600	haute	data	4 ref.
+80052608	80052378	D_80052608	haute	data	11 ref.
+8005260C	8005237C	D_8005260C	haute	data	11 ref.
+80052610	80052380	D_80052610	haute	data	5 ref.
+80052614	80052384	D_80052614	haute	data	3 ref.
+80052620	80052390	D_80052620	haute	data	2 ref.
+80052628	80052398	D_80052628	haute	data	2 ref.
+80052648	800523B8	D_80052648	haute	data	11 ref.
+8005264C	800523BC	D_8005264C	haute	data	3 ref.
+80052650	800523C0	D_80052650	haute	data	3 ref.
+80052654	800523C4	D_80052654	haute	data	3 ref.
+80052664	800523D4	D_80052664	haute	data	2 ref.
+80052668	800523D8	D_80052668	haute	data	1 ref.
+80053668	800533D8	D_80053668	haute	data	1 ref.
+800536E8	80053458	D_800536E8	haute	data	9 ref.
+800536F8	80053468	D_800536F8	haute	data	1 ref.
+80053708	80053478	D_80053708	haute	data	5 ref.
+8005370C	8005347C	D_8005370C	haute	data	2 ref.
+80053710	80053480	D_80053710	haute	data	3 ref.
+8005372E	8005349E	D_8005372E	haute	data	1 ref.
+80053740	800534B0	D_80053740	haute	data	3 ref.
+80053750	800534C0	D_80053750	haute	data	1 ref.
+80053950	800536C0	D_80053950	haute	data	2 ref.
+80053958	800536C8	D_80053958	haute	data	1 ref.
+80053964	800536D4	D_80053964	haute	data	1 ref.
+80053970	800536E0	D_80053970	haute	data	2 ref.
+80053980	800536F0	D_80053980	haute	data	8 ref.
+80053980	800536F0	extract.cpp:kLogoPhase ; extract_all.py:LOGO_COUNTER	haute	ref	8 ref.
+80053984	800536F4	D_80053984	haute	data	11 ref.
+80053984	800536F4	extract.cpp:kLogoCounter ; extract_all.py	haute	ref	11 ref.
+80053988	800536F8	D_80053988	haute	data	4 ref.
+8005398C	800536FC	D_8005398C	haute	data	6 ref.
+80053990	80053700	D_80053990	haute	data	6 ref.
+80053994	80053704	D_80053994	haute	data	1 ref.
+80053998	80053708	D_80053998	haute	data	1 ref.
+800539A0	80053710	D_800539A0	haute	data	7 ref.
+800539A4	80053714	D_800539A4	haute	data	1 ref.
+800539AC	8005371C	D_800539AC	haute	data	1 ref.
+800539B4	80053724	D_800539B4	haute	data	1 ref.
+800539C0	80053730	D_800539C0	haute	data	1 ref.
+800539CC	8005373C	D_800539CC	haute	data	1 ref.
+800539D4	80053744	D_800539D4	haute	data	1 ref.
+800539E0	80053750	D_800539E0	haute	data	1 ref.
+800539F0	80053760	D_800539F0	haute	data	1 ref.
+800539F8	80053768	D_800539F8	haute	data	1 ref.
+80053A04	80053774	D_80053A04	haute	data	1 ref.
+80053A28	80053798	D_80053A28	haute	data	6 ref.
+80053A29	80053799	D_80053A29	haute	data	3 ref.
+80053A2C	8005379C	D_80053A2C	haute	data	3 ref.
+80053A2D	8005379D	D_80053A2D	haute	data	3 ref.
+80053A2E	8005379E	D_80053A2E	haute	data	2 ref.
+80053A33	800537A3	D_80053A33	haute	data	2 ref.
+80053A34	800537A4	D_80053A34	haute	data	1 ref.
+80053A38	800537A8	D_80053A38	haute	data	1 ref.
+80053A3C	800537AC	D_80053A3C	haute	data	2 ref.
+80053A40	800537B0	D_80053A40	haute	data	1 ref.
+80053B53	800538C3	D_80053B53	haute	data	1 ref.
+80053B64	800538D4	D_80053B64	haute	data	4 ref.
+80053B68	800538D8	D_80053B68	haute	data	17 ref.
+80053B6C	800538DC	D_80053B6C	haute	data	16 ref.
+80053B70	800538E0	D_80053B70	haute	data	1 ref.
+80053B7C	800538EC	D_80053B7C	haute	data	1 ref.
+80053BB0	80053920	D_80053BB0	haute	data	9 ref.
+80053C64	800539D4	D_80053C64	haute	data	3 ref.
+80053CA0	80053A10	D_80053CA0	haute	data	3 ref.
+80053CB0	80053A20	D_80053CB0	haute	data	1 ref.
+80053CE0	80053A50	D_80053CE0	haute	data	1 ref.
+80053D38	80053AA8	D_80053D38	haute	data	4 ref.
+80053D7C	80053AEC	D_80053D7C	haute	data	1 ref.
+80053D7E	80053AEE	D_80053D7E	haute	data	2 ref.
+80053D90	80053B00	D_80053D90	haute	data	10 ref.
+80053D94	80053B04	D_80053D94	haute	data	3 ref.
+80053D98	80053B08	D_80053D98	haute	data	3 ref.
+80053D9C	80053B0C	D_80053D9C	haute	data	3 ref.
+80053DA0	80053B10	D_80053DA0	haute	data	3 ref.
+80053DC0	80053B30	D_80053DC0	haute	data	1 ref.
+80053DC4	80053B34	D_80053DC4	haute	data	2 ref.
+80053DC8	80053B38	D_80053DC8	haute	data	1 ref.
+80053DCC	80053B3C	D_80053DCC	haute	data	1 ref.
+80053DE0	80053B50	D_80053DE0	haute	data	1 ref.
+80053DF4	80053B64	D_80053DF4	haute	data	8 ref.
+80053DF8	80053B68	D_80053DF8	haute	data	7 ref.
+80053DFC	80053B6C	D_80053DFC	haute	data	6 ref., contenu different
+80054A38	800547A8	D_80054A38	haute	data	1 ref.
+80054D08	80054A78	D_80054D08	haute	data	2 ref.
+80054D1C	80054A8C	D_80054D1C	haute	data	2 ref.
+80054D24	80054A94	D_80054D24	haute	data	2 ref.
+80054D30	80054AA0	D_80054D30	haute	data	5 ref.
+80054D40	80054AB0	D_80054D40	haute	data	27 ref.
+80054D44	80054AB4	D_80054D44	haute	data	8 ref.
+80054D64	80054AD4	D_80054D64	haute	data	4 ref.
+80054D74	80054AE4	D_80054D74	haute	data	1 ref.
+80054D84	80054AF4	D_80054D84	haute	data	1 ref.
+80054D84	80054AF4	extract.cpp:kDemoTable ; extract_all.py:DEMO_TABLE	haute	ref	1 ref.
+80054D85	80054AF5	D_80054D85	haute	data	1 ref.
+80054D86	80054AF6	D_80054D86	haute	data	1 ref.
+80054D88	80054AF8	D_80054D88	haute	data	1 ref.
+80054D88	80054AF8	extract:kDemoTable duree (+4)	haute	ref	1 ref.
+80054D9C	80054B0C	D_80054D9C	haute	data	1 ref.
+80054D9C	80054B0C	extract:fin de kDemoTable (3 x 8)	haute	ref	1 ref.
+80054DCC	80054B3C	D_80054DCC	haute	data	1 ref.
+80054DF4	80054B64	D_80054DF4	haute	data	1 ref.
+80054DF4	80054B64	extract.cpp:kFirstRace ; extract_all.py:FIRST_RACE	haute	ref	1 ref.
+80054E48	80054BB8	D_80054E48	haute	data	1 ref.
+80054EB8	80054C28	D_80054EB8	haute	data	1 ref.
+80054F44	80054CB4	D_80054F44	haute	data	1 ref.
+80054FEC	80054D5C	D_80054FEC	haute	data	1 ref.
+800550B0	80054E20	D_800550B0	haute	data	1 ref.
+800550B0	80054E20	extract.cpp:kLastSeasonRace ; extract_all.py:LAST_SEASON_RACE	haute	ref	1 ref.
+80055190	80054F00	D_80055190	haute	data	14 ref.
+80055194	80054F04	D_80055194	haute	data	24 ref.
+80055194	80054F04	extract.cpp:kSeasons ; extract_all.py:SEASONS	haute	ref	24 ref.
+800551B4	80054F24	D_800551B4	haute	data	1 ref.
+800551BC	80054F2C	D_800551BC	haute	data	1 ref.
+800551C0	80054F30	D_800551C0	haute	data	2 ref.
+800551C0	80054F30	extract:fin de kSeasons (6 x 8, +0x2C)	haute	ref	2 ref.
+80055280	80054FF0	D_80055280	haute	data	1 ref.
+800552A0	80055010	D_800552A0	haute	data	1 ref.
+800552D0	80055040	D_800552D0	haute	data	1 ref.
+800552E0	80055050	D_800552E0	haute	data	1 ref.
+800560F0	80055E60	D_800560F0	haute	data	1 ref.
+80059930	800596A0	D_80059930	haute	data	1 ref.
+8005B554	8005B2C4	D_8005B554	haute	data	1 ref.
+8005B580	8005B2F0	D_8005B580	haute	data	1 ref.
+8005B5B0	8005B320	D_8005B5B0	haute	data	43 ref.
+8005B5B2	8005B322	D_8005B5B2	haute	data	2 ref.
+8005B5C0	8005B330	D_8005B5C0	haute	data	1 ref.
+8005B5C4	8005B334	D_8005B5C4	haute	data	2 ref.
+8005B5C8	8005B338	D_8005B5C8	haute	data	1 ref.
+8005B5CC	8005B33C	D_8005B5CC	haute	data	1 ref.
+8005B5D0	8005B340	D_8005B5D0	haute	data	7 ref.
+8005B5D4	8005B344	D_8005B5D4	haute	data	3 ref.
+8005B5D8	8005B348	D_8005B5D8	haute	data	4 ref.
+8005B5DC	8005B34C	D_8005B5DC	haute	data	4 ref.
+8005B5E0	8005B350	D_8005B5E0	haute	data	1 ref.
+8005B5E4	8005B354	D_8005B5E4	haute	data	10 ref.
+8005B5E4	8005B354	frame_interpolation.cpp	haute	ref	10 ref.
+8005B5E8	8005B358	D_8005B5E8	haute	data	19 ref.
+8005B5EC	8005B35C	D_8005B5EC	haute	data	9 ref.
+8005B5EC	8005B35C	frame_interpolation.cpp:kHaloCount	haute	ref	9 ref.
+8005B5F0	8005B360	D_8005B5F0	haute	data	3 ref.
+8005B5F4	8005B364	D_8005B5F4	haute	data	3 ref.
+8005B600	8005B370	D_8005B600	haute	data	1 ref.
+8005B610	8005B380	D_8005B610	haute	data	1 ref.
+8005B634	8005B3A4	D_8005B634	haute	data	1 ref.
+8005B658	8005B3C8	D_8005B658	haute	data	1 ref.
+8005B698	8005B408	D_8005B698	haute	data	1 ref.
+8005B6D8	8005B448	D_8005B6D8	haute	data	1 ref.
+8005B768	8005B4D8	D_8005B768	haute	data	1 ref.
+8005B7F8	8005B568	D_8005B7F8	haute	data	1 ref.
+8005B888	8005B5F8	D_8005B888	haute	data	1 ref.
+8005B988	8005B6F8	D_8005B988	haute	data	1 ref.
+8005BA88	8005B7F8	D_8005BA88	haute	data	1 ref.
+8005BB88	8005B8F8	D_8005BB88	haute	data	1 ref.
+8005BF88	8005BCF8	D_8005BF88	haute	data	1 ref.
+8005C388	8005C0F8	D_8005C388	haute	data	8 ref.
+8005C788	8005C4F8	D_8005C788	haute	data	8 ref.
+8005CB88	8005C8F8	D_8005CB88	haute	data	1 ref.
+8005CBC8	8005C938	D_8005CBC8	haute	data	1 ref.
+8005CC08	8005C978	D_8005CC08	haute	data	1 ref.
+8005CF08	8005CC78	D_8005CF08	haute	data	1 ref.
+8005CF38	8005CCA8	D_8005CF38	haute	data	1 ref., contenu different
+8005CF54	8005CCC4	D_8005CF54	haute	data	1 ref., contenu different
+8005CF70	8005CCE0	D_8005CF70	haute	data	7 ref.
+8005CF74	8005CCE4	D_8005CF74	haute	data	8 ref.
+8005CF78	8005CCE8	D_8005CF78	haute	data	3 ref.
+8005CF7C	8005CCEC	D_8005CF7C	haute	data	6 ref.
+8005CF80	8005CCF0	D_8005CF80	haute	data	13 ref.
+8005CF84	8005CCF4	D_8005CF84	haute	data	5 ref.
+8005CF88	8005CCF8	D_8005CF88	haute	data	7 ref.
+8005CF8C	8005CCFC	D_8005CF8C	haute	data	3 ref.
+8005CF90	8005CD00	D_8005CF90	haute	data	12 ref.
+8005CF94	8005CD04	D_8005CF94	haute	data	7 ref.
+8005CF98	8005CD08	D_8005CF98	haute	data	1 ref.
+8005D030	8005CDA0	D_8005D030	haute	data	1 ref.
+8005D124	8005CE94	D_8005D124	haute	data	2 ref.
+8005D17C	8005CEEC	D_8005D17C	haute	data	2 ref.
+8005D2E0	8005D050	D_8005D2E0	haute	data	1 ref.
+8005D370	8005D0E0	D_8005D370	haute	data	1 ref.
+8005D3C8	8005D138	D_8005D3C8	haute	data	1 ref.
+8005D50C	8005D27C	D_8005D50C	haute	data	1 ref.
+8005D530	8005D2A0	D_8005D530	haute	data	2 ref.
+8005D970	8005D6E0	D_8005D970	haute	data	4 ref.
+8005D974	8005D6E4	D_8005D974	haute	data	3 ref.
+8005D980	8005D6F0	D_8005D980	haute	data	1 ref.
+8005DA24	8005D794	D_8005DA24	haute	data	1 ref.
+8005DA40	8005D7B0	osClockRate	haute	data	3 ref.
+8005DA48	8005D7B8	osViClock	haute	data	3 ref.
+8005DA4C	8005D7BC	__osShutdown	haute	data	5 ref.
+8005DA50	8005D7C0	__OSGlobalIntMask	haute	data	22 ref.
+8005DA54	8005D7C4	D_8005DA54	haute	data	encadree, contenu identique
+8005DA60	8005D7D0	__osThreadTail	haute	data	3 ref.
+8005DA68	8005D7D8	__osRunQueue	haute	data	15 ref.
+8005DA6C	8005D7DC	__osActiveQueue	haute	data	4 ref.
+8005DA70	8005D7E0	__osRunningThread	haute	data	15 ref.
+8005DA74	8005D7E4	__osFaultedThread	haute	data	1 ref.
+8005DA78	8005D7E8	D_8005DA78	haute	data	encadree, contenu identique
+8005DA80	8005D7F0	__osTimerList	haute	data	9 ref.
+8005DA84	8005D7F4	D_8005DA84	haute	data	encadree, contenu identique
+8005DA90	8005D800	D_8005DA90	haute	data	3 ref.
+8005DAA0	8005E550	D_8005DAA0	haute	data	2 ref.
+8005DAB0	8005E570	__osPiDevMgr	haute	data	3 ref.
+8005DACC	8005E58C	D_8005DACC	haute	data	2 ref.
+8005DAD0	8005E590	__osCurrentHandle	haute	data	6 ref.
+8005DAD8	?	D_8005DAD8	sans_objet	data	jamais reference dans la source ; candidats 8005D808 / 8005E598
+8005DAE0	8005D810	__osViDevMgr	haute	data	1 ref.
+8005DAFC	?	D_8005DAFC	absente	data	tranche a la main : __additional_scanline (2.0I), lue par __osViSwapContext EU seulement
+8005DB00	8005D830	osViModeTable	haute	data	contenu identique (un seul decalage voisin)
+8005DB50	8005D880	D_8005DB50	haute	data	contenu identique (un seul decalage voisin)
+8005E280	8005DB50	D_8005E280	haute	data	tranche a la main : mode VI 640x480 : PAL_HAN1 (entree 24) remplace par NTSC_HAN1 (entree 10) ; MPAL_HAN1 en plus (entree 38)
+8005E29C	8005DB6C	platform_sdl.cpp	haute	ref	tranche a la main : hStart du mode 640x480 : NTSC_HAN1 ; le jeu ecrit aussi MPAL_HAN1 (+0x8C0)
+8005E8C0	8005D8D0	D_8005E8C0	haute	data	tranche a la main : mode VI de course : FPAL_LAN1 (entree 44) remplace par NTSC_LAN1 (entree 2) ; MPAL_LAN1 en plus (entree 30)
+8005E8C8	8005D8D8	D_8005E8C8	haute	data	tranche a la main : largeur (+8) du mode de course NTSC_LAN1
+8005E8DC	8005D8EC	D_8005E8DC	haute	data	tranche a la main : hStart du mode de course NTSC_LAN1 ; le jeu ecrit aussi MPAL_LAN1 (+0x8C0)
+8005E8DC	8005D8EC	platform_sdl.cpp	haute	ref	tranche a la main : hStart du mode de course NTSC_LAN1 ; le jeu ecrit aussi MPAL_LAN1 (+0x8C0)
+8005E8E0	8005D8F0	D_8005E8E0	haute	data	tranche a la main : xScale (+0x20) du mode de course NTSC_LAN1
+8005E8E8	8005D8F8	D_8005E8E8	haute	data	tranche a la main : origine trame 1 (+0x28) du mode de course NTSC_LAN1
+8005E8F0	8005D900	D_8005E8F0	haute	data	tranche a la main : vStart trame 1 (+0x30) du mode de course NTSC_LAN1
+8005E8FC	8005D90C	D_8005E8FC	haute	data	tranche a la main : origine trame 2 (+0x3C) du mode de course NTSC_LAN1
+8005E904	8005D914	D_8005E904	haute	data	tranche a la main : vStart trame 2 (+0x44) du mode de course NTSC_LAN1
+8005EC80	8005E5B0	D_8005EC80	haute	data	1 ref.
+8005ECA0	8005E5D0	__osViContexts	haute	data	2 ref.
+8005ED00	8005E630	__osViCurr	haute	data	4 ref.
+8005ED04	8005E634	__osViNext	haute	data	18 ref.
+8005ED08	8005E638	D_8005ED08	haute	data	encadree, contenu identique
+8005ED10	8005E640	__osSiAccessQueueEnabled	haute	data	3 ref.
+8005ED14	8005E644	D_8005ED14	haute	data	encadree, contenu identique
+8005ED20	8005E650	D_8005ED20	haute	data	1 ref.
+8005ED70	8005E6A0	D_8005ED70	haute	data	1 ref.
+8005EDC0	8005E6F0	D_8005EDC0	haute	data	1 ref.
+8005EE10	8005E5A0	__osPiAccessQueueEnabled	haute	data	4 ref.
+8005EE14	?	D_8005EE14	sans_objet	data	jamais reference dans la source ; candidats 8005E5A4 / 8005E734
+8005EE20	8005E740	D_8005EE20	haute	data	2 ref.
+8005EE44	8005E764	D_8005EE44	haute	data	3 ref.
+8005EE70	?	D_8005EE70	absente	data	tranche a la main : cache du dernier canal de __osContRamRead/Write (2.0I), absent
+8005EE80	8005E790	D_8005EE80	haute	data	1 ref.
+8005EE94	8005E7A4	D_8005EE94	haute	data	1 ref.
+8005EEB0	?	D_8005EEB0	absente	data	tranche a la main : cache de contpfs.o (2.0I), fichier non lie
+8005EEB4	?	D_8005EEB4	absente	data	tranche a la main : banque pfs courante (libultra 2.0I), absente
+8005EEC0	8005E7C0	D_8005EEC0	haute	data	1 ref.
+8005F0C0	8005E9C0	D_8005F0C0	haute	data	2 ref.
+8005F280	8005EB80	D_8005F280	haute	data	1 ref.
+8005FA90	8005F390	jtbl_8005FA90	haute	data	1 ref.
+8005FAA8	8005F3A8	D_8005FAA8	haute	data	23 ref.
+8005FAAC	8005F3AC	D_8005FAAC	haute	data	23 ref.
+8005FAB8	8005F3B8	D_8005FAB8	haute	data	1 ref.
+8005FACC	8005F3CC	D_8005FACC	haute	data	1 ref.
+8005FAE8	8005F3E8	jtbl_8005FAE8	haute	data	1 ref.
+8005FB48	8005F448	D_8005FB48	haute	data	1 ref.
+8005FB50	8005F450	D_8005FB50	haute	data	1 ref.
+8005FB58	8005F458	D_8005FB58	haute	data	1 ref.
+8005FB60	?	D_8005FB60	absente	data	tranche a la main : chaine "shutdown!" absente
+8005FB6C	8005F460	D_8005FB6C	haute	data	1 ref.
+8005FB70	8005F464	D_8005FB70	haute	data	1 ref., contenu different
+8005FB78	8005F468	D_8005FB78	haute	data	1 ref.
+8005FB80	8005F470	D_8005FB80	haute	data	1 ref.
+8005FB88	8005F478	D_8005FB88	haute	data	1 ref.
+8005FB90	8005F480	D_8005FB90	haute	data	1 ref.
+8005FB98	8005F488	D_8005FB98	haute	data	1 ref.
+8005FBA0	8005F490	D_8005FBA0	haute	data	1 ref.
+8005FBA8	8005F498	D_8005FBA8	haute	data	1 ref.
+8005FBB0	8005F4A0	D_8005FBB0	haute	data	1 ref.
+8005FBB8	8005F4A8	D_8005FBB8	haute	data	1 ref.
+8005FBC0	8005F4B0	D_8005FBC0	haute	data	1 ref.
+8005FBC8	8005F4B8	D_8005FBC8	haute	data	1 ref.
+8005FBD0	8005F4C0	D_8005FBD0	haute	data	1 ref.
+8005FBD8	8005F4C8	D_8005FBD8	haute	data	1 ref.
+8005FBE0	8005F4D0	D_8005FBE0	haute	data	1 ref.
+8005FBE8	8005F4D8	D_8005FBE8	haute	data	1 ref.
+8005FBF0	8005F4E0	D_8005FBF0	haute	data	1 ref.
+8005FBF8	8005F4E8	D_8005FBF8	haute	data	1 ref.
+8005FC00	8005F4F0	D_8005FC00	haute	data	1 ref.
+8005FC18	8005F508	D_8005FC18	haute	data	1 ref.
+8005FC30	8005F520	jtbl_8005FC30	haute	data	1 ref.
+8005FC44	8005F534	D_8005FC44	haute	data	1 ref.
+8005FC58	8005F548	D_8005FC58	haute	data	1 ref.
+8005FC60	8005F550	D_8005FC60	haute	data	1 ref.
+8005FC68	8005F558	D_8005FC68	haute	data	1 ref.
+8005FC7C	8005F56C	D_8005FC7C	haute	data	1 ref.
+8005FC80	8005F570	jtbl_8005FC80	haute	data	1 ref.
+8005FC9C	8005F58C	D_8005FC9C	haute	data	1 ref.
+8005FCAC	8005F59C	D_8005FCAC	haute	data	1 ref.
+8005FCBC	8005F5AC	D_8005FCBC	haute	data	1 ref.
+8005FCCC	8005F5BC	D_8005FCCC	haute	data	1 ref.
+8005FCDC	8005F5CC	D_8005FCDC	haute	data	1 ref.
+8005FCE8	8005F5D8	D_8005FCE8	haute	data	1 ref.
+8005FCF4	8005F5E4	D_8005FCF4	haute	data	1 ref.
+8005FD04	8005F5F4	D_8005FD04	haute	data	1 ref.
+8005FD18	8005F608	D_8005FD18	haute	data	1 ref.
+8005FD20	8005F610	D_8005FD20	haute	data	1 ref.
+8005FD30	8005F620	D_8005FD30	haute	data	1 ref.
+8005FD4C	8005F63C	D_8005FD4C	haute	data	1 ref.
+8005FD68	8005F658	D_8005FD68	haute	data	1 ref.
+8005FD78	8005F668	D_8005FD78	haute	data	1 ref.
+8005FD94	8005F684	D_8005FD94	haute	data	1 ref.
+8005FDA0	8005F690	D_8005FDA0	haute	data	1 ref.
+8005FDB4	8005F6A4	D_8005FDB4	haute	data	1 ref.
+8005FDC4	8005F6B4	D_8005FDC4	haute	data	1 ref.
+8005FDD4	8005F6C4	D_8005FDD4	haute	data	1 ref.
+8005FDE0	8005F6D0	D_8005FDE0	haute	data	1 ref.
+8005FDF0	8005F6E0	D_8005FDF0	haute	data	1 ref.
+8005FDFC	8005F6EC	D_8005FDFC	haute	data	1 ref.
+8005FE08	8005F6F8	D_8005FE08	haute	data	1 ref.
+8005FE24	8005F714	D_8005FE24	haute	data	1 ref.
+8005FE40	8005F730	D_8005FE40	haute	data	1 ref.
+8005FE48	8005F738	D_8005FE48	haute	data	1 ref.
+8005FE50	8005F740	D_8005FE50	haute	data	11 ref.
+8005FE54	8005F744	D_8005FE54	haute	data	11 ref.
+8005FE60	8005F750	D_8005FE60	haute	data	1 ref.
+8005FE68	8005F758	D_8005FE68	haute	data	1 ref.
+8005FE70	8005F760	D_8005FE70	haute	data	1 ref.
+8005FE80	8005F770	D_8005FE80	haute	data	1 ref.
+8005FE90	8005F780	D_8005FE90	haute	data	1 ref.
+8005FEA0	8005F790	D_8005FEA0	haute	data	38 ref.
+8005FEA4	8005F794	D_8005FEA4	haute	data	38 ref.
+8005FEB0	8005F7A0	D_8005FEB0	haute	data	1 ref.
+8005FED0	8005F7C0	D_8005FED0	haute	data	2 ref.
+8005FEE8	8005F7D8	D_8005FEE8	haute	data	3 ref.
+8005FF00	8005F7F0	D_8005FF00	haute	data	1 ref.
+8005FF08	8005F7F8	D_8005FF08	haute	data	1 ref.
+8005FF10	8005F800	D_8005FF10	haute	data	1 ref.
+8005FF18	8005F808	D_8005FF18	haute	data	1 ref.
+8005FF20	8005F810	D_8005FF20	haute	data	1 ref.
+8005FF28	8005F818	D_8005FF28	haute	data	1 ref.
+8005FF30	8005F820	D_8005FF30	haute	data	1 ref.
+8005FF38	8005F828	D_8005FF38	haute	data	1 ref.
+8005FF40	8005F830	D_8005FF40	haute	data	1 ref.
+8005FF48	8005F838	jtbl_8005FF48	haute	data	1 ref.
+8005FF98	8005F888	D_8005FF98	haute	data	1 ref.
+8005FFA0	8005F890	D_8005FFA0	haute	data	1 ref.
+8005FFA8	8005F898	D_8005FFA8	haute	data	1 ref.
+8005FFB0	8005F8A0	D_8005FFB0	haute	data	1 ref.
+8005FFB8	8005F8A8	D_8005FFB8	haute	data	1 ref.
+8005FFC0	8005F8B0	D_8005FFC0	haute	data	1 ref.
+8005FFC8	8005F8B8	D_8005FFC8	haute	data	1 ref.
+8005FFD0	8005F8C0	D_8005FFD0	haute	data	1 ref.
+8005FFD8	8005F8C8	D_8005FFD8	haute	data	1 ref.
+8005FFE0	8005F8D0	D_8005FFE0	haute	data	1 ref.
+8005FFE8	8005F8D8	D_8005FFE8	haute	data	1 ref.
+8005FFF0	8005F8E0	D_8005FFF0	haute	data	1 ref.
+8005FFF8	8005F8E8	D_8005FFF8	haute	data	1 ref.
+80060000	8005F8F0	D_80060000	haute	data	6 ref.
+80060004	8005F8F4	D_80060004	haute	data	6 ref.
+80060010	8005F900	D_80060010	haute	data	1 ref.
+80060018	8005F908	D_80060018	haute	data	1 ref.
+80060020	8005F910	D_80060020	haute	data	1 ref.
+80060024	8005F914	D_80060024	haute	data	1 ref.
+80060038	8005F928	jtbl_80060038	haute	data	1 ref.
+8006005C	8005F94C	D_8006005C	haute	data	1 ref.
+8006006C	8005F95C	D_8006006C	haute	data	1 ref.
+80060078	8005F968	D_80060078	haute	data	1 ref.
+80060084	8005F974	D_80060084	haute	data	1 ref.
+80060088	8005F978	D_80060088	haute	data	1 ref.
+80060094	8005F984	D_80060094	haute	data	1 ref.
+8006009C	8005F98C	D_8006009C	haute	data	1 ref.
+800600A4	8005F994	D_800600A4	haute	data	1 ref.
+800600AC	8005F99C	D_800600AC	haute	data	1 ref.
+800600B8	8005F9A8	D_800600B8	haute	data	1 ref.
+800600C0	8005F9B0	D_800600C0	haute	data	1 ref.
+800600D0	8005F9C0	D_800600D0	haute	data	1 ref.
+800600DC	8005F9CC	D_800600DC	haute	data	1 ref.
+800600E8	8005F9D8	jtbl_800600E8	haute	data	1 ref.
+80060100	8005F9F0	jtbl_80060100	haute	data	1 ref.
+80060118	8005FA08	D_80060118	haute	data	1 ref.
+80060120	8005FA10	D_80060120	haute	data	1 ref.
+80060128	8005FA18	D_80060128	haute	data	1 ref.
+80060130	8005FA20	jtbl_80060130	haute	data	1 ref.
+80060148	8005FA38	jtbl_80060148	haute	data	1 ref.
+8006015C	8005FA4C	D_8006015C	haute	data	1 ref.
+80060164	8005FA54	D_80060164	haute	data	1 ref.
+80060170	8005FA60	jtbl_80060170	haute	data	1 ref.
+80060188	8005FA78	D_80060188	haute	data	1 ref.
+80060190	8005FA80	jtbl_80060190	haute	data	1 ref.
+800601A4	8005FA94	D_800601A4	haute	data	1 ref.
+800601B4	8005FAA4	D_800601B4	haute	data	1 ref.
+800601C8	8005FAB8	jtbl_800601C8	haute	data	1 ref.
+800601E0	8005FAD0	D_800601E0	haute	data	1 ref.
+800601E8	8005FAD8	D_800601E8	haute	data	1 ref.
+800601F0	8005FAE0	D_800601F0	haute	data	1 ref.
+80060200	8005FAF0	jtbl_80060200	haute	data	1 ref.
+80060218	8005FB08	D_80060218	haute	data	1 ref.
+80060220	8005FB10	D_80060220	haute	data	4 ref.
+80060224	8005FB14	D_80060224	haute	data	4 ref.
+80060238	8005FB28	D_80060238	haute	data	1 ref.
+80060240	8005FB30	D_80060240	haute	data	1 ref.
+8006024C	8005FB3C	D_8006024C	haute	data	3 ref.
+80060250	8005FB40	D_80060250	haute	data	3 ref.
+80060260	8005FB50	D_80060260	haute	data	1 ref.
+80060268	8005FB58	D_80060268	haute	data	1 ref.
+80060270	8005FB60	D_80060270	haute	data	1 ref.
+80060278	8005FB68	D_80060278	haute	data	1 ref.
+80060280	8005FB70	D_80060280	haute	data	1 ref.
+80060288	8005FB78	D_80060288	haute	data	1 ref.
+80060290	8005FB80	D_80060290	haute	data	1 ref.
+80060298	8005FB88	D_80060298	haute	data	1 ref.
+800602A0	8005FB90	D_800602A0	haute	data	1 ref.
+800602A8	8005FB98	D_800602A8	haute	data	1 ref.
+800602B0	8005FBA0	D_800602B0	haute	data	1 ref.
+800602C8	8005FBB8	D_800602C8	haute	data	1 ref.
+800602D0	8005FBC0	D_800602D0	haute	data	1 ref.
+800602D8	8005FBC8	D_800602D8	haute	data	1 ref.
+800602E0	8005FBD0	D_800602E0	haute	data	1 ref.
+800602F0	8005FBE0	D_800602F0	haute	data	1 ref.
+800602FC	8005FBEC	D_800602FC	haute	data	1 ref.
+80060308	8005FBF8	D_80060308	haute	data	9 ref.
+8006030C	8005FBFC	D_8006030C	haute	data	1 ref.
+80060318	8005FC08	D_80060318	haute	data	1 ref.
+80060324	8005FC14	D_80060324	haute	data	1 ref.
+80060338	8005FC28	D_80060338	haute	data	1 ref.
+80060348	8005FC38	D_80060348	haute	data	1 ref.
+80060354	8005FC44	D_80060354	haute	data	1 ref.
+8006035C	8005FC4C	D_8006035C	haute	data	3 ref.
+80060360	8005FC50	D_80060360	haute	data	3 ref.
+8006036C	8005FC5C	D_8006036C	haute	data	4 ref.
+80060374	8005FC64	D_80060374	haute	data	1 ref.
+8006037C	8005FC6C	D_8006037C	haute	data	1 ref.
+80060388	8005FC78	D_80060388	haute	data	2 ref.
+8006038C	8005FC7C	D_8006038C	haute	data	1 ref.
+8006039C	8005FC8C	D_8006039C	haute	data	1 ref.
+800603A4	8005FC94	D_800603A4	haute	data	1 ref.
+800603A8	8005FC98	D_800603A8	haute	data	1 ref.
+800603B0	8005FCA0	D_800603B0	haute	data	1 ref.
+800603BC	8005FCAC	D_800603BC	haute	data	1 ref.
+800603C4	8005FCB4	D_800603C4	haute	data	1 ref.
+800603CC	8005FCBC	D_800603CC	haute	data	1 ref., contenu different
+800603D8	8005FCC8	D_800603D8	haute	data	1 ref.
+800603E0	8005FCD0	D_800603E0	haute	data	1 ref.
+800603E8	8005FCD8	D_800603E8	haute	data	1 ref.
+800603F0	8005FCE0	D_800603F0	haute	data	1 ref.
+800603F8	8005FCE8	D_800603F8	haute	data	1 ref.
+80060400	8005FCF8	D_80060400	haute	data	1 ref.
+80060408	8005FD00	D_80060408	haute	data	1 ref.
+80060410	8005FD08	D_80060410	haute	data	1 ref.
+80060418	8005FD10	jtbl_80060418	haute	data	1 ref.
+80060440	8005FD40	D_80060440	haute	data	1 ref.
+8006044C	8005FD4C	D_8006044C	haute	data	2 ref.
+80060450	8005FD50	D_80060450	haute	data	2 ref.
+8006045C	8005FD5C	D_8006045C	haute	data	1 ref.
+80060460	8005FD60	D_80060460	haute	data	1 ref.
+80060464	8005FD64	D_80060464	haute	data	1 ref.
+80060468	8005FD68	D_80060468	haute	data	1 ref.
+80060470	8005FD70	D_80060470	haute	data	1 ref.
+80060474	8005FD74	D_80060474	haute	data	1 ref.
+80060478	8005FD78	D_80060478	haute	data	1 ref.
+8006047C	8005FD7C	D_8006047C	haute	data	1 ref.
+80060480	8005FD80	D_80060480	haute	data	1 ref.
+80060484	8005FD84	D_80060484	haute	data	1 ref.
+80060488	8005FD88	D_80060488	haute	data	1 ref.
+80060490	8005FD90	D_80060490	haute	data	2 ref.
+80060494	8005FD94	D_80060494	haute	data	1 ref.
+80060498	8005FD98	D_80060498	haute	data	1 ref.
+800604A0	8005FDA0	D_800604A0	haute	data	1 ref.
+800604AC	8005FDAC	D_800604AC	haute	data	1 ref.
+800604B0	8005FDB0	D_800604B0	haute	data	1 ref.
+800604C0	8005FDC0	jtbl_800604C0	haute	data	1 ref.
+800604D8	8005FDD8	D_800604D8	haute	data	1 ref.
+800604E0	8005FDE0	D_800604E0	haute	data	1 ref.
+800604E8	8005FDE8	D_800604E8	haute	data	1 ref.
+800604F0	8005FDF0	D_800604F0	haute	data	1 ref.
+800604F8	8005FDF8	D_800604F8	haute	data	1 ref.
+80060500	8005FE00	D_80060500	haute	data	1 ref.
+80060508	8005FE08	D_80060508	haute	data	1 ref.
+80060510	8005FE10	D_80060510	haute	data	1 ref.
+80060518	8005FE18	D_80060518	haute	data	1 ref.
+80060520	8005FE20	D_80060520	haute	data	1 ref.
+80060528	8005FE28	D_80060528	haute	data	1 ref.
+80060530	8005FE30	D_80060530	haute	data	1 ref.
+80060538	8005FE38	D_80060538	haute	data	1 ref.
+80060540	8005FE40	D_80060540	haute	data	1 ref.
+80060548	8005FE48	D_80060548	haute	data	1 ref.
+80060550	8005FE50	D_80060550	haute	data	1 ref.
+80060558	8005FE58	D_80060558	haute	data	1 ref.
+80060560	8005FE60	D_80060560	haute	data	1 ref.
+80060568	8005FE68	jtbl_80060568	haute	data	1 ref.
+80060580	8005FE80	D_80060580	haute	data	1 ref.
+80060588	8005FE88	D_80060588	haute	data	1 ref.
+80060590	8005FE90	D_80060590	haute	data	2 ref.
+800605B0	8005FEB0	D_800605B0	haute	data	1 ref.
+800605E4	8005FEE4	D_800605E4	haute	data	1 ref.
+80060630	8005FF30	D_80060630	haute	data	1 ref.
+8006066C	8005FF6C	D_8006066C	haute	data	2 ref.
+800606A4	8005FFA4	D_800606A4	haute	data	2 ref.
+800606C4	8005FFC4	D_800606C4	haute	data	2 ref.
+800606EC	8005FFEC	D_800606EC	haute	data	2 ref.
+80060720	80060020	D_80060720	haute	data	2 ref.
+80060744	80060044	D_80060744	haute	data	2 ref.
+8006077C	8006007C	D_8006077C	haute	data	2 ref.
+800607B4	800600B4	D_800607B4	haute	data	1 ref.
+80060800	80060100	D_80060800	haute	data	1 ref.
+80060838	80060138	D_80060838	haute	data	1 ref.
+80060888	80060188	D_80060888	haute	data	1 ref.
+800608DC	800601DC	D_800608DC	haute	data	1 ref.
+80060910	80060210	D_80060910	haute	data	1 ref.
+8006092C	8006022C	D_8006092C	haute	data	1 ref.
+80060970	80060270	D_80060970	haute	data	1 ref.
+800609A0	800602A0	D_800609A0	haute	data	1 ref.
+800609E4	800602E4	D_800609E4	haute	data	1 ref.
+80060A18	80060318	D_80060A18	haute	data	1 ref.
+80060A64	80060364	D_80060A64	haute	data	1 ref.
+80060A94	80060394	D_80060A94	haute	data	1 ref.
+80060AC8	800603C8	D_80060AC8	haute	data	1 ref.
+80060AE4	800603E4	D_80060AE4	haute	data	1 ref.
+80060B24	80060424	D_80060B24	haute	data	1 ref.
+80060B28	80060428	D_80060B28	haute	data	1 ref.
+80060B2C	8006042C	D_80060B2C	haute	data	1 ref.
+80060B38	80060438	jtbl_80060B38	haute	data	1 ref.
+80060B50	80060450	D_80060B50	haute	data	1 ref.
+80060B5C	8006045C	D_80060B5C	haute	data	1 ref.
+80060B68	80060468	D_80060B68	haute	data	1 ref.
+80060B70	80060470	D_80060B70	haute	data	1 ref.
+80060B78	80060478	D_80060B78	haute	data	1 ref.
+80060B84	80060484	D_80060B84	haute	data	6 ref.
+80060B88	80060488	D_80060B88	haute	data	6 ref.
+80060B98	80060498	D_80060B98	haute	data	1 ref.
+80060BA0	800604A0	D_80060BA0	haute	data	1 ref.
+80060BA4	800604A4	D_80060BA4	haute	data	1 ref.
+80060BB0	800604B0	D_80060BB0	haute	data	1 ref.
+80060BB8	800604B8	D_80060BB8	haute	data	1 ref.
+80060BC0	800604C0	D_80060BC0	haute	data	1 ref.
+80060BC8	800604C8	D_80060BC8	haute	data	1 ref.
+80060BD0	800604D0	D_80060BD0	haute	data	1 ref.
+80060BD8	800604D8	D_80060BD8	haute	data	1 ref.
+80060BE0	800604E0	jtbl_80060BE0	haute	data	1 ref.
+80060BF8	800604F8	D_80060BF8	haute	data	19 ref.
+80060BFC	800604FC	D_80060BFC	haute	data	19 ref.
+80060C10	80060510	D_80060C10	haute	data	1 ref.
+80060C14	80060514	D_80060C14	haute	data	2 ref.
+80060C1C	8006051C	D_80060C1C	haute	data	1 ref.
+80060C28	80060528	D_80060C28	haute	data	1 ref.
+80060C38	80060538	D_80060C38	haute	data	1 ref.
+80060C40	80060540	jtbl_80060C40	haute	data	1 ref.
+80060C58	80060558	jtbl_80060C58	haute	data	1 ref.
+80060C70	80060570	D_80060C70	haute	data	1 ref.
+80060C78	80060578	D_80060C78	haute	data	1 ref.
+80060C84	80060584	D_80060C84	haute	data	1 ref.
+80060C8C	8006058C	D_80060C8C	haute	data	2 ref.
+80060C98	80060598	D_80060C98	haute	data	2 ref.
+80060C9C	8006059C	D_80060C9C	haute	data	1 ref.
+80060CA8	800605A8	jtbl_80060CA8	haute	data	1 ref.
+80060CBC	800605BC	D_80060CBC	haute	data	2 ref.
+80060CC4	800605C4	D_80060CC4	haute	data	1 ref.
+80060CCC	800605CC	D_80060CCC	haute	data	1 ref.
+80060CD4	800605D4	D_80060CD4	haute	data	1 ref.
+80060CD8	800605D8	D_80060CD8	haute	data	1 ref.
+80060CE0	800605E0	D_80060CE0	haute	data	1 ref.
+80060CE8	800605E8	D_80060CE8	haute	data	1 ref.
+80060CF0	800605F0	D_80060CF0	haute	data	1 ref.
+80060CF8	800605F8	D_80060CF8	haute	data	1 ref.
+80060D04	80060604	D_80060D04	haute	data	1 ref.
+80060D10	80060610	D_80060D10	haute	data	1 ref.
+80060D18	80060618	D_80060D18	haute	data	1 ref.
+80060D20	80060620	D_80060D20	haute	data	1 ref.
+80060D30	80060630	D_80060D30	haute	data	1 ref.
+80060D38	80060638	D_80060D38	haute	data	1 ref.
+80060D40	80060640	D_80060D40	haute	data	1 ref.
+80060D44	80060644	D_80060D44	haute	data	1 ref.
+80060D48	80060648	D_80060D48	haute	data	1 ref.
+80060D50	80060650	D_80060D50	haute	data	1 ref.
+80060D54	80060654	D_80060D54	haute	data	1 ref.
+80060D58	80060658	D_80060D58	haute	data	1 ref.
+80060D60	80060660	D_80060D60	haute	data	1 ref.
+80060D68	80060668	D_80060D68	haute	data	1 ref.
+80060D70	80060670	D_80060D70	haute	data	1 ref.
+80060D78	80060678	D_80060D78	haute	data	1 ref.
+80060D7C	8006067C	D_80060D7C	haute	data	1 ref.
+80060D80	80060680	D_80060D80	haute	data	1 ref.
+80060D88	80060688	D_80060D88	haute	data	1 ref.
+80060D90	80060690	D_80060D90	haute	data	1 ref.
+80060D98	80060698	D_80060D98	haute	data	1 ref.
+80060DA0	800606A0	D_80060DA0	haute	data	1 ref.
+80060DA8	800606A8	D_80060DA8	haute	data	1 ref.
+80060DB0	800606B0	D_80060DB0	haute	data	1 ref.
+80060DB8	800606B8	D_80060DB8	haute	data	1 ref.
+80060DC0	800606C0	D_80060DC0	haute	data	1 ref.
+80060DC8	800606C8	D_80060DC8	haute	data	1 ref.
+80060DD0	800606D0	D_80060DD0	haute	data	1 ref.
+80060DD8	800606D8	D_80060DD8	haute	data	1 ref.
+80060DE0	800606E0	D_80060DE0	haute	data	1 ref.
+80060DE8	800606E8	D_80060DE8	haute	data	1 ref.
+80060DF0	800606F0	D_80060DF0	haute	data	22 ref.
+80060DF4	800606F4	D_80060DF4	haute	data	22 ref.
+80060E08	80060708	D_80060E08	haute	data	1 ref.
+80060E10	80060710	D_80060E10	haute	data	1 ref.
+80060E1C	8006071C	D_80060E1C	haute	data	1 ref.
+80060E20	80060720	D_80060E20	haute	data	6 ref.
+80060E24	80060724	D_80060E24	haute	data	6 ref.
+80060E38	80060738	D_80060E38	haute	data	1 ref.
+80060E40	80060740	D_80060E40	haute	data	1 ref.
+80060E48	80060748	D_80060E48	haute	data	1 ref.
+80060E50	80060750	D_80060E50	haute	data	1 ref.
+80060E58	80060758	D_80060E58	haute	data	1 ref.
+80060E60	80060760	D_80060E60	haute	data	1 ref.
+80060E68	80060768	D_80060E68	haute	data	1 ref.
+80060E70	80060770	D_80060E70	haute	data	1 ref.
+80060E78	80060778	D_80060E78	haute	data	1 ref.
+80060E80	80060780	D_80060E80	haute	data	1 ref.
+80060E88	80060788	D_80060E88	haute	data	1 ref.
+80060E90	80060790	D_80060E90	haute	data	1 ref.
+80060E98	80060798	D_80060E98	haute	data	1 ref.
+80060EA0	800607A0	jtbl_80060EA0	haute	data	1 ref.
+80060EC0	800607C0	D_80060EC0	haute	data	3 ref.
+80060EC4	800607C4	D_80060EC4	haute	data	3 ref.
+80060ED0	800607D0	D_80060ED0	haute	data	7 ref.
+80060ED4	800607D4	D_80060ED4	haute	data	7 ref.
+80060EF0	800607F0	D_80060EF0	haute	data	4 ref.
+80060EF4	800607F4	D_80060EF4	haute	data	4 ref.
+80060F08	80060808	D_80060F08	haute	data	1 ref.
+80060F10	80060810	D_80060F10	haute	data	2 ref.
+80060F18	80060818	jtbl_80060F18	haute	data	1 ref.
+80060F48	80060848	jtbl_80060F48	haute	data	1 ref.
+80060F68	80060868	D_80060F68	haute	data	1 ref.
+80060F70	80060870	D_80060F70	haute	data	1 ref.
+80060F80	80060880	D_80060F80	haute	data	48 ref.
+80060F84	80060884	D_80060F84	haute	data	48 ref.
+80060F98	80060898	jtbl_80060F98	haute	data	1 ref.
+80060FB8	800608B8	D_80060FB8	haute	data	1 ref.
+80060FC0	800608C0	D_80060FC0	haute	data	1 ref.
+80060FC8	800608C8	D_80060FC8	haute	data	1 ref.
+80060FD0	800608D0	D_80060FD0	haute	data	1 ref.
+80061000	80060900	D_80061000	haute	data	2 ref.
+80061010	80060910	D_80061010	haute	data	1 ref.
+80061014	80060914	D_80061014	haute	data	1 ref.
+80061018	80060918	D_80061018	haute	data	1 ref.
+8006101C	8006091C	D_8006101C	haute	data	1 ref.
+80061020	80060920	D_80061020	haute	data	1 ref.
+80061024	80060924	D_80061024	haute	data	1 ref.
+80061028	80060928	D_80061028	haute	data	1 ref.
+8006102C	8006092C	D_8006102C	haute	data	1 ref.
+80061030	80060930	D_80061030	haute	data	1 ref.
+80061034	80060934	D_80061034	haute	data	1 ref.
+80061038	80060938	D_80061038	haute	data	1 ref.
+8006103C	8006093C	D_8006103C	haute	data	1 ref.
+80061040	80060940	D_80061040	haute	data	1 ref.
+80061044	80060944	D_80061044	haute	data	1 ref.
+80061048	80060948	D_80061048	haute	data	1 ref.
+8006104C	8006094C	D_8006104C	haute	data	1 ref.
+80061050	80060950	D_80061050	haute	data	2 ref.
+80061058	80060958	D_80061058	haute	data	1 ref.
+80061060	80060960	D_80061060	haute	data	1 ref.
+80061068	80060968	D_80061068	haute	data	1 ref.
+800610A8	800609A8	D_800610A8	haute	data	2 ref.
+800610C8	800609C8	D_800610C8	haute	data	1 ref.
+800610CC	800609CC	D_800610CC	haute	data	1 ref.
+800610D0	800609D0	D_800610D0	haute	data	1 ref.
+800610D4	800609D4	D_800610D4	haute	data	1 ref.
+800610D8	800609D8	D_800610D8	haute	data	1 ref.
+800610DC	800609DC	D_800610DC	haute	data	1 ref.
+800610F0	800609F0	D_800610F0	haute	data	17 ref.
+800610F4	800609F4	D_800610F4	haute	data	17 ref.
+80061100	80060A00	D_80061100	haute	data	1 ref.
+80061110	80060A10	D_80061110	haute	data	1 ref.
+80061118	80060A18	D_80061118	haute	data	1 ref.
+80061120	80060A20	D_80061120	haute	data	1 ref.
+80061128	80060A28	D_80061128	haute	data	1 ref.
+80061130	80060A30	D_80061130	haute	data	1 ref.
+80061138	80060A38	D_80061138	haute	data	1 ref.
+80061140	80060A40	D_80061140	haute	data	1 ref.
+80061148	80060A48	D_80061148	haute	data	1 ref.
+80061158	80060A58	D_80061158	haute	data	2 ref.
+80061160	80060A60	D_80061160	haute	data	2 ref.
+80061168	80060A68	D_80061168	haute	data	2 ref.
+80061170	80060A70	D_80061170	haute	data	2 ref.
+80061178	80060A78	D_80061178	haute	data	1 ref.
+80061180	80060A80	D_80061180	haute	data	1 ref.
+80061188	80060A88	D_80061188	haute	data	1 ref.
+80061190	80060A90	D_80061190	haute	data	1 ref.
+80061198	80060A98	D_80061198	haute	data	1 ref.
+800611A0	80060AA0	D_800611A0	haute	data	1 ref.
+800611B0	80060AB0	D_800611B0	haute	data	1 ref.
+800611C0	80060AD0	D_800611C0	haute	data	2 ref.
+800611C4	80060AD4	D_800611C4	haute	data	2 ref.
+800611D0	80060AE0	D_800611D0	haute	data	1 ref.
+800611D4	80060AE4	D_800611D4	haute	data	1 ref.
+800611E4	80060AF4	D_800611E4	haute	data	1 ref.
+800611E8	80060AF8	D_800611E8	haute	data	1 ref.
+80061200	80060AC0	D_80061200	haute	data	1 ref.
+80061210	80060B30	D_80061210	haute	data	2 ref.
+80061228	80060B48	D_80061228	haute	data	1 ref.
+80061230	80060B50	D_80061230	haute	data	1 ref.
+80061238	80060B58	D_80061238	haute	data	1 ref.
+80061240	80060B60	D_80061240	haute	data	1 ref.
+80061248	80060B68	D_80061248	haute	data	1 ref.
+80061250	80060B70	D_80061250	haute	data	1 ref.
+80061258	80060B78	D_80061258	haute	data	1 ref.
+80061260	80060B80	D_80061260	haute	data	1 ref.
+80061268	80060B88	D_80061268	haute	data	1 ref.
+80061270	80060B90	D_80061270	haute	data	1 ref.
+80061280	80060BA0	D_80061280	haute	data	1 ref.
+800612A0	80060BC0	jtbl_800612A0	haute	data	1 ref.
+800612D0	80060BF0	D_800612D0	haute	data	2 ref.
+80061350	80060C70	D_80061350	haute	data	3 ref.
+80061354	80060C74	D_80061354	haute	data	3 ref.
+80061360	80060B08	jtbl_80061360	haute	data	1 ref.
+80061380	80060CA8	D_80061380	haute	data	1 ref.
+80061388	80060CB0	D_80061388	haute	data	1 ref.
+800613A0	80060CC8	D_800613A0	haute	data	1 ref.
+800613A8	80060CD0	jtbl_800613A8	haute	data	1 ref.
+800614F8	80060C90	D_800614F8	haute	data	1 ref.
+800614FC	80060C94	D_800614FC	haute	data	1 ref.
+80061510	80060E20	D_80061510	haute	data	2 ref.
+80061558	80060E68	D_80061558	haute	data	1 ref.
+8006155C	80060E6C	D_8006155C	haute	data	1 ref.
+80061560	80060E70	D_80061560	haute	data	1 ref.
+80061568	80060E78	D_80061568	haute	data	1 ref.
+80061570	80060E80	D_80061570	haute	data	1 ref.
+80061580	80060E90	D_80061580	haute	data	1 ref.
+80061588	80060E98	D_80061588	haute	data	1 ref.
+80061590	80060EA0	D_80061590	haute	data	1 ref.
+80061598	80060EA8	D_80061598	haute	data	1 ref.
+800615A0	80060EB0	D_800615A0	haute	data	1 ref.
+800615B0	80060EC0	D_800615B0	haute	data	1 ref.
+800615B8	80060EC8	D_800615B8	haute	data	1 ref.
+800615C0	80060ED0	D_800615C0	haute	data	1 ref.
+800615C8	80060ED8	D_800615C8	haute	data	1 ref.
+800615D0	80060EE0	D_800615D0	haute	data	1 ref.
+800615D8	80060EE8	D_800615D8	haute	data	1 ref.
+800615E0	80060EF0	D_800615E0	haute	data	1 ref.
+800615E8	80060EF8	D_800615E8	haute	data	1 ref.
+800615F0	80060F00	D_800615F0	haute	data	1 ref.
+800615F8	80060F08	D_800615F8	haute	data	1 ref.
+80061600	80060F10	D_80061600	haute	data	1 ref.
+80061608	80060F18	D_80061608	haute	data	1 ref.
+80061610	80060F20	D_80061610	haute	data	1 ref.
+80061618	80060F28	D_80061618	haute	data	1 ref.
+80061620	80060F30	D_80061620	haute	data	1 ref.
+80061628	80060F38	D_80061628	haute	data	1 ref.
+80061630	80060F40	D_80061630	haute	data	1 ref.
+80061638	80060F48	D_80061638	haute	data	1 ref.
+80061640	80060F50	D_80061640	haute	data	1 ref.
+80061648	80060F58	D_80061648	haute	data	1 ref.
+80061650	80060F60	D_80061650	haute	data	1 ref.
+80061660	80060F70	D_80061660	haute	data	1 ref.
+80061668	80060F78	D_80061668	haute	data	1 ref.
+80061670	80060F80	D_80061670	haute	data	1 ref.
+80061678	80060F88	D_80061678	haute	data	1 ref.
+80061680	80060F90	D_80061680	haute	data	1 ref.
+80061688	80060F98	D_80061688	haute	data	1 ref.
+80061690	80060FA0	D_80061690	haute	data	1 ref.
+80061698	80060FA8	D_80061698	haute	data	1 ref.
+800616A0	80060FB0	D_800616A0	haute	data	1 ref.
+800616B0	80060FC0	D_800616B0	haute	data	1 ref.
+800616B8	80060FC8	D_800616B8	haute	data	1 ref.
+800616C0	80060FD0	D_800616C0	haute	data	1 ref.
+800616C8	80060FD8	D_800616C8	haute	data	1 ref.
+800616D0	80060FE0	D_800616D0	haute	data	1 ref.
+800616D8	80060FE8	D_800616D8	haute	data	1 ref.
+800616E0	80060FF0	D_800616E0	haute	data	1 ref.
+80061700	80061000	D_80061700	haute	data	2 ref.
+80061704	80061004	D_80061704	haute	data	2 ref.
+80061708	80061008	D_80061708	haute	data	2 ref.
+80061730	80061030	D_80061730	haute	data	1 ref.
+800618E0	800611E0	D_800618E0	haute	data	2 ref.
+800618E4	800611E4	D_800618E4	haute	data	1 ref.
+80061A20	80061320	D_80061A20	haute	data	2 ref.
+80061BD0	800614D0	D_80061BD0	haute	data	1 ref.
+80061D80	80061680	D_80061D80	haute	data	2 ref.
+80061D84	80061684	D_80061D84	haute	data	1 ref.
+80061E80	80061780	D_80061E80	haute	data	2 ref.
+80062030	80061930	D_80062030	haute	data	2 ref.
+80062034	80061934	D_80062034	haute	data	1 ref.
+80062130	80061A30	D_80062130	haute	data	2 ref.
+800622E0	80061BE0	D_800622E0	haute	data	2 ref.
+800622E4	80061BE4	D_800622E4	haute	data	1 ref.
+8006AEE0	8006A7E0	D_8006AEE0	haute	data	2 ref.
+8006B090	8006A990	D_8006B090	haute	data	2 ref.
+8006B094	8006A994	D_8006B094	haute	data	1 ref.
+8006B190	8006AA90	D_8006B190	haute	data	tranche a la main : copie de sauvegarde du mode de course (main_boot copie D_8005D8D0 ici)
+8006B1E0	8006AAE0	D_8006B1E0	haute	data	tranche a la main : copie de sauvegarde du mode 640x480 (main_boot copie D_8005DB50 ici)
+8006B230	8006ABD0	D_8006B230	haute	data	1 ref.
+8006B2D0	8006AC70	D_8006B2D0	haute	data	1 ref.
+8006B2E8	8006AC88	D_8006B2E8	haute	data	1 ref.
+8006B2F0	8006AC90	D_8006B2F0	haute	data	1 ref.
+8006B308	8006ACA8	D_8006B308	haute	data	5 ref.
+8006B310	8006ACB0	D_8006B310	haute	data	3 ref.
+8006B338	8006ACD8	D_8006B338	haute	data	1 ref.
+8006B33C	8006ACDC	D_8006B33C	haute	data	2 ref.
+8006B340	8006ACE0	D_8006B340	haute	data	6 ref.
+8006B344	8006ACE4	D_8006B344	haute	data	34 ref.
+8006B344	8006ACE4	frame_interpolation.cpp:kDisplayListIndex ; widescreen.cpp:kFrameBuffer	haute	ref	34 ref.
+8006B348	8006ACE8	D_8006B348	haute	data	7 ref.
+8006B34C	8006ACEC	D_8006B34C	haute	data	3 ref.
+8006B34C	8006ACEC	tgo_eu.toml(commentaire)	haute	ref	3 ref.
+8006B350	8006ACF0	D_8006B350	haute	data	6 ref.
+8006B360	8006AD00	D_8006B360	haute	data	1 ref.
+8006B360	8006AD00	widescreen.cpp:kMatrixPool	haute	ref	1 ref.
+80071360	80070D00	widescreen:kMatrixPool image 2 (+0x6000)	moyenne	ref	encadree par 8006B360 et 80077360
+80077360	80076D00	D_80077360	haute	data	9 ref.
+80077360	80076D00	widescreen:fin de kMatrixPool (2 x 384 x 0x40)	haute	ref	9 ref.
+80077378	80076D18	D_80077378	haute	data	1 ref.
+800773C8	80076D68	D_800773C8	haute	data	1 ref.
+80077778	80077118	D_80077778	haute	data	3 ref.
+80077790	80077130	D_80077790	haute	data	1 ref.
+800777A0	80077140	D_800777A0	haute	data	1 ref.
+800777C0	80077160	D_800777C0	haute	data	3 ref.
+800777C8	80077168	D_800777C8	haute	data	1 ref.
+80077978	80077318	D_80077978	haute	data	4 ref.
+80077990	80077330	D_80077990	haute	data	1 ref.
+80077A90	80077430	D_80077A90	haute	data	2 ref.
+80077C30	800775D0	D_80077C30	haute	data	6 ref.
+80077C38	800775D8	D_80077C38	haute	data	1 ref.
+80077C58	800775F8	D_80077C58	haute	data	3 ref.
+80077C78	80077618	D_80077C78	haute	data	14 ref.
+80077CC0	80077640	D_80077CC0	haute	data	6 ref.
+80077CC4	80077644	D_80077CC4	haute	data	6 ref.
+80077CC6	80077646	D_80077CC6	haute	data	1 ref.
+80077CCA	8007764A	D_80077CCA	haute	data	3 ref.
+80083CC0	80083640	D_80083CC0	haute	data	2 ref.
+80083CC4	80083644	D_80083CC4	haute	data	1 ref.
+80083CC8	80083648	D_80083CC8	haute	data	1 ref.
+800CECC0	800CE640	D_800CECC0	haute	data	15 ref.
+800CED00	800CE680	D_800CED00	haute	data	1 ref.
+800CFD00	800CF680	D_800CFD00	haute	data	2 ref.
+800CFD04	800CF684	D_800CFD04	haute	data	1 ref.
+800CFD08	800CF688	D_800CFD08	haute	data	1 ref.
+800CFD0C	800CF68C	D_800CFD0C	haute	data	1 ref.
+800CFD10	800CF690	D_800CFD10	haute	data	2 ref.
+800CFD14	800CF694	D_800CFD14	haute	data	1 ref.
+800CFD18	800CF698	D_800CFD18	haute	data	1 ref.
+800CFD1C	800CF69C	D_800CFD1C	haute	data	1 ref.
+800CFD20	800CF6A0	D_800CFD20	haute	data	2 ref.
+800CFD24	800CF6A4	D_800CFD24	haute	data	1 ref.
+800CFD28	800CF6A8	D_800CFD28	haute	data	1 ref.
+800CFD2C	800CF6AC	D_800CFD2C	haute	data	1 ref.
+800CFD30	800CF6B0	D_800CFD30	haute	data	2 ref.
+800CFD34	800CF6B4	D_800CFD34	haute	data	1 ref.
+800CFD38	800CF6B8	D_800CFD38	haute	data	1 ref.
+800CFD3C	800CF6BC	D_800CFD3C	haute	data	1 ref.
+800CFD40	800CF6C0	D_800CFD40	haute	data	6 ref.
+800CFD44	800CF6C4	D_800CFD44	haute	data	3 ref.
+800CFD48	800CF6C8	D_800CFD48	haute	data	3 ref.
+800CFD4C	800CF6CC	D_800CFD4C	haute	data	3 ref.
+800CFD50	800CF6D0	D_800CFD50	haute	data	3 ref.
+800CFD54	800CF6D4	D_800CFD54	haute	data	3 ref.
+800CFD58	800CF6D8	D_800CFD58	haute	data	3 ref.
+800CFD5C	800CF6DC	D_800CFD5C	haute	data	2 ref.
+800CFD80	800CF700	D_800CFD80	haute	data	3 ref.
+800CFDC0	800CF740	D_800CFDC0	haute	data	2 ref.
+800CFE00	800CF780	D_800CFE00	haute	data	2 ref.
+800CFE80	800CF800	D_800CFE80	haute	data	1 ref.
+800CFEC0	800CF840	D_800CFEC0	haute	data	1 ref.
+800CFF80	800CF900	D_800CFF80	haute	data	1 ref.
+800CFF81	800CF901	D_800CFF81	haute	data	1 ref.
+800CFF82	800CF902	D_800CFF82	haute	data	1 ref.
+800CFF84	800CF904	D_800CFF84	haute	data	3 ref.
+800CFF90	800CF910	D_800CFF90	haute	data	3 ref.
+800CFF90	800CF910	frame_interpolation.cpp:kLineVertices	haute	ref	3 ref.
+800D1890	800D1210	frame_interpolation:kLineVertices image 2 (+0x1900)	moyenne	ref	encadree par 800CFF90 et 800D3190
+800D3190	800D2B10	D_800D3190	haute	data	2 ref.
+800D3190	800D2B10	frame_interpolation:fin de kLineVertices (800 x 16)	haute	ref	2 ref.
+800D3194	800D2B14	D_800D3194	haute	data	5 ref.
+800D3198	800D2B18	D_800D3198	haute	data	4 ref.
+800D319C	800D2B1C	D_800D319C	haute	data	2 ref.
+800D31A0	800D2B20	D_800D31A0	haute	data	1 ref.
+800D31C0	800D2B40	D_800D31C0	haute	data	1 ref.
+800DC770	800DC0F0	D_800DC770	haute	data	1 ref.
+800DC790	800DC110	D_800DC790	haute	data	1 ref.
+800DC7A0	800DC120	D_800DC7A0	haute	data	11 ref.
+800DC7A4	800DC124	D_800DC7A4	haute	data	12 ref.
+800DC7A8	800DC128	D_800DC7A8	haute	data	9 ref.
+800DC7B0	800DC130	D_800DC7B0	haute	data	6 ref.
+800DC7B4	800DC134	D_800DC7B4	haute	data	1 ref.
+800DC7B8	800DC138	D_800DC7B8	haute	data	7 ref.
+800DC7BC	800DC13C	D_800DC7BC	haute	data	2 ref.
+800DC7C0	800DC140	D_800DC7C0	haute	data	4 ref.
+800DC920	800DC2A0	D_800DC920	haute	data	2 ref.
+800DC960	800DC2E0	D_800DC960	haute	data	3 ref.
+800DC9A0	800DC320	D_800DC9A0	haute	data	2 ref.
+800DC9E0	800DC360	D_800DC9E0	haute	data	2 ref.
+800DCA20	800DC3A0	D_800DCA20	haute	data	3 ref.
+800DCA60	800DC3E0	D_800DCA60	haute	data	2 ref.
+800DCAA0	800DC420	D_800DCAA0	haute	data	2 ref.
+800DCAE0	800DC460	D_800DCAE0	haute	data	2 ref.
+800DCB20	800DC4A0	D_800DCB20	haute	data	1 ref.
+800DCB60	800DC4E0	D_800DCB60	haute	data	1 ref.
+800DCBA0	800DC520	D_800DCBA0	haute	data	1 ref.
+800DCBE0	800DC560	D_800DCBE0	haute	data	1 ref.
+800DCC20	800DC5A0	D_800DCC20	haute	data	2 ref.
+800DCC60	800DC5E0	D_800DCC60	haute	data	2 ref.
+800DCCA0	800DC620	D_800DCCA0	haute	data	2 ref.
+800DCD00	800DC680	D_800DCD00	haute	data	4 ref.
+800DCD10	800DC690	D_800DCD10	haute	data	1 ref.
+800E91F0	800E8B70	D_800E91F0	haute	data	1 ref.
+800E9DF0	800E9770	D_800E9DF0	haute	data	6 ref.
+800E9DF4	800E9774	D_800E9DF4	haute	data	6 ref.
+800E9DF8	800E9778	D_800E9DF8	haute	data	6 ref.
+800E9E00	800E9780	D_800E9E00	haute	data	6 ref.
+800E9E10	800E9790	D_800E9E10	haute	data	4 ref.
+800E9E60	800E97E0	D_800E9E60	haute	data	2 ref.
+800E9E61	800E97E1	D_800E9E61	haute	data	2 ref.
+800E9E62	800E97E2	D_800E9E62	haute	data	2 ref.
+800E9E63	800E97E3	D_800E9E63	haute	data	8 ref.
+800E9E64	800E97E4	D_800E9E64	haute	data	10 ref.
+800E9E68	800E97E8	D_800E9E68	haute	data	11 ref.
+800E9E6C	800E97EC	D_800E9E6C	haute	data	14 ref.
+800E9E70	800E97F0	D_800E9E70	haute	data	3 ref.
+800E9E8C	800E980C	D_800E9E8C	haute	data	3 ref.
+800E9E90	800E9810	D_800E9E90	haute	data	7 ref.
+800E9E94	800E9814	D_800E9E94	haute	data	9 ref.
+800E9E98	800E9818	D_800E9E98	haute	data	2 ref.
+800E9E9C	800E981C	D_800E9E9C	haute	data	2 ref.
+800E9EA0	800E9820	D_800E9EA0	haute	data	3 ref.
+800E9EAC	800E982C	D_800E9EAC	haute	data	4 ref.
+800E9EAC	800E982C	extract.cpp:kMenuIdle ; extract_all.py:MENU_IDLE	haute	ref	4 ref.
+800E9EB0	800E9830	D_800E9EB0	haute	data	16 ref.
+800E9EB4	800E9834	D_800E9EB4	haute	data	17 ref.
+800E9EB8	800E9838	D_800E9EB8	haute	data	tranche a la main : tableau d objets de menu : 19 references sur 20 (1 vote faux, menu_confirm_enter/leave JP ont un objet de plus)
+800E9EBC	800E983C	D_800E9EBC	haute	data	18 ref.
+800E9EC0	800E9840	D_800E9EC0	haute	data	tranche a la main : idem, 15 references sur 16
+800E9EC4	800E9844	D_800E9EC4	haute	data	13 ref.
+800E9EC8	800E9848	D_800E9EC8	haute	data	23 ref.
+800E9ECC	800E984C	D_800E9ECC	haute	data	7 ref.
+800E9ED0	800E9850	D_800E9ED0	haute	data	4 ref.
+800E9ED4	800E9854	D_800E9ED4	haute	data	2 ref.
+800E9EF8	800E9878	D_800E9EF8	haute	data	16 ref.
+800E9F00	800E9880	D_800E9F00	haute	data	101 ref.
+800E9F01	800E9881	D_800E9F01	haute	data	6 ref.
+800E9F02	800E9882	D_800E9F02	haute	data	27 ref.
+800E9F03	800E9883	D_800E9F03	haute	data	4 ref.
+800E9F04	800E9884	D_800E9F04	haute	data	14 ref.
+800E9F05	800E9885	D_800E9F05	haute	data	24 ref.
+800E9F06	800E9886	D_800E9F06	haute	data	9 ref.
+800E9F07	800E9887	D_800E9F07	haute	data	13 ref.
+800E9F08	800E9888	D_800E9F08	haute	data	9 ref.
+800E9F16	800E9896	D_800E9F16	haute	data	1 ref.
+800E9F18	800E9898	D_800E9F18	haute	data	4 ref.
+800E9F48	800E98C8	D_800E9F48	haute	data	1 ref.
+800E9F78	800E98F8	D_800E9F78	haute	data	1 ref.
+800E9F7C	800E98FC	D_800E9F7C	haute	data	1 ref.
+800E9FA8	800E9928	D_800E9FA8	haute	data	1 ref.
+800E9FD8	800E9958	D_800E9FD8	haute	data	6 ref.
+800E9FDC	800E995C	D_800E9FDC	haute	data	3 ref.
+800E9FE0	800E9960	D_800E9FE0	haute	data	3 ref.
+800E9FE4	800E9964	D_800E9FE4	haute	data	3 ref.
+800E9FE8	800E9968	D_800E9FE8	haute	data	4 ref.
+800E9FEC	800E996C	D_800E9FEC	haute	data	4 ref.
+800E9FF0	800E9970	D_800E9FF0	haute	data	4 ref.
+800E9FF4	800E9974	D_800E9FF4	haute	data	6 ref.
+800E9FF8	800E9978	D_800E9FF8	haute	data	15 ref.
+800E9FFC	800E997C	D_800E9FFC	haute	data	18 ref.
+800EA000	800E9980	D_800EA000	haute	data	1 ref.
+800EA001	800E9981	D_800EA001	haute	data	1 ref.
+800EA002	800E9982	D_800EA002	haute	data	1 ref.
+800EA004	800E9984	D_800EA004	haute	data	1 ref.
+800EA005	800E9985	D_800EA005	haute	data	1 ref.
+800EA006	800E9986	D_800EA006	haute	data	1 ref.
+800EA008	800E9988	D_800EA008	haute	data	1 ref.
+800EA00C	800E998C	D_800EA00C	haute	data	1 ref.
+800EA010	800E9990	D_800EA010	haute	data	1 ref.
+800EA014	800E9994	D_800EA014	haute	data	5 ref.
+800EA020	800E99A0	D_800EA020	haute	data	9 ref.
+800EA024	800E99A4	D_800EA024	haute	data	3 ref.
+800EA028	800E99A8	D_800EA028	haute	data	7 ref.
+800EA02C	800E99AC	D_800EA02C	haute	data	2 ref.
+800EA030	800E99B0	D_800EA030	haute	data	5 ref.
+800EA034	800E99B4	D_800EA034	haute	data	12 ref.
+800EA038	800E99B8	D_800EA038	haute	data	5 ref.
+800EA03C	800E99BC	D_800EA03C	haute	data	10 ref.
+800EA040	800E99C0	D_800EA040	haute	data	51 ref.
+800EA044	800E99C4	D_800EA044	haute	data	3 ref.
+800EA048	800E99C8	D_800EA048	haute	data	20 ref.
+800EA04B	800E99CB	D_800EA04B	haute	data	1 ref.
+800EA04C	800E99CC	D_800EA04C	haute	data	12 ref.
+800EA050	800E99D0	D_800EA050	haute	data	5 ref.
+800EA054	800E99D4	D_800EA054	haute	data	15 ref.
+800EA058	800E99D8	D_800EA058	haute	data	15 ref.
+800EA05C	800E99DC	D_800EA05C	haute	data	4 ref.
+800EA060	800E99E0	D_800EA060	haute	data	4 ref.
+800EA064	800E99E4	D_800EA064	haute	data	6 ref.
+800EA068	800E99E8	D_800EA068	haute	data	3 ref.
+800EA06C	800E99EC	D_800EA06C	haute	data	3 ref.
+800EA070	800E99F0	D_800EA070	haute	data	3 ref.
+800EA074	800E99F4	D_800EA074	haute	data	3 ref.
+800EA078	800E99F8	D_800EA078	haute	data	3 ref.
+800EA080	800E9A00	D_800EA080	haute	data	6 ref.
+800EA084	800E9A04	D_800EA084	haute	data	3 ref.
+800EA088	800E9A08	D_800EA088	haute	data	2 ref.
+800EA090	800E9A10	D_800EA090	haute	data	42 ref.
+800EA094	800E9A14	D_800EA094	haute	data	72 ref.
+800EA098	800E9A18	D_800EA098	haute	data	99 ref.
+800EA0A0	800E9A20	D_800EA0A0	haute	data	4 ref.
+800EA0E0	800E9A60	D_800EA0E0	haute	data	5 ref.
+800EA0E4	800E9A64	D_800EA0E4	haute	data	5 ref.
+800EA0E8	800E9A68	D_800EA0E8	haute	data	4 ref.
+800EA0F0	800E9A70	D_800EA0F0	haute	data	2 ref.
+800EA0F4	800E9A74	D_800EA0F4	haute	data	1 ref.
+800EA0F8	800E9A78	D_800EA0F8	haute	data	1 ref.
+800EA330	800E9CB0	D_800EA330	haute	data	5 ref.
+800EA331	800E9CB1	D_800EA331	haute	data	1 ref.
+800EA332	800E9CB2	D_800EA332	haute	data	1 ref.
+800EA333	800E9CB3	D_800EA333	haute	data	1 ref.
+800EA338	800E9CB8	D_800EA338	haute	data	1 ref.
+800EA378	800E9CF8	D_800EA378	haute	data	4 ref.
+800EA3B8	800E9D38	D_800EA3B8	haute	data	2 ref.
+800EA3F8	800E9D78	D_800EA3F8	haute	data	2 ref.
+800EA438	800E9DB8	D_800EA438	haute	data	2 ref.
+800EA478	800E9DF8	D_800EA478	haute	data	3 ref.
+800EA4B8	800E9E38	D_800EA4B8	haute	data	2 ref.
+800EA4F8	800E9E78	D_800EA4F8	haute	data	3 ref.
+800EA538	800E9EB8	D_800EA538	haute	data	2 ref.
+800EA578	800E9EF8	D_800EA578	haute	data	2 ref.
+800EA5B8	800E9F38	D_800EA5B8	haute	data	2 ref.
+800EA5F8	800E9F78	D_800EA5F8	haute	data	2 ref.
+800EA634	800E9FB4	D_800EA634	haute	data	5 ref.
+800EA636	800E9FB6	D_800EA636	haute	data	7 ref.
+800EA638	800E9FB8	D_800EA638	haute	data	4 ref.
+800EA63A	800E9FBA	D_800EA63A	haute	data	2 ref.
+800EA63C	800E9FBC	D_800EA63C	haute	data	1 ref.
+800EA63E	800E9FBE	D_800EA63E	haute	data	1 ref.
+800EA640	800E9FC0	D_800EA640	haute	data	2 ref.
+800EA740	800EA0C0	D_800EA740	haute	data	4 ref.
+800EA780	800EA100	D_800EA780	haute	data	6 ref.
+800EA790	800EA110	D_800EA790	haute	data	2 ref.
+800EA794	800EA114	D_800EA794	haute	data	2 ref.
+800EA798	800EA118	D_800EA798	haute	data	5 ref.
+800EA79C	800EA11C	D_800EA79C	haute	data	2 ref.
+800EA7A0	800EA120	D_800EA7A0	haute	data	4 ref.
+800EA7A4	800EA124	D_800EA7A4	haute	data	1 ref.
+800EA7A8	800EA128	D_800EA7A8	haute	data	1 ref.
+800EA7AC	800EA12C	D_800EA7AC	haute	data	1 ref.
+800EA7B0	800EA130	D_800EA7B0	haute	data	1 ref.
+800EA7B4	800EA134	D_800EA7B4	haute	data	4 ref.
+800EA7B4	800EA134	platform_sdl.cpp ; extract.cpp:kSceneStarting ; extract_all.py	haute	ref	4 ref.
+800EA7B8	800EA138	D_800EA7B8	haute	data	4 ref.
+800EA7C0	800EA140	D_800EA7C0	haute	data	8 ref.
+800EA7C2	800EA142	D_800EA7C2	haute	data	3 ref.
+800EA7C3	800EA143	D_800EA7C3	haute	data	7 ref.
+800EA7C4	800EA144	D_800EA7C4	haute	data	4 ref.
+800EA7C8	800EA148	D_800EA7C8	haute	data	3 ref.
+800EA7CC	800EA14C	D_800EA7CC	haute	data	3 ref.
+800EA7D0	800EA150	D_800EA7D0	haute	data	3 ref.
+800EA7D4	800EA154	D_800EA7D4	haute	data	3 ref.
+800EA7D8	800EA158	D_800EA7D8	haute	data	3 ref.
+800EA7DC	800EA15C	D_800EA7DC	haute	data	1 ref.
+800EA7E0	800EA160	D_800EA7E0	haute	data	1 ref.
+800EAC40	800EA5C0	D_800EAC40	haute	data	19 ref.
+800EAC44	800EA5C4	D_800EAC44	haute	data	4 ref.
+800EAC48	800EA5C8	D_800EAC48	haute	data	3 ref.
+800EAC4C	800EA5CC	D_800EAC4C	haute	data	4 ref.
+800EAC50	800EA5D0	D_800EAC50	haute	data	3 ref.
+800EAC58	800EA5D8	D_800EAC58	haute	data	5 ref.
+800EAC5C	800EA5DC	D_800EAC5C	haute	data	1 ref.
+800EAC60	800EA5E0	D_800EAC60	haute	data	1 ref.
+800EAC64	800EA5E4	D_800EAC64	haute	data	1 ref.
+800EAC68	800EA5E8	D_800EAC68	haute	data	1 ref.
+800EAD38	800EA6B8	D_800EAD38	haute	data	8 ref.
+800EAD3C	800EA6BC	D_800EAD3C	haute	data	5 ref.
+800EAD40	800EA6C0	D_800EAD40	haute	data	19 ref.
+800EAD58	800EA6D8	D_800EAD58	haute	data	1 ref.
+800EAD60	800EA6E0	D_800EAD60	haute	data	9 ref.
+800EAD78	800EA6F8	D_800EAD78	haute	data	5 ref.
+800EAD7C	800EA6FC	D_800EAD7C	haute	data	1 ref.
+800EAD80	800EA700	D_800EAD80	haute	data	51 ref.
+800EAD84	800EA704	D_800EAD84	haute	data	28 ref.
+800EAD88	800EA708	D_800EAD88	haute	data	6 ref.
+800EAD8C	800EA70C	D_800EAD8C	haute	data	2 ref.
+800EAD90	800EA710	D_800EAD90	haute	data	2 ref.
+800EAD94	800EA714	D_800EAD94	haute	data	1 ref.
+800EAD98	800EA718	D_800EAD98	haute	data	1 ref.
+800EAE60	800EA7E0	D_800EAE60	haute	data	5 ref.
+800EAE64	800EA7E4	D_800EAE64	haute	data	2 ref.
+800EAE68	800EA7E8	D_800EAE68	haute	data	2 ref.
+800EAE6C	800EA7EC	D_800EAE6C	haute	data	1 ref.
+800EAE70	800EA7F0	D_800EAE70	haute	data	1 ref.
+800EAF40	800EA8C0	D_800EAF40	haute	data	7 ref.
+800EAF44	800EA8C4	D_800EAF44	haute	data	6 ref.
+800EAF48	800EA8C8	D_800EAF48	haute	data	7 ref.
+800EAF50	800EA8D0	D_800EAF50	haute	data	2 ref.
+800EAF90	800EA910	D_800EAF90	haute	data	1 ref.
+800EAFAE	800EA92E	D_800EAFAE	haute	data	1 ref.
+800EAFD0	800EA950	D_800EAFD0	haute	data	2 ref.
+800EB010	800EA990	D_800EB010	haute	data	2 ref.
+800EB050	800EA9D0	D_800EB050	haute	data	2 ref.
+800EB090	800EAA10	D_800EB090	haute	data	3 ref.
+800EB0D0	800EAA50	D_800EB0D0	haute	data	2 ref.
+800EB110	800EAA90	D_800EB110	haute	data	3 ref.
+800EB110	800EAA90	frame_interpolation.cpp:kHalos	haute	ref	3 ref.
+800EB114	800EAA94	D_800EB114	haute	data	1 ref.
+800EB118	800EAA98	D_800EB118	haute	data	1 ref.
+800EB11C	800EAA9C	D_800EB11C	haute	data	3 ref.
+800EB120	800EAAA0	D_800EB120	haute	data	3 ref.
+800EB124	800EAAA4	D_800EB124	haute	data	2 ref.
+800EB710	800EB090	D_800EB710	haute	data	1 ref.
+800EB710	800EB090	frame_interpolation:fin de kHalos (64 x 0x18)	haute	ref	1 ref.
+800EB750	800EB0D0	D_800EB750	haute	data	1 ref.
+800EB7D0	800EB150	D_800EB7D0	haute	data	1 ref.
+800EBF10	800EB890	D_800EBF10	haute	data	4 ref.
+800EBF20	800EB8A0	D_800EBF20	haute	data	2 ref.
+800ECF20	800EC8A0	D_800ECF20	haute	data	3 ref.
+800ECF21	800EC8A1	D_800ECF21	haute	data	1 ref.
+800ECF22	800EC8A2	D_800ECF22	haute	data	1 ref.
+800ECF23	800EC8A3	D_800ECF23	haute	data	1 ref.
+800ECFA0	800EC920	D_800ECFA0	haute	data	5 ref.
+800ECFA1	800EC921	D_800ECFA1	haute	data	2 ref.
+800ECFA2	800EC922	D_800ECFA2	haute	data	2 ref.
+800ECFA3	800EC923	D_800ECFA3	haute	data	2 ref.
+800EE7A0	800EE120	D_800EE7A0	haute	data	5 ref.
+800EE7A4	800EE124	D_800EE7A4	haute	data	2 ref.
+800EF090	800EEA10	D_800EF090	haute	data	1 ref.
+800EF0B0	800EEA30	D_800EF0B0	haute	data	5 ref.
+800EF9C0	800EF340	D_800EF9C0	haute	data	3 ref.
+800F0BC0	800F0540	D_800F0BC0	haute	data	2 ref.
+800F0F80	800F0900	D_800F0F80	haute	data	1 ref.
+800F1000	800F0980	D_800F1000	haute	data	3 ref.
+800F2200	800F1B80	D_800F2200	haute	data	2 ref.
+800F2200	800F1B80	thread_queue.cpp	haute	ref	2 ref.
+800F23B0	800F1D30	D_800F23B0	haute	data	1 ref.
+800F2560	800F1EE0	D_800F2560	haute	data	8 ref.
+800F2564	800F1EE4	D_800F2564	haute	data	3 ref.
+800F2568	800F1EE8	D_800F2568	haute	data	4 ref.
+800F2580	800F1F00	D_800F2580	haute	data	1 ref.
+800F2588	800F1F08	D_800F2588	haute	data	2 ref.
+800F25A0	800F1F20	D_800F25A0	haute	data	2 ref.
+800F25C0	800F1F40	D_800F25C0	haute	data	2 ref.
+800F25C4	800F1F44	D_800F25C4	haute	data	2 ref.
+800F25D0	800F1F50	D_800F25D0	haute	data	4 ref.
+800F2DD0	800F2750	D_800F2DD0	haute	data	5 ref.
+800F2DE4	800F2764	D_800F2DE4	haute	data	1 ref.
+800F2E7C	800F27FC	D_800F2E7C	haute	data	4 ref.
+800F2E7D	800F27FD	D_800F2E7D	haute	data	1 ref.
+800F2E7E	800F27FE	D_800F2E7E	haute	data	1 ref.
+800F2E7F	800F27FF	D_800F2E7F	haute	data	1 ref.
+800F3350	800F2CD0	D_800F3350	haute	data	2 ref.
+800F3368	800F2CE8	D_800F3368	haute	data	1 ref.
+800F3370	800F2CF0	D_800F3370	haute	data	1 ref.
+800F3374	800F2CF4	D_800F3374	haute	data	2 ref.
+800F3380	800F2D00	D_800F3380	haute	data	3 ref.
+800F3388	800F2D08	D_800F3388	haute	data	3 ref.
+800F338C	800F2D0C	D_800F338C	haute	data	1 ref.
+800F3390	800F2D10	D_800F3390	haute	data	2 ref.
+800F3398	800F2D18	D_800F3398	haute	data	2 ref.
+800F339C	800F2D1C	D_800F339C	haute	data	2 ref.
+800F33A0	800F2D20	D_800F33A0	haute	data	2 ref.
+800F33A8	800F2D28	D_800F33A8	haute	data	3 ref.
+800F33AC	800F2D2C	D_800F33AC	haute	data	1 ref.
+800F33B0	800F3F50	D_800F33B0	haute	data	1 ref.
+800F4560	800F5100	D_800F4560	haute	data	2 ref.
+800F4578	800F5118	D_800F4578	haute	data	1 ref.
+800F4580	?	D_800F4580	absente	data	tranche a la main : tampons PIF du __osMotorAccess de 2.0I ; osMotorStop/osMotorStart ont les leurs
+800F45BC	?	D_800F45BC	absente	data	tranche a la main : idem 800F4580 (+0x3C)
+800F4680	800F2D30	D_800F4680	haute	data	5 ref.
+800F4688	800F2D38	D_800F4688	haute	data	1 ref.
+800F5840	800F3EF0	D_800F5840	haute	data	2 ref.
+800F5858	800F3F08	D_800F5858	haute	data	1 ref.
+800F5870	800F3F20	D_800F5870	haute	data	1 ref.
+800F5872	800F3F22	D_800F5872	haute	data	1 ref.
+800F5874	800F3F24	D_800F5874	haute	data	1 ref.
+800F5888	800F3F38	D_800F5888	haute	data	1 ref.
+800F588A	800F3F3A	D_800F588A	haute	data	1 ref.
+800F588C	800F3F3C	D_800F588C	haute	data	1 ref.
+800F58A0	800F5130	D_800F58A0	haute	data	2 ref.
+800F58B0	800F5120	D_800F58B0	haute	data	2 ref.
+800F58CC	800F514C	D_800F58CC	haute	data	12 ref.
+800F58D0	800F5150	D_800F58D0	haute	data	2 ref.
+800F58F0	800F5170	D_800F58F0	haute	data	3 ref.
+800F5900	800F5180	D_800F5900	haute	data	36 ref.
+800F5901	800F5181	D_800F5901	haute	data	10 ref.
+800F5904	800F5184	D_800F5904	haute	data	23 ref.
+800F5908	800F5188	D_800F5908	haute	data	9 ref.
+800F590C	800F518C	D_800F590C	haute	data	12 ref.
+800F590D	800F518D	D_800F590D	haute	data	12 ref.
+800F590E	800F518E	D_800F590E	haute	data	12 ref.
+800F590F	800F518F	D_800F590F	haute	data	24 ref.
+800F592C	800F51AC	D_800F592C	haute	data	11 ref.
+800F5930	800F51B0	D_800F5930	haute	data	4 ref.
+800F5934	800F51B4	D_800F5934	haute	data	11 ref.
+800F5934	800F51B4	extract.cpp:kLap ; extract_all.py:LAP_COUNT	haute	ref	11 ref.
+800F5935	800F51B5	D_800F5935	haute	data	2 ref.
+800F5938	800F51B8	D_800F5938	haute	data	2 ref.
+800F594C	800F51CC	D_800F594C	haute	data	1 ref.
+800F5952	800F51D2	D_800F5952	haute	data	14 ref.
+800F595C	800F51DC	D_800F595C	haute	data	2 ref.
+800F5968	800F51E8	D_800F5968	haute	data	4 ref.
+800F5970	800F51F0	D_800F5970	haute	data	4 ref.
+800F5980	800F5200	D_800F5980	haute	data	3 ref.
+800F5984	800F5204	D_800F5984	haute	data	5 ref.
+800F59CC	800F524C	D_800F59CC	haute	data	1 ref.
+800F59F8	800F5278	D_800F59F8	haute	data	1 ref.
+800F5A0C	800F528C	D_800F5A0C	haute	data	1 ref.
+800F5A18	800F5298	D_800F5A18	haute	data	2 ref.
+800F5A1C	800F529C	D_800F5A1C	haute	data	1 ref.
+800F5A20	800F52A0	D_800F5A20	haute	data	1 ref.
+800F5A24	800F52A4	D_800F5A24	haute	data	2 ref.
+800F5A28	800F52A8	D_800F5A28	haute	data	12 ref.
+800F5A2C	800F52AC	D_800F5A2C	haute	data	4 ref.
+800F5A30	800F52B0	D_800F5A30	haute	data	7 ref.
+800F5A34	800F52B4	D_800F5A34	haute	data	4 ref.
+800F5A38	800F52B8	D_800F5A38	haute	data	3 ref.
+800F5A3C	800F52BC	D_800F5A3C	haute	data	3 ref.
+800F5A50	800F52D0	D_800F5A50	haute	data	3 ref.
+800F5A54	800F52D4	D_800F5A54	haute	data	3 ref.
+800F5A58	800F52D8	D_800F5A58	haute	data	2 ref.
+800F5A5C	800F52DC	D_800F5A5C	haute	data	10 ref.
+800F5A5D	800F52DD	D_800F5A5D	haute	data	3 ref.
+800F5A5E	800F52DE	D_800F5A5E	haute	data	3 ref.
+800F5A68	800F52E8	D_800F5A68	haute	data	6 ref.
+800F5A70	800F52F0	D_800F5A70	haute	data	6 ref.
+800F5A74	800F52F4	D_800F5A74	haute	data	6 ref.
+800F5A78	800F52F8	D_800F5A78	haute	data	2 ref.
+800F5A7C	800F52FC	D_800F5A7C	haute	data	1 ref.
+800F5A7D	800F52FD	D_800F5A7D	haute	data	5 ref.
+800F5A80	800F5300	D_800F5A80	haute	data	7 ref.
+800F5A88	800F5308	D_800F5A88	haute	data	9 ref.
+800F5A89	800F5309	D_800F5A89	haute	data	2 ref.
+800F5A8C	800F530C	D_800F5A8C	haute	data	3 ref.
+800F5A90	800F5310	D_800F5A90	haute	data	10 ref.
+800F5A94	800F5314	D_800F5A94	haute	data	2 ref.
+800F5AA0	800F5320	D_800F5AA0	haute	data	2 ref.
+800F5AA4	800F5324	D_800F5AA4	haute	data	2 ref.
+800F5AA5	800F5325	D_800F5AA5	haute	data	1 ref.
+800F5AA6	800F5326	D_800F5AA6	haute	data	2 ref.
+800F5AA7	800F5327	D_800F5AA7	haute	data	2 ref.
+800F5AA8	800F5328	D_800F5AA8	haute	data	1 ref.
+800F5AAC	800F532C	D_800F5AAC	haute	data	7 ref.
+800F5AAD	800F532D	D_800F5AAD	haute	data	3 ref.
+800F5AAE	800F532E	D_800F5AAE	haute	data	5 ref.
+800F5AB0	800F5330	D_800F5AB0	haute	data	5 ref.
+800F5AB2	800F5332	D_800F5AB2	haute	data	5 ref.
+800F5AD8	800F5358	D_800F5AD8	haute	data	3 ref.
+800F5AEC	800F536C	D_800F5AEC	haute	data	1 ref.
+800F7010	800F6890	D_800F7010	haute	data	10 ref.
+800F7014	800F6894	D_800F7014	haute	data	12 ref.
+800F7014	800F6894	widescreen.cpp:kViewportPointer	haute	ref	12 ref.
+800F7018	800F6898	D_800F7018	haute	data	4 ref.
+800F70A8	800F6928	D_800F70A8	haute	data	3 ref.
+800F70B0	800F6930	D_800F70B0	haute	data	1 ref.
+800F70C8	800F6948	D_800F70C8	haute	data	4 ref.
+800F70D0	800F6950	D_800F70D0	haute	data	2 ref.
+800F70D4	800F6954	D_800F70D4	haute	data	1 ref.
+800F70D8	800F6958	D_800F70D8	haute	data	1 ref.
+800F70DC	800F695C	D_800F70DC	haute	data	2 ref.
+800F70E0	800F6960	D_800F70E0	haute	data	1 ref.
+800F70E4	800F6964	D_800F70E4	haute	data	1 ref.
+800F70E8	800F6968	D_800F70E8	haute	data	1 ref.
+800F70EC	800F696C	D_800F70EC	haute	data	1 ref.
+800F70F0	800F6970	D_800F70F0	haute	data	1 ref.
+800F70F4	800F6974	D_800F70F4	haute	data	1 ref.
+800F70F8	800F6978	D_800F70F8	haute	data	1 ref.
+800F70FC	800F697C	D_800F70FC	haute	data	1 ref.
+800F7100	800F6980	D_800F7100	haute	data	1 ref.
+800F7104	800F6984	D_800F7104	haute	data	1 ref.
+800F7108	800F6988	D_800F7108	haute	data	1 ref.
+800F710C	800F698C	D_800F710C	haute	data	1 ref.
+800F7110	800F6990	D_800F7110	haute	data	1 ref.
+800F7114	800F6994	D_800F7114	haute	data	1 ref.
+800F7118	800F6998	D_800F7118	haute	data	1 ref.
+800F711C	800F699C	D_800F711C	haute	data	1 ref.
+800F7120	800F69A0	D_800F7120	haute	data	1 ref.
+800F7124	800F69A4	D_800F7124	haute	data	1 ref.
+800F7128	800F69A8	D_800F7128	haute	data	1 ref.
+800F712C	800F69AC	D_800F712C	haute	data	1 ref.
+800F7130	800F69B0	D_800F7130	haute	data	1 ref.
+800F7134	800F69B4	D_800F7134	haute	data	1 ref.
+800F7138	800F69B8	D_800F7138	haute	data	1 ref.
+800F713C	800F69BC	D_800F713C	haute	data	1 ref.
+800F7140	800F69C0	D_800F7140	haute	data	1 ref.
+800F7144	800F69C4	D_800F7144	haute	data	1 ref.
+800F714C	800F69CC	D_800F714C	haute	data	1 ref.
+800F7150	800F69D0	D_800F7150	haute	data	1 ref.
+800F7154	800F69D4	D_800F7154	haute	data	1 ref.
+800F7158	800F69D8	D_800F7158	haute	data	1 ref.
+800F715C	800F69DC	D_800F715C	haute	data	1 ref.
+800F7164	800F69E4	D_800F7164	haute	data	1 ref.
+800F7168	800F69E8	D_800F7168	haute	data	1 ref.
+800F716C	800F69EC	D_800F716C	haute	data	1 ref.
+800F7170	800F69F0	D_800F7170	haute	data	1 ref.
+800F7174	800F69F4	D_800F7174	haute	data	1 ref.
+800F7178	800F69F8	D_800F7178	haute	data	1 ref.
+800F7180	800F6A20	D_800F7180	haute	data	1 ref.
+800F8180	800F7A20	D_800F8180	haute	data	1 ref.
+800F8330	800F7BD0	D_800F8330	haute	data	7 ref.
+800F8334	800F7BD4	D_800F8334	haute	data	9 ref.
+800F8334	800F7BD4	tgo_eu.toml(commentaire)	haute	ref	9 ref.
+800F8338	800F7BD8	D_800F8338	haute	data	7 ref.
+800F833C	800F7BDC	D_800F833C	haute	data	3 ref.
+800F8340	800F7BE0	D_800F8340	haute	data	5 ref.
+800F8350	800F7BF0	D_800F8350	haute	data	6 ref.
+800F8388	800F7C28	D_800F8388	haute	data	1 ref.
+800F838C	800F7C2C	D_800F838C	haute	data	2 ref.
+800F8390	800F7C30	D_800F8390	haute	data	1 ref.
+800F8598	800F7E38	D_800F8598	haute	data	4 ref.
+800F85A0	800F7E40	D_800F85A0	haute	data	5 ref.
+800F86A0	800F7F40	D_800F86A0	haute	data	1 ref.
+800F86A8	800F7F48	D_800F86A8	haute	data	2 ref.
+800F86C0	800F7F60	D_800F86C0	haute	data	2 ref.
+800F86C4	800F7F64	D_800F86C4	haute	data	1 ref.
+800F88C0	800F8160	D_800F88C0	haute	data	4 ref.
+800F8AC0	800F8360	D_800F8AC0	haute	data	4 ref.
+800F8AC8	800F8368	D_800F8AC8	haute	data	1 ref.
+800F8AE0	800F8380	D_800F8AE0	haute	data	3 ref.
+800F8AE8	800F8388	D_800F8AE8	haute	data	1 ref.
+800F8AE9	800F8389	D_800F8AE9	haute	data	1 ref.
+800F8AEA	800F838A	D_800F8AEA	haute	data	1 ref.
+800F8AEC	800F838C	D_800F8AEC	haute	data	1 ref.
+800F8AED	800F838D	D_800F8AED	haute	data	1 ref.
+800F8AEE	800F838E	D_800F8AEE	haute	data	1 ref.
+800F8AF0	800F8390	D_800F8AF0	haute	data	1 ref.
+800F8AF4	800F8394	D_800F8AF4	haute	data	1 ref.
+800F8AF8	800F8398	D_800F8AF8	haute	data	1 ref.
+800F8B00	800F83A0	D_800F8B00	haute	data	2 ref.
+800F8B18	800F83B8	D_800F8B18	haute	data	23 ref.
+800F8B20	800F83C0	D_800F8B20	haute	data	3 ref.
+800F8B24	800F83C4	D_800F8B24	haute	data	2 ref.
+800F8B30	800F83D0	D_800F8B30	haute	data	5 ref.
+800F8CD4	800F854C	D_800F8CD4	haute	data	3 ref.
+800F8CD8	800F8650	D_800F8CD8	haute	data	11 ref.
+800F8CDC	800F8654	D_800F8CDC	haute	data	1 ref.
+800F8CE0	800F8658	D_800F8CE0	haute	data	1 ref.
+800F8CE4	800F865C	D_800F8CE4	haute	data	1 ref.
+800F8CE8	800F8660	D_800F8CE8	haute	data	5 ref.
+800F8D98	800F8710	D_800F8D98	haute	data	1 ref.
+800F8E98	800F8830	D_800F8E98	haute	data	7 ref.
+800F8E9C	800F8834	D_800F8E9C	haute	data	1 ref.
+800F8EA0	800F8838	D_800F8EA0	haute	data	5 ref.
+800F8EA4	800F883C	D_800F8EA4	haute	data	4 ref.
+800F8EA4	800F883C	game_version.hpp ; platform_sdl.cpp	haute	ref	4 ref.
+800F8EA8	800F8840	D_800F8EA8	haute	data	6 ref.
+800F8EB0	800F8848	D_800F8EB0	haute	data	1 ref.
+800F90B0	800F8A48	D_800F90B0	haute	data	2 ref.
+800F90C8	800F8A60	D_800F90C8	haute	data	41 ref.
+800F90F8	800F8A90	D_800F90F8	haute	data	1 ref.
+800F90FC	800F8A94	D_800F90FC	haute	data	1 ref.
+800F9100	800F8A98	D_800F9100	haute	data	2 ref.
+800F9110	800F8AA0	D_800F9110	haute	data	1 ref.
+800F9110	800F8AA0	frame_interpolation.cpp:kRacePool	haute	ref	1 ref.
+800F9128	800F8AB8	D_800F9128	haute	data	1 ref.
+800FC92C	800FC2BC	D_800FC92C	haute	data	1 ref.
+800FC92C	800FC2BC	frame_interpolation.cpp:kRacePoolEnd	haute	ref	1 ref.
+800FC944	800FC2D4	D_800FC944	haute	data	1 ref.
+800FC950	800FC2E0	D_800FC950	haute	data	55 ref.
+800FC950	800FC2E0	extract.cpp:kGameMode ; extract_all.py	haute	ref	55 ref.
+800FC968	800FC2F8	D_800FC968	haute	data	4 ref.
+800FC96C	800FC2FC	D_800FC96C	haute	data	6 ref.
+800FC970	800FC300	D_800FC970	haute	data	3 ref.
+800FC974	800FC304	D_800FC974	haute	data	1 ref.
+800FC975	800FC305	D_800FC975	haute	data	1 ref.
+800FC976	800FC306	D_800FC976	haute	data	1 ref.
+800FC978	800FC308	D_800FC978	haute	data	1 ref.
+800FC979	800FC309	D_800FC979	haute	data	1 ref.
+800FC97A	800FC30A	D_800FC97A	haute	data	1 ref.
+800FC97C	800FC30C	D_800FC97C	haute	data	1 ref.
+800FC97D	800FC30D	D_800FC97D	haute	data	1 ref.
+800FC97E	800FC30E	D_800FC97E	haute	data	1 ref.
+800FC980	800FC310	D_800FC980	haute	data	1 ref.
+800FC981	800FC311	D_800FC981	haute	data	1 ref.
+800FC982	800FC312	D_800FC982	haute	data	1 ref.
+800FD870	800FD200	D_800FD870	haute	data	2 ref.
+800FD874	800FD204	D_800FD874	haute	data	7 ref.
+800FD878	800FD208	D_800FD878	haute	data	6 ref.
+800FD87C	800FD20C	D_800FD87C	haute	data	4 ref.
+800FD880	800FD210	D_800FD880	haute	data	3 ref.
+800FD898	800FD228	D_800FD898	haute	data	8 ref.
+800FD89C	800FD22C	D_800FD89C	haute	data	6 ref.
+800FD8C0	800FD240	D_800FD8C0	haute	data	1 ref.
+800FD8C8	800FD248	D_800FD8C8	haute	data	1 ref.
+800FD8CC	800FD24C	D_800FD8CC	haute	data	2 ref.
+800FD9E0	800FD360	D_800FD9E0	haute	data	1 ref.
+800FFD10	800FF690	D_800FFD10	haute	data	39 ref.
+800FFD14	800FF694	D_800FFD14	haute	data	25 ref.
+800FFD18	800FF698	D_800FFD18	haute	data	3 ref.
+800FFD44	800FF6C4	D_800FFD44	haute	data	5 ref.
+800FFD5C	800FF6DC	D_800FFD5C	haute	data	24 ref.
+800FFD74	800FF6F4	D_800FFD74	haute	data	8 ref.
+800FFD8C	800FF70C	D_800FFD8C	haute	data	1 ref.
+800FFE4C	800FF7CC	D_800FFE4C	haute	data	1 ref.
+800FFF0C	800FF88C	D_800FFF0C	haute	data	3 ref.
+800FFF3C	800FF8BC	D_800FFF3C	haute	data	2 ref.
+800FFF6C	800FF8EC	D_800FFF6C	haute	data	1 ref.
+800FFF9C	800FF91C	D_800FFF9C	haute	data	19 ref.
+800FFFA8	800FF928	D_800FFFA8	haute	data	13 ref.
+800FFFB4	800FF934	D_800FFFB4	haute	data	1 ref.
+800FFFB8	800FF938	D_800FFFB8	haute	data	1 ref.
+80100044	800FF9C4	D_80100044	haute	data	2 ref.
+80100074	800FF9F4	D_80100074	haute	data	10 ref.
+80100078	800FF9F8	D_80100078	haute	data	4 ref.
+8010007C	800FF9FC	D_8010007C	haute	data	31 ref.
+80100080	800FFA00	D_80100080	haute	data	2 ref.
+80100084	800FFA04	D_80100084	haute	data	1 ref.
+8010008C	800FFA0C	D_8010008C	haute	data	1 ref.
+801000D0	800FFA50	D_801000D0	haute	data	17 ref.
+801000D0	800FFA50	widescreen.cpp:kFov	haute	ref	17 ref.
+801000D4	800FFA54	D_801000D4	haute	data	4 ref.
+801000D8	800FFA58	D_801000D8	haute	data	2 ref.
+801000DC	800FFA5C	D_801000DC	haute	data	2 ref.
+801000E0	800FFA60	D_801000E0	haute	data	2 ref.
+801000E4	800FFA64	D_801000E4	haute	data	5 ref.
+801000E8	800FFA68	D_801000E8	haute	data	1 ref.
+801000EC	800FFA6C	D_801000EC	haute	data	3 ref.
+801000F0	800FFA70	D_801000F0	haute	data	3 ref.
+801000F4	800FFA74	widescreen:kFov vue 2 (+0x24)	moyenne	ref	encadree par 801000F0 et 80100160
+80100160	800FFAE0	D_80100160	haute	data	10 ref.
+80100174	800FFAF4	D_80100174	haute	data	4 ref.
+80100178	800FFAF8	D_80100178	haute	data	1 ref.
+8010017C	800FFAFC	D_8010017C	haute	data	1 ref.
+80100180	800FFB00	D_80100180	haute	data	5 ref.
+80100184	800FFB04	D_80100184	haute	data	2 ref.
+8010018C	800FFB0C	D_8010018C	haute	data	2 ref.
+8010019C	800FFB1C	D_8010019C	haute	data	2 ref.
+80100264	800FFBE4	D_80100264	haute	data	1 ref.
+8010026C	800FFBEC	D_8010026C	haute	data	1 ref.
+80100324	800FFCA4	D_80100324	haute	data	2 ref.
+80100328	800FFCA8	D_80100328	haute	data	2 ref.
+8010032C	800FFCAC	D_8010032C	haute	data	2 ref.
+801003E4	800FFD64	widescreen.cpp:kWorldPlanes	moyenne	ref	encadree par 8010032C et 80100414
+80100414	800FFD94	D_80100414	haute	data	1 ref.
+80100418	800FFD98	D_80100418	haute	data	1 ref.
+8010041C	800FFD9C	D_8010041C	haute	data	1 ref.
+80100420	800FFDA0	widescreen:kWorldPlanes vue 2 (+0x3C)	moyenne	ref	encadree par 8010041C et 801004D4
+801004D4	800FFE54	D_801004D4	haute	data	11 ref.
+801004D8	800FFE58	D_801004D8	haute	data	18 ref.
+801004D8	800FFE58	frame_interpolation.cpp:kCameras ; platform_sdl.cpp	haute	ref	18 ref.
+801004DC	800FFE5C	D_801004DC	haute	data	7 ref.
+801004E0	800FFE60	D_801004E0	haute	data	7 ref.
+801004E4	800FFE64	D_801004E4	haute	data	4 ref.
+801004E8	800FFE68	D_801004E8	haute	data	3 ref.
+801004EC	800FFE6C	D_801004EC	haute	data	2 ref.
+801004F8	800FFE78	D_801004F8	haute	data	1 ref.
+80100510	800FFE90	D_80100510	haute	data	2 ref.
+8010051C	800FFE9C	D_8010051C	haute	data	1 ref.
+80100521	800FFEA1	D_80100521	haute	data	14 ref.
+80100522	800FFEA2	D_80100522	haute	data	1 ref.
+80100544	800FFEC4	D_80100544	haute	data	3 ref.
+8010054C	800FFECC	D_8010054C	haute	data	6 ref.
+80100550	800FFED0	D_80100550	haute	data	6 ref.
+80100554	800FFED4	D_80100554	haute	data	6 ref.
+80100568	800FFEE8	frame_interpolation:kCameras vue 2 (+0x90)	moyenne	ref	encadree par 80100554 et 801005B1
+801005B1	800FFF31	D_801005B1	haute	data	1 ref.
+80100688	80100008	frame_interpolation:kCameras vue 4 (+0x1B0)	moyenne	ref	encadree par 801005B1 et 80100718
+80100718	80100098	D_80100718	haute	data	3 ref.
+80100718	80100098	frame_interpolation:fin de kCameras (4 x 0x90)	haute	ref	3 ref.
+80100758	801000D8	D_80100758	haute	data	1 ref.
+80100798	80100118	D_80100798	haute	data	2 ref.
+8010079C	8010011C	D_8010079C	haute	data	2 ref.
+801007A0	80100120	D_801007A0	haute	data	3 ref.
+80100860	801001E0	D_80100860	haute	data	2 ref.
+80100862	801001E2	D_80100862	haute	data	1 ref.
+80100863	801001E3	D_80100863	haute	data	1 ref.
+80100878	801001F8	D_80100878	haute	data	10 ref.
+8010087C	801001FC	D_8010087C	haute	data	4 ref.
+80100880	80100200	D_80100880	haute	data	7 ref.
+80100884	80100204	D_80100884	haute	data	3 ref.
+80100885	80100205	D_80100885	haute	data	1 ref.
+80100886	80100206	D_80100886	haute	data	1 ref.
+80100887	80100207	D_80100887	haute	data	1 ref.
+80100888	80100208	D_80100888	haute	data	1 ref.
+80100894	80100214	D_80100894	haute	data	43 ref.
+80100894	80100214	extract.cpp:kSeason ; extract_all.py:SEASON_RESULTS	haute	ref	43 ref.
+80100898	80100218	D_80100898	haute	data	1 ref.
+801008C0	80100240	D_801008C0	haute	data	98 ref.
+801008C0	80100240	widescreen.cpp:kPlayerCount	haute	ref	98 ref.
+801008C4	80100244	__osMaxControllers	haute	data	15 ref.
+801008C5	?	D_801008C5	sans_objet	data	jamais reference dans la source ; candidats 801001E5 / 80100245
+801008C8	?	D_801008C8	absente	data	tranche a la main : __Dom2SpeedParam (2.0I) ; __osCurrentHandle[1] pointe LeoDiskHandle
+801008CD	?	D_801008CD	absente	data	tranche a la main : champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008CE	?	D_801008CE	absente	data	tranche a la main : champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008CF	?	D_801008CF	absente	data	tranche a la main : champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008D0	?	D_801008D0	absente	data	tranche a la main : champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+801008D1	?	D_801008D1	absente	data	tranche a la main : champ de __Dom2SpeedParam (2.0I), rempli par func_80047BB0, absente
+80100940	80100260	D_80100940	haute	data	1 ref.
+80101F40	80101860	D_80101F40	haute	data	6 ref.
+80101F44	80101864	D_80101F44	haute	data	2 ref.
+80101F48	80101868	D_80101F48	haute	data	2 ref.
+80101F4C	8010186C	D_80101F4C	haute	data	1 ref.
+80101F60	80101880	D_80101F60	haute	data	2 ref.
+80101F64	80101884	D_80101F64	haute	data	2 ref.
+80101F68	80101888	D_80101F68	haute	data	2 ref.
+80101F6C	8010188C	D_80101F6C	haute	data	2 ref.
+80101F70	80101890	D_80101F70	haute	data	2 ref.
+80101F74	80101894	D_80101F74	haute	data	4 ref.
+80101F78	80101898	D_80101F78	haute	data	3 ref.
+80101F7C	8010189C	D_80101F7C	haute	data	1 ref.
+80101F88	801018A8	D_80101F88	haute	data	2 ref.
+80101F94	801018B4	D_80101F94	haute	data	4 ref.
+80101F98	801018B8	D_80101F98	haute	data	3 ref.
+80101F9C	801018BC	D_80101F9C	haute	data	3 ref.
+80101FA0	801018C0	D_80101FA0	haute	data	2 ref.
+80101FA4	801018C4	D_80101FA4	haute	data	2 ref.
+80101FA8	801018C8	D_80101FA8	haute	data	5 ref.
+80101FAC	801018CC	D_80101FAC	haute	data	5 ref.
+80101FC0	80101900	D_80101FC0	haute	data	1 ref.
+80101FC8	80101908	D_80101FC8	haute	data	1 ref.
+80101FCC	8010190C	D_80101FCC	haute	data	1 ref.
+801020E0	80101A20	D_801020E0	haute	data	16 ref.
+801020F8	80101A38	D_801020F8	haute	data	12 ref.
+801020FC	80101A3C	D_801020FC	haute	data	16 ref.
+8010215C	80101A9C	D_8010215C	haute	data	2 ref.
+80102160	80101AA0	D_80102160	haute	data	2 ref.
+80102164	80101AA4	D_80102164	haute	data	15 ref.
+80102168	80101AA8	D_80102168	haute	data	2 ref.
+8010216C	80101AAC	D_8010216C	haute	data	2 ref.
+80102174	80101AB4	D_80102174	haute	data	2 ref.
+80102178	80101AB8	D_80102178	haute	data	3 ref.
+8010217C	80101ABC	D_8010217C	haute	data	10 ref.
+80102180	80101AC0	D_80102180	haute	data	2 ref.
+80102184	80101AC4	D_80102184	haute	data	2 ref.
+80102188	80101AC8	D_80102188	haute	data	3 ref.
+8010218C	80101ACC	D_8010218C	haute	data	2 ref.
+80102190	80101AD0	D_80102190	haute	data	3 ref.
+80102194	80101AD4	D_80102194	haute	data	3 ref.
+80102198	80101AD8	D_80102198	haute	data	8 ref.
+8010219C	80101ADC	D_8010219C	haute	data	2 ref.
+801021A0	80101AE0	D_801021A0	haute	data	7 ref.
+801021A8	80101AE8	D_801021A8	haute	data	14 ref.
+801021AC	80101AEC	D_801021AC	haute	data	1 ref.
+801021B0	80101AF0	D_801021B0	haute	data	1 ref.
+801021B4	80101AF4	D_801021B4	haute	data	1 ref.
+801021B8	80101AF8	D_801021B8	haute	data	1 ref.
+801021BC	80101AFC	D_801021BC	haute	data	1 ref.
+801021C0	80101B00	D_801021C0	haute	data	8 ref.
+801021C4	80101B04	D_801021C4	haute	data	1 ref.
+801021CC	80101B0C	D_801021CC	haute	data	78 ref.
+801021D0	80101B10	D_801021D0	haute	data	98 ref.
+801021D0	80101B10	game_version.hpp ; platform_sdl.cpp	haute	ref	98 ref.
+801021D4	80101B14	D_801021D4	haute	data	8 ref.
+801021D8	80101B18	D_801021D8	haute	data	15 ref.
+801021DC	80101B1C	D_801021DC	haute	data	2 ref.
+801021E0	80101B20	D_801021E0	haute	data	1 ref.
+801021E4	80101B24	D_801021E4	haute	data	1 ref.
+801021E8	80101B28	D_801021E8	haute	data	1 ref.
+801021EC	80101B2C	D_801021EC	haute	data	1 ref.
+801021F0	80101B30	D_801021F0	haute	data	1 ref.
+801021F8	80101B38	D_801021F8	haute	data	3 ref.
+80102410	80101D50	D_80102410	haute	data	32 ref.
+80102438	80101D78	D_80102438	haute	data	2 ref.
+80102668	80101FA8	D_80102668	haute	data	4 ref.
+8010266C	80101FAC	D_8010266C	haute	data	1 ref.
+80102670	80101FB0	D_80102670	haute	data	3 ref.
+80102688	80101FC8	D_80102688	haute	data	14 ref.
+801026A8	80101FE8	D_801026A8	haute	data	5 ref.
+801026F0	80102030	D_801026F0	haute	data	2 ref.
+801026F4	80102034	D_801026F4	haute	data	12 ref.
+801026F8	80102038	D_801026F8	haute	data	22 ref.
+80102700	80102040	D_80102700	haute	data	2 ref.
+80102704	80102044	D_80102704	haute	data	2 ref.
+80102760	801020A0	D_80102760	haute	data	7 ref.
+80102788	801020C8	D_80102788	haute	data	1 ref.
+8010279C	801020DC	D_8010279C	haute	data	4 ref.
+801027A0	801020E0	D_801027A0	haute	data	4 ref.
+801027A8	801020E8	D_801027A8	haute	data	6 ref.
+801027C0	80102100	D_801027C0	haute	data	2 ref.
+801027C8	80102108	D_801027C8	haute	data	1 ref.
+801029C8	80102308	D_801029C8	haute	data	1 ref.
+801029E0	80102320	D_801029E0	haute	data	6 ref.
+80102A00	80102340	D_80102A00	haute	data	20 ref.
+80102A20	80102360	D_80102A20	haute	data	4 ref.
+80102A38	80102378	D_80102A38	haute	data	7 ref.
+80102A40	80102380	D_80102A40	haute	data	2 ref.
+80102A4F	8010238F	D_80102A4F	haute	data	1 ref.
+80102A58	80102398	D_80102A58	haute	data	3 ref.
+80102A5C	8010239C	D_80102A5C	haute	data	10 ref.
+80102A60	801023A0	D_80102A60	haute	data	4 ref.
+80102A64	801023A4	D_80102A64	haute	data	5 ref.
+80102A68	801023A8	D_80102A68	haute	data	13 ref.
+80102A69	801023A9	D_80102A69	haute	data	11 ref.
+80102A69	801023A9	extract.cpp:kSeasonResults ; extract_all.py	haute	ref	11 ref.
+80102A71	801023B1	D_80102A71	haute	data	12 ref.
+80102A72	801023B2	D_80102A72	haute	data	3 ref.
+80102A74	801023B4	extract:dernier octet de kSeasonResults (+11)	moyenne	ref	encadree par 80102A72 et 80102A7A
+80102A7A	801023BA	D_80102A7A	haute	data	5 ref.
+80102A7B	801023BB	D_80102A7B	haute	data	8 ref.
+80102A7F	801023BF	D_80102A7F	haute	data	2 ref.
+80102A80	801023C0	D_80102A80	haute	data	2 ref.
+80102A81	801023C1	D_80102A81	haute	data	2 ref.
+80102A82	801023C2	D_80102A82	haute	data	2 ref.
+80102A90	801023D0	D_80102A90	haute	data	1 ref.
+80102AA0	801023E0	D_80102AA0	haute	data	1 ref.
+80102AB0	801023F0	D_80102AB0	haute	data	1 ref.
+80102AC0	80102400	D_80102AC0	haute	data	12 ref.
+80102AC1	80102401	D_80102AC1	haute	data	9 ref.
+80102AC2	80102402	D_80102AC2	haute	data	4 ref.
+80102AC3	80102403	D_80102AC3	haute	data	4 ref.
+80102AC4	80102404	D_80102AC4	haute	data	6 ref.
+80102AC6	80102406	D_80102AC6	haute	data	8 ref.
+80102AC8	80102408	D_80102AC8	haute	data	1 ref.
+80102ACA	8010240A	D_80102ACA	haute	data	1 ref.
+80102ACC	8010240C	D_80102ACC	haute	data	1 ref.
+80102ACE	8010240E	D_80102ACE	haute	data	2 ref.
+80102AD0	80102410	D_80102AD0	haute	data	2 ref.
+80102AF8	80102438	D_80102AF8	haute	data	5 ref.
+80102B00	80102440	D_80102B00	haute	data	2 ref.
+80102B04	80102444	D_80102B04	haute	data	1 ref.
+80103300	80102C40	D_80103300	haute	data	4 ref.
+80103300	80102C40	frame_interpolation.cpp:kDisplayLists	haute	ref	4 ref.
+8010CF40	8010C880	frame_interpolation:kDisplayLists image 2 (+40000)	moyenne	ref	encadree par 80103300 et 80116B80
+80116B80	801164C0	D_80116B80	haute	data	2 ref.
+80116B80	801164C0	frame_interpolation:fin de kDisplayLists	haute	ref	2 ref.
+80116B88	801164C8	D_80116B88	haute	data	4 ref.
+80116CC0	80116600	D_80116CC0	haute	data	1 ref.
+80116CC8	80116608	D_80116CC8	haute	data	1 ref.
+80116CCC	8011660C	D_80116CCC	haute	data	1 ref.
+80116DE0	80116720	D_80116DE0	haute	data	4 ref.
+80116DE4	80116724	D_80116DE4	haute	data	2 ref.
+80116DE8	80116728	D_80116DE8	haute	data	2 ref.
+80116E00	80116740	D_80116E00	haute	data	6 ref.
+80116E08	80116748	D_80116E08	haute	data	1 ref.
+80116E30	80116770	__osContLastCmd	haute	data	8 ref.
+80116E31	80116771	D_80116E31	moyenne	data	encadree par 80116E30 et 80116E34
+80116E34	80116774	D_80116E34	haute	data	2 ref.
+80116E38	80116778	D_80116E38	haute	data	2 ref.
+80116E50	80116790	D_80116E50	haute	data	2 ref.
+80116E54	80116794	D_80116E54	haute	data	1 ref.
+80116E58	80116798	__osBaseTimer	haute	data	1 ref.
+80116E78	801167B8	D_80116E78	haute	data	8 ref.
+80116E80	801167C0	D_80116E80	haute	data	2 ref.
+80116E82	801167C2	D_80116E82	haute	data	1 ref.
+80116E84	801167C4	D_80116E84	haute	data	1 ref.
+80116E86	801167C6	D_80116E86	haute	data	1 ref.
+80117E80	801177C0	D_80117E80	haute	data	4 ref.
+80117E90	801177D0	D_80117E90	haute	data	2 ref.
+80117E94	801177D4	D_80117E94	haute	data	1 ref.
+80118490	80117DD0	D_80118490	haute	data	14 ref.
+80118490	80117DD0	platform_sdl.cpp ; extract_all.py:SCENE_TIMER	haute	ref	14 ref.
+80118494	80117DD4	D_80118494	haute	data	23 ref.
+80118494	80117DD4	extract.cpp:kVideoWidth ; widescreen.cpp:kScreenWidth ; extract_all.py:VIDEO_HEIGHT	haute	ref	23 ref.
+80118498	80117DD8	D_80118498	haute	data	6 ref.
+8011849C	80117DDC	D_8011849C	haute	data	1 ref.
+801184A0	80117DE0	D_801184A0	haute	data	1 ref.
+801184A4	80117DE4	D_801184A4	haute	data	1 ref.
+801184A8	80117DE8	D_801184A8	haute	data	1 ref.
+801184AC	80117DEC	D_801184AC	haute	data	3 ref.
+801184AE	80117DEE	D_801184AE	haute	data	1 ref.
+801184B0	80117DF0	D_801184B0	haute	data	4 ref.
+80118508	80117E48	D_80118508	haute	data	3 ref.
+80118509	80117E49	D_80118509	haute	data	1 ref.
+8011850A	80117E4A	D_8011850A	haute	data	1 ref.
+8011850C	80117E4C	D_8011850C	haute	data	1 ref.
+80118510	80117E50	D_80118510	haute	data	2 ref.
+80118514	80117E54	D_80118514	haute	data	1 ref.
+80118518	80117E58	D_80118518	haute	data	1 ref.
+8011851C	80117E5C	D_8011851C	haute	data	2 ref.
+80118520	80117E60	D_80118520	haute	data	1 ref.
+80118524	80117E64	D_80118524	haute	data	50 ref.
+80118524	80117E64	frame_interpolation.cpp:kScene ; platform_sdl.cpp ; extract.cpp:kScene ; widescreen.cpp:kScene ; extract_all.py:GAME_MODE	haute	ref	50 ref.
+8011852C	80117E6C	D_8011852C	haute	data	1 ref.
+8011852D	80117E6D	D_8011852D	haute	data	1 ref.
+8011852E	80117E6E	D_8011852E	haute	data	1 ref.
+8011852F	80117E71	D_8011852F	haute	data	1 ref.
+80118530	80117E70	D_80118530	haute	data	1 ref.
+80118531	80117E6F	D_80118531	haute	data	1 ref.
+80118534	80117E74	D_80118534	haute	data	1 ref.
+80118538	80117E78	D_80118538	haute	data	1 ref.
+801185A0	80117EE0	D_801185A0	haute	data	2 ref.
+801185A2	80117EE2	D_801185A2	haute	data	1 ref.
+801185A4	80117EE4	D_801185A4	haute	data	3 ref.
+801185A6	80117EE6	D_801185A6	haute	data	2 ref.
+801185A8	80117EE8	D_801185A8	haute	data	4 ref.
+801185AA	80117EEA	D_801185AA	haute	data	2 ref.
+801185AC	80117EEC	D_801185AC	haute	data	1 ref.
+801185AE	80117EEE	D_801185AE	haute	data	1 ref.
+801185B0	80117EF0	D_801185B0	haute	data	1 ref.
+801185B2	80117EF2	D_801185B2	haute	data	1 ref.
+801185B4	80117EF4	D_801185B4	haute	data	1 ref.
+801185B6	80117EF6	D_801185B6	haute	data	1 ref.
+801185B8	80117EF8	D_801185B8	haute	data	10 ref.
+801185BC	80117EFC	D_801185BC	haute	data	4 ref.
+801185BC	80117EFC	widescreen.cpp:kMatrixCount	haute	ref	4 ref.
+801185C0	80117F00	D_801185C0	haute	data	1 ref.
+801185C8	80117F08	D_801185C8	haute	data	2 ref.
+801185F0	80117F30	D_801185F0	haute	data	5 ref.
+80118600	80117F40	D_80118600	haute	data	5 ref.
+80118E20	80118760	D_80118E20	haute	data	8 ref.
+80118E20	80118760	extract.cpp:kLapCount ; extract_all.py	haute	ref	8 ref.
+80118E24	80118764	D_80118E24	haute	data	1 ref.
+80118E30	80118770	D_80118E30	haute	data	1 ref.
+80118E34	80118774	D_80118E34	haute	data	1 ref.
+80118E38	?	D_80118E38	absente	data	tranche a la main : tampon d inode de contpfs.o, fichier non lie
+80118F38	80118778	D_80118F38	haute	data	9 ref.
+80118F40	80118880	D_80118F40	haute	data	9 ref.
+80118F58	8011D590	D_80118F58	haute	data	1 ref.
+80118F5D	8011D595	D_80118F5D	haute	data	tranche a la main : champ +5 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F5E	8011D596	D_80118F5E	haute	data	tranche a la main : champ +6 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F5F	8011D597	D_80118F5F	haute	data	tranche a la main : champ +7 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F60	8011D598	D_80118F60	haute	data	tranche a la main : champ +8 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118F61	8011D599	D_80118F61	haute	data	tranche a la main : champ +9 de CartRomHandle (EU : __Dom1SpeedParam), rempli par osCartRomInit
+80118FD0	80118898	D_80118FD0	haute	data	2 ref.
+80119010	801188D8	D_80119010	haute	data	1 ref.
+80119014	801188DC	D_80119014	haute	data	1 ref.
+80119048	80118910	D_80119048	haute	data	1 ref.
+80119050	80118920	D_80119050	haute	data	2 ref.
+8011D6C8	8011CF98	D_8011D6C8	haute	data	1 ref.
+8011D6D8	8011CFA8	D_8011D6D8	haute	data	5 ref.
+8011D734	8011D004	D_8011D734	haute	data	3 ref.
+8011D768	8011D038	D_8011D768	haute	data	1 ref.
+8011D79C	8011D06C	D_8011D79C	haute	data	1 ref.
+8011D7D0	8011D0A0	D_8011D7D0	haute	data	4 ref.
+8011D7D8	8011D0A8	D_8011D7D8	haute	data	6 ref.
+8011D7DC	8011D0AC	D_8011D7DC	haute	data	2 ref.
+8011D7E0	8011D0B0	D_8011D7E0	haute	data	1 ref.
+8011D7E4	8011D0B4	D_8011D7E4	haute	data	5 ref.
+8011D7E4	8011D0B4	platform_sdl.cpp	haute	ref	5 ref.
+8011D7E8	8011D0B8	D_8011D7E8	haute	data	5 ref.
+8011D7F0	8011D0C0	D_8011D7F0	haute	data	2 ref.
+8011D7F2	8011D0C2	D_8011D7F2	haute	data	1 ref.
+8011D7F4	8011D0C4	D_8011D7F4	haute	data	3 ref.
+8011D7F8	8011D0C8	D_8011D7F8	haute	data	1 ref.
+8011D820	8011D0F0	D_8011D820	haute	data	1 ref.
+8011D830	8011D100	__osPfsPifRam	haute	data	5 ref.
+8011D870	8011D140	D_8011D870	haute	data	1 ref.
+8011D8A0	8011D170	D_8011D8A0	haute	data	31 ref.
+8011D8A8	8011D178	D_8011D8A8	haute	data	1 ref.
+8011D8C0	8011D190	D_8011D8C0	haute	data	2 ref.
+8011DCC0	8011D604	D_8011DCC0	haute	data	4 ref.
+8011DCCC	8011D610	D_8011DCCC	haute	data	442 ref.
+8011DCCC	8011D610	frame_interpolation.cpp:kCommandPointer ; widescreen.cpp:kCommandPointer	haute	ref	442 ref.
+8011DCD0	8011D614	D_8011DCD0	haute	data	10 ref.
+8011DCD4	8011D618	D_8011DCD4	haute	data	6 ref.
+8011DCD8	8011D61C	D_8011DCD8	haute	data	18 ref.
+8011DCD8	8011D61C	extract.cpp:kVideoHeight ; widescreen.cpp:kScreenHeight ; extract_all.py	haute	ref	18 ref.
+8011DCE0	8011D620	D_8011DCE0	haute	data	2 ref.
+80129860	801291A0	D_80129860	haute	data	7 ref.
+80129880	801291C0	D_80129880	haute	data	1 ref.
+80129884	801291C4	D_80129884	haute	data	1 ref.
+80129888	801291C8	D_80129888	haute	data	2 ref.
+8012988C	801291CC	D_8012988C	haute	data	1 ref.
+801299A0	801292E0	D_801299A0	haute	data	12 ref.
+80140000	80140000	D_80140000	haute	data	2 ref.
+80140004	80140004	D_80140004	moyenne	data	encadree par 80140000 et 80165800
+80165800	80165800	D_80165800	haute	data	1 ref.
+8018CA30	8018CA30	D_8018CA30	haute	data	1 ref.
+801A4F40	801A4F40	D_801A4F40	haute	data	1 ref.
+801BD450	801BD450	D_801BD450	haute	data	1 ref.
+801D6100	801D6100	D_801D6100	haute	data	4 ref.
+80221100	80221100	D_80221100	haute	data	4 ref.
+80225114	80225114	D_80225114	haute	data	1 ref.
+80329A50	80329A50	D_80329A50	haute	data	2 ref.
+80341F60	80341F60	D_80341F60	haute	data	1 ref.
+A0000000	A0000000	D_A0000000	haute	data	adresse fixe (hors du jeu)
+A4040000	A4040000	D_A4040000	haute	data	adresse fixe (hors du jeu)
+A4040010	A4040010	D_A4040010	haute	data	adresse fixe (hors du jeu)
+A4080000	A4080000	D_A4080000	haute	data	adresse fixe (hors du jeu)
+A4300000	A4300000	D_A4300000	haute	data	adresse fixe (hors du jeu)
+A4300008	A4300008	D_A4300008	haute	data	adresse fixe (hors du jeu)
+A430000C	A430000C	D_A430000C	haute	data	adresse fixe (hors du jeu)
+A4400000	A4400000	D_A4400000	haute	data	adresse fixe (hors du jeu)
+A4400010	A4400010	D_A4400010	haute	data	adresse fixe (hors du jeu)
+A4500000	A4500000	D_A4500000	haute	data	adresse fixe (hors du jeu)
+A450000C	A450000C	D_A450000C	haute	data	adresse fixe (hors du jeu)
+A4600000	A4600000	D_A4600000	haute	data	adresse fixe (hors du jeu)
+A4600010	A4600010	D_A4600010	haute	data	adresse fixe (hors du jeu)
+A4800000	A4800000	D_A4800000	haute	data	adresse fixe (hors du jeu)
+A4800018	A4800018	D_A4800018	haute	data	adresse fixe (hors du jeu)

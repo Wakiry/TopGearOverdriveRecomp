@@ -36,6 +36,14 @@ VERSIONS = {
         "basename": "tgo_eu",
         "sha1": "bad781b7a3fe73a0127223cd807fafbc4007dccf",
     },
+    "us": {
+        "basename": "tgo_us",
+        "sha1": "75ebbe451906ce68b0dd43eef9ee44416452a4f1",
+    },
+    "jp": {
+        "basename": "tgo_jp",
+        "sha1": "be62d75c7ac1067111cd213365a9583550f897f3",
+    },
 }
 
 PREFIXES = [
